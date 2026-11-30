@@ -64,11 +64,36 @@ def trouver(doc, pages=None, strategie="auto"):
                     nc = max((len(l) for l in lignes), default=0)
                     garde = [j for j in range(nc) if any(j < len(l) and l[j] for l in lignes)]
                     lignes = [[l[j] if j < len(l) else "" for j in garde] for l in lignes]
+                    if s == "text":
+                        lignes = _recoller(lignes)
                     if len(lignes) >= 2:
                         out.append({"page": n, "rect": fitz.Rect(t.bbox), "lignes": lignes,
                                     "entete": _a_entete(lignes), "strategie": s})
                 break
     return out
+
+
+def _recoller(lignes):
+    """Sans traits, des mots alignes d'une ligne a l'autre (« Operation numero 12 ») peuvent etre pris pour des colonnes
+    (PyMuPDF 2.2) : une colonne sans titre dont chaque case remplie suit une case remplie de la colonne d'avant n'est
+    que la suite de celle-ci ; elle y est recollee (avec une espace)."""
+    if len(lignes) < 2:
+        return lignes
+    lignes = [list(l) for l in lignes]
+    j = 1
+    while j < max(len(l) for l in lignes):
+        sans_titre = not (j < len(lignes[0]) and lignes[0][j].strip())
+        cases = [(l[j - 1] if j - 1 < len(l) else "", l[j] if j < len(l) else "") for l in lignes[1:]]
+        suite = any(b.strip() for _a, b in cases) and all(a.strip() for a, b in cases if b.strip())
+        if sans_titre and suite:
+            for l in lignes:
+                if j < len(l):
+                    if l[j].strip():
+                        l[j - 1] = (l[j - 1] + " " + l[j]).strip()
+                    del l[j]
+        else:
+            j += 1
+    return lignes
 
 
 def _bornes(t):

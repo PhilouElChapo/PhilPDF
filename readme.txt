@@ -620,9 +620,12 @@ WINDOWS ET LINUX
 - OCR : un nombre comme « 000 » n'est plus lu comme un mot a l'envers (il coupait la ligne en deux).
 - Windows : « Ouvrir avec » affiche PhilPDF (et non PhilPDF.exe), version portable comprise ; l'onglet Details des
   proprietes du fichier est rempli (version, editeur).
+- Tableaux vers Excel : avec le nouveau moteur PDF, un tableau sans traits (releve de compte) coupait
+  « Operation numero 12 » en trois colonnes ; elles sont recollees.
 
 0.9.106
-- Moteur PDF mis a jour (PyMuPDF 2.2), par la veille automatique des moteurs.
+- Moteur PDF mis a jour (PyMuPDF 2.2), par la veille automatique des moteurs (version non publiee : un essai
+  ne passait pas, corrige en 0.9.107).
 
 0.9.105
 - Modifier le texte : gras, italique, souligne et barre peuvent ne toucher qu'une partie du paragraphe. Selectionnez
