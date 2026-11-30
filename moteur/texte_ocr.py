@@ -14,22 +14,116 @@ ZOOM = 4
 MARGE = 1.2
 
 
+def texte_dessine_sous(page, pt):
+    """Vrai si, sous le point, il n'y a pas de texte mais des dessins remplis (lettres converties en contours : PDF
+    imprime par certains pilotes, logos, documents « aplatis ») : rien a modifier tel quel, mais on peut le
+    reconnaitre et le reecrire en vrai texte."""
+    pt = fitz.Point(pt)
+    zone = fitz.Rect(pt.x - 3, pt.y - 3, pt.x + 3, pt.y + 3)
+    try:
+        if page.get_text("words", clip=zone + (-6, -4, 6, 4)):
+            return False
+        for d in page.get_drawings():
+            r = d.get("rect")
+            if r is not None and d.get("fill") is not None and r.intersects(zone + (-4, -2, 4, 2)) and r.height < 120:
+                return True
+    except Exception:                                   # noqa: BLE001
+        pass
+    return False
+
+
 def est_ocr(lignes):
     """Vrai si toutes les lettres des lignes sont invisibles (texte reconnu pose sur une image)."""
     vis = [sp for l in lignes for c, sp in l["chars"] if c["c"].strip()]
     return bool(vis) and all(sp.get("alpha", 255) == 0 for sp in vis)
 
 
+# familles de polices essayees : (nom, fichiers normal, fichiers gras, avec empattements) ; fournies avec PhilPDF
+# (Liberation, Carlito, Caladea) puis celles du systeme (Windows, Linux) quand elles sont presentes
+FAMILLES = [
+    ("Liberation Sans", ["LiberationSans-Regular.ttf"], ["LiberationSans-Bold.ttf"], False),
+    ("Liberation Serif", ["LiberationSerif-Regular.ttf"], ["LiberationSerif-Bold.ttf"], True),
+    ("Liberation Mono", ["LiberationMono-Regular.ttf"], ["LiberationMono-Bold.ttf"], False),
+    ("Carlito", ["Carlito-Regular.ttf"], ["Carlito-Bold.ttf"], False),
+    ("Caladea", ["Caladea-Regular.ttf"], ["Caladea-Bold.ttf"], True),
+    ("Arial", ["arial.ttf"], ["arialbd.ttf"], False),
+    ("Calibri", ["calibri.ttf"], ["calibrib.ttf"], False),
+    ("Segoe UI", ["segoeui.ttf"], ["segoeuib.ttf"], False),
+    ("Verdana", ["verdana.ttf"], ["verdanab.ttf"], False),
+    ("Tahoma", ["tahoma.ttf"], ["tahomabd.ttf"], False),
+    ("Trebuchet MS", ["trebuc.ttf"], ["trebucbd.ttf"], False),
+    ("Century Gothic", ["GOTHIC.TTF", "gothic.ttf"], ["GOTHICB.TTF", "gothicb.ttf"], False),
+    ("Times New Roman", ["times.ttf"], ["timesbd.ttf"], True),
+    ("Georgia", ["georgia.ttf"], ["georgiab.ttf"], True),
+    ("Cambria", ["cambria.ttc"], ["cambriab.ttf"], True),
+    ("Constantia", ["constan.ttf"], ["constanb.ttf"], True),
+    ("Palatino Linotype", ["pala.ttf"], ["palab.ttf"], True),
+    ("Book Antiqua", ["BKANT.TTF", "bkant.ttf"], ["ANTQUAB.TTF", "antquab.ttf"], True),
+    ("Garamond", ["GARA.TTF", "gara.ttf"], ["GARABD.TTF", "garabd.ttf"], True),
+    ("Bookman Old Style", ["BOOKOS.TTF", "bookos.ttf"], ["BOOKOSB.TTF", "bookosb.ttf"], True),
+    ("DejaVu Sans", ["DejaVuSans.ttf"], ["DejaVuSans-Bold.ttf"], False),
+    ("DejaVu Serif", ["DejaVuSerif.ttf"], ["DejaVuSerif-Bold.ttf"], True),
+]
+_familles_trouvees = None
+
+
+def _dossiers_polices():
+    import os
+    from .modifier import FONT_DIR
+    return [FONT_DIR, os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"),
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows", "Fonts"),
+            "/usr/share/fonts/truetype/liberation", "/usr/share/fonts/truetype/dejavu",
+            "/usr/share/fonts/truetype/msttcorefonts", os.path.expanduser("~/.local/share/fonts")]
+
+
+def familles():
+    """Familles presentes sur ce poste : [{"nom", "normal", "gras" (ou None), "empattements"}]."""
+    global _familles_trouvees
+    if _familles_trouvees is None:
+        import os
+        dossiers = [d for d in _dossiers_polices() if d and os.path.isdir(d)]
+
+        def trouver(noms):
+            for d in dossiers:
+                for n in noms:
+                    p = os.path.join(d, n)
+                    if os.path.exists(p):
+                        return p
+            return None
+        out = []
+        for nom, normal, gras, serif in FAMILLES:
+            fn = trouver(normal)
+            if fn:
+                try:
+                    fitz.Font(fontfile=fn)
+                except Exception:
+                    continue
+                out.append({"nom": nom, "normal": fn, "gras": trouver(gras), "empattements": serif})
+        _familles_trouvees = out
+    return _familles_trouvees
+
+
 def _candidats():
-    from .modifier import CANDIDATS
-    voulus = ("Liberation Sans", "Liberation Sans Bold", "Liberation Serif", "Liberation Serif Bold",
-              "Liberation Mono", "Liberation Mono Bold", "Arial", "Arial Bold", "Times New Roman")
-    vus, out = set(), []
-    for n, f in CANDIDATS:
-        if n in voulus and n not in vus:
-            vus.add(n)
-            out.append((n, f))
+    """[(nom affiche, fichier, famille, gras)] : chaque famille en normal et en gras."""
+    out = []
+    for f in familles():
+        out.append((f["nom"], f["normal"], f, False))
+        if f["gras"]:
+            out.append((f["nom"] + " Bold", f["gras"], f, True))
     return out
+
+
+def epaisseur(masque):
+    """Epaisseur moyenne des traits de l'encre (en pixels) : 2 x surface / pourtour. Une lettre grasse a des traits
+    plus epais pour la meme taille."""
+    import cv2
+    m = masque.astype(np.uint8)
+    aire = float(m.sum())
+    if aire < 4:
+        return 0.0
+    contours, _h = cv2.findContours(m, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    tour = sum(cv2.arcLength(c, True) for c in contours)
+    return 2 * aire / tour if tour else 0.0
 
 
 def _encre(page, zone):
@@ -73,18 +167,52 @@ def _ligne_de_base(masque, zone):
     return zone.y0 + fin / ZOOM
 
 
-def _rendu(zone, texte, fichier, taille, origine):
+_cache = {}
+
+
+def _cle(page, ligne, famille):
+    r = fitz.Rect(ligne["rect"])
+    return (id(page.parent), page.number, round(r.x0, 1), round(r.y0, 1), round(r.x1, 1), round(r.y1, 1),
+            "".join(c["c"] for c, _sp in ligne["chars"]), famille)
+
+
+def _mots(ligne):
+    """[(texte, cadre)] des mots d'une ligne reconnue."""
+    out, cur = [], []
+    for c, _sp in list(ligne["chars"]) + [({"c": " ", "bbox": None}, None)]:
+        if c["c"].strip() and c.get("bbox"):
+            cur.append(c)
+            continue
+        if cur:
+            r = fitz.Rect(cur[0]["bbox"])
+            for x in cur[1:]:
+                r |= fitz.Rect(x["bbox"])
+            out.append(("".join(x["c"] for x in cur), r))
+            cur = []
+    return out
+
+
+def _rendu_mots(zone, mots, fichier, taille, base):
+    """Rendu de chaque mot a sa place (debut de son encre) : la comparaison ne derive pas le long de la ligne."""
     tmp = fitz.open()
     pg = tmp.new_page(width=zone.x1 + 50, height=zone.y1 + 50)
     pg.insert_font(fontname="cand", fontfile=fichier)
-    pg.insert_text(origine, texte, fontname="cand", fontsize=taille)
+    for t, x in mots:
+        pg.insert_text((x, base), t, fontname="cand", fontsize=taille)
     pm = pg.get_pixmap(clip=zone, matrix=fitz.Matrix(ZOOM, ZOOM), colorspace=fitz.csGRAY, alpha=False)
     return np.frombuffer(pm.samples, np.uint8).reshape(pm.h, pm.w) < 128
 
 
-def analyser_ligne(page, ligne):
-    """Police, taille, origine (x, ligne de base), couleur, fond et zone a effacer d'une ligne du scan."""
+def analyser_ligne(page, ligne, famille=None):
+    """Police (famille, normal ou gras), taille, origine (x, ligne de base), couleur, fond et zone a effacer d'une ligne
+    du scan ou du texte dessine. famille : ne chercher que dans cette famille (lignes suivantes d'un paragraphe).
+    Le choix compare l'image des lettres au rendu de chaque police : forme (recouvrement) et epaisseur des traits
+    (le gras se reconnait meme sur une image un peu floue)."""
     import cv2
+    import math
+    cle = _cle(page, ligne, famille and famille["nom"])
+    if cle in _cache:
+        return _cache[cle]
     texte = "".join(c["c"] for c, _sp in ligne["chars"]).strip()
     r = fitz.Rect(ligne["rect"])
     zone = r + (-MARGE, -MARGE * 2, MARGE, MARGE * 2)
@@ -95,83 +223,189 @@ def analyser_ligne(page, ligne):
     seule = np.zeros_like(masque)
     seule[max(0, h0):h1] = masque[max(0, h0):h1]
     bi = _boite(seule)
+    ep_i = epaisseur(seule)
     base = ligne["base"]
     x0 = ligne["x0"]
     taille0 = ligne["taille"]
+    lb0 = _ligne_de_base(seule, zone)
+    base_encre = lb0 if (lb0 is not None and abs(lb0 - base) < r.height * 0.6) else base
+    # debut de l'encre de chaque mot (le cadre lu par l'OCR deborde un peu)
+    mots = []
+    for t, w in _mots(ligne):
+        a0 = max(0, int((w.x0 - zone.x0) * ZOOM) - 2)
+        a1 = min(seule.shape[1], int((w.x1 - zone.x0) * ZOOM) + 3)
+        cols = np.nonzero(seule[:, a0:a1].any(axis=0))[0] if a1 > a0 else []
+        mots.append((t, w, zone.x0 + (a0 + cols[0]) / ZOOM if len(cols) else w.x0))
+    k3 = np.ones((3, 3), np.uint8)
+    a_ = seule.astype(np.uint8)
     meilleur = None
-    for nom, fichier in _candidats():
-        f = fitz.Font(fontfile=fichier)
-        lt = f.text_length(texte, fontsize=1) or 1
-        s = (r.width / lt) if r.width > 2 else taille0         # meme largeur que la ligne lue
-        b = _rendu(zone, texte, fichier, s, (x0, base))
-        bc = _boite(b)
-        if bi is None or bc is None:
-            score = 0.0
-        else:
-            a = masque[bi[1]:bi[3], bi[0]:bi[2]].astype(np.uint8)
-            c = b[bc[1]:bc[3], bc[0]:bc[2]].astype(np.uint8)
-            c = cv2.resize(c, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_NEAREST)
-            score = float((a & c).sum()) / max(1.0, float((a | c).sum()))
+    for nom, fichier, fam, gras in _candidats():
+        if famille is not None and fam["nom"] != famille["nom"]:
+            continue
+        try:
+            f = fitz.Font(fontfile=fichier)
+            tailles = [w.width / (f.text_length(t, fontsize=1) or 1) for t, w, _x in mots if len(t) >= 3]
+            s = float(np.median(tailles)) if tailles else ((r.width / (f.text_length(texte, fontsize=1) or 1))
+                                                         if r.width > 2 else taille0)
+            b = _rendu_mots(zone, [(t, x) for t, _w, x in mots], fichier, s, base_encre)
+        except Exception:                               # noqa: BLE001
+            continue
+        b_ = b.astype(np.uint8)
+        tot = int(a_.sum() + b_.sum())
+        # lettres qui se recouvrent (a un pixel pres) : forme de la police
+        score = float((a_ & cv2.dilate(b_, k3)).sum() + (b_ & cv2.dilate(a_, k3)).sum()) / max(1, tot)
+        ep_c = epaisseur(b)
+        if ep_i > 0 and ep_c > 0:
+            score *= math.exp(-1.0 * abs(math.log(ep_i / ep_c)))   # epaisseur des traits : normal ou gras
         if meilleur is None or score > meilleur[0]:
-            meilleur = (score, nom, fichier, s, bc)
-    score, nom, fichier, s, bc = meilleur
-    ox, oy = x0, base
-    if bc is not None:                                 # debut des lettres : celui des mots lus
-        ox = x0 + (r.x0 - (zone.x0 + bc[0] / ZOOM))
-    lb = _ligne_de_base(seule, zone)
-    if lb is not None and abs(lb - base) < r.height * 0.6:
-        oy = lb                                        # bas de la plupart des lettres de l'image
+            meilleur = (score, nom, fichier, s, _boite(b), fam, gras)
+    if meilleur is None:                                # aucune police utilisable : Liberation Sans
+        fam = familles()[0]
+        meilleur = (0.0, fam["nom"], fam["normal"], taille0, None, fam, False)
+    score, nom, fichier, s, bc, fam, gras = meilleur
+    # epaisseur des traits de cette famille, en normal et en gras, a cette taille : pour lire le gras mot par mot
+    ep = {}
+    for g_, fi in ((False, fam["normal"]), (True, fam["gras"])):
+        if fi:
+            try:
+                ep[g_] = epaisseur(_rendu_mots(zone, [(t, x) for t, _w, x in mots], fi, s, base_encre))
+            except Exception:                           # noqa: BLE001
+                pass
+    # debut de la ligne : l'encre du premier mot ; ligne de base : le bas de la plupart des lettres de l'image
+    ox, oy = (mots[0][2] if mots else x0), base_encre
     # zone effacee : des accents aux jambages, sur la largeur des mots (pas la ligne voisine, ni un filet proche)
     haut, bas = oy - s * 0.92, oy + s * 0.24
     efface = fitz.Rect(r.x0, haut, r.x1, bas)
     if bi is not None:
         efface |= fitz.Rect(zone.x0 + bi[0] / ZOOM, max(haut, zone.y0 + bi[1] / ZOOM),
                             zone.x0 + bi[2] / ZOOM, min(bas, zone.y0 + bi[3] / ZOOM))
-    return {"police": nom, "fichier": fichier, "taille": s, "origine": fitz.Point(ox, oy), "couleur": encre,
-            "fond": fond, "efface": efface + (-0.8, -0.5, 0.8, 0.5), "ressemblance": score}
+    res = {"police": nom, "fichier": fichier, "famille": fam, "gras": gras, "taille": s, "origine": fitz.Point(ox, oy),
+           "couleur": encre, "fond": fond, "efface": efface + (-0.8, -0.5, 0.8, 0.5), "ressemblance": score,
+           "epaisseurs": ep, "masque": seule, "zone": zone}
+    if len(_cache) > 400:
+        _cache.clear()
+    _cache[cle] = res
+    return res
 
 
-def reecrire(doc, num_page, lignes, nouveau, taille=None, couleur=None, police=None, interligne=None):
-    """Remplace le texte de ces lignes du scan par `nouveau` (une ligne par retour a la ligne).
+def analyser_paragraphe(page, lignes):
+    """Analyse de chaque ligne : la premiere choisit la famille parmi toutes, les suivantes la gardent."""
+    infos = [analyser_ligne(page, lignes[0])]
+    for l in lignes[1:]:
+        infos.append(analyser_ligne(page, l, infos[0]["famille"]))
+    return infos
+
+
+def mots_gras(page, lignes):
+    """Cadres (points PDF) des mots en gras : l'epaisseur des traits du mot est plus proche de celle de la famille en
+    gras que de celle en normal (meme taille). Un titre gras, un montant en gras dans un tableau gardent leur gras."""
+    import math
+    out = []
+    for ligne, info in zip(lignes, analyser_paragraphe(page, lignes)):
+        ep = info["epaisseurs"]
+        if True not in ep or False not in ep or not ep[True] or not ep[False]:
+            continue
+        zone, seule = info["zone"], info["masque"]
+        mot = []
+        for c, _sp in list(ligne["chars"]) + [({"c": " ", "bbox": None}, None)]:
+            if c["c"].strip() and c.get("bbox"):
+                mot.append(fitz.Rect(c["bbox"]))
+                continue
+            if mot:
+                r = mot[0]
+                for x in mot[1:]:
+                    r |= x
+                x0 = max(0, int((r.x0 - zone.x0) * ZOOM))
+                x1 = min(seule.shape[1], int((r.x1 - zone.x0) * ZOOM) + 1)
+                e = epaisseur(seule[:, x0:x1]) if x1 > x0 else 0
+                if e > 0 and abs(math.log(e / ep[True])) < abs(math.log(e / ep[False])):
+                    out.append(r)
+                mot = []
+    return out
+
+
+def reecrire(doc, num_page, lignes, nouveau, taille=None, couleur=None, police=None, interligne=None, gras=None):
+    """Remplace le texte de ces lignes du scan (ou du texte dessine) par `nouveau` (une ligne par retour a la ligne).
+    gras : pour chaque caractere de `nouveau`, vrai s'il s'ecrit en gras (famille reconnue, version grasse).
     Renvoie (nombre de lignes ecrites, ligne de base de la derniere, journal)."""
     page = doc[num_page]
-    infos = [analyser_ligne(page, l) for l in lignes]
+    infos = analyser_paragraphe(page, lignes)
     for i in infos:
         page.add_redact_annot(i["efface"], fill=i["fond"])
-    page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_PIXELS, graphics=fitz.PDF_REDACT_LINE_ART_NONE,
+    # image : les pixels des lettres sont effaces ; texte dessine (contours) : les dessins des lettres entierement dans
+    # la zone sont retires (un filet de tableau qui la traverse reste)
+    page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_PIXELS, graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
                           text=fitz.PDF_REDACT_TEXT_REMOVE)
     pas = interligne or ((infos[1]["origine"].y - infos[0]["origine"].y) if len(infos) > 1 else infos[0]["taille"] * 1.25)
     alias = {}
     y = infos[0]["origine"].y
     # retour a la ligne a la largeur des lignes d'origine (le paragraphe d'un scan arrive en un seul morceau)
     largeur = max(fitz.Rect(l["rect"]).x1 for l in lignes) - min(fitz.Rect(l["rect"]).x0 for l in lignes) + 2
+    if gras is None or len(gras) != len(nouveau):
+        gras = [infos[0]["gras"]] * len(nouveau)
+    fam = infos[0]["famille"]
+
+    def fichier_de(g_, i):
+        if police:
+            return police
+        if g_ and fam.get("gras"):
+            return fam["gras"]
+        return fam["normal"] if not g_ else i["fichier"]
+    polices = {}
+
+    def font(fi):
+        if fi not in polices:
+            polices[fi] = fitz.Font(fontfile=fi)
+        return polices[fi]
+
+    def largeur_mot(mot, t_, i):
+        return sum(font(fichier_de(g_, i)).text_length(ch, fontsize=t_) for ch, g_ in mot)
+    # caracteres (lettre, gras) de chaque ligne a ecrire, coupes aux espaces a la largeur d'origine
     textes = []
+    k = 0
     for morceau in nouveau.split("\n"):
+        car = [(ch, gras[k + n]) for n, ch in enumerate(morceau)]
+        k += len(morceau) + 1
         i = infos[min(len(textes), len(infos) - 1)]
-        f = fitz.Font(fontfile=police or i["fichier"])
         t_ = taille or i["taille"]
-        ligne = ""
-        for mot in morceau.split(" "):
-            essai = (ligne + " " + mot) if ligne else mot
-            if ligne and len(lignes) > 1 and f.text_length(essai, fontsize=t_) > largeur:
+        ligne, mot = [], []
+        for ch, g_ in car + [(" ", False)]:
+            if ch != " ":
+                mot.append((ch, g_))
+                continue
+            essai = ligne + ([(" ", False)] if ligne else []) + mot
+            if ligne and len(lignes) > 1 and largeur_mot(essai, t_, i) > largeur:
                 textes.append(ligne)
-                ligne = mot
+                ligne = list(mot)
             else:
                 ligne = essai
+            mot = []
         textes.append(ligne)
-    for k, t in enumerate(textes):
-        i = infos[min(k, len(infos) - 1)]
-        org = i["origine"] if k < len(infos) else fitz.Point(infos[-1]["origine"].x, y)
+    for k_, t in enumerate(textes):
+        i = infos[min(k_, len(infos) - 1)]
+        org = i["origine"] if k_ < len(infos) else fitz.Point(infos[-1]["origine"].x, y)
         y = org.y
-        fichier = police or i["fichier"]
-        if fichier not in alias:
-            import hashlib
-            alias[fichier] = "PhilScan" + hashlib.md5(fichier.encode("utf-8")).hexdigest()[:6]
-            page.insert_font(fontname=alias[fichier], fontfile=fichier)
-        if t.strip():
-            page.insert_text(org, t, fontname=alias[fichier], fontsize=taille or i["taille"],
-                             color=couleur or i["couleur"])
+        t_ = taille or i["taille"]
+        x = org.x
+        # suites de lettres de meme graisse, ecrites l'une apres l'autre
+        morceaux = []
+        for ch, g_ in t:
+            if morceaux and morceaux[-1][1] == g_:
+                morceaux[-1][0] += ch
+            else:
+                morceaux.append([ch, g_])
+        for txt, g_ in morceaux:
+            fichier = fichier_de(g_, i)
+            if fichier not in alias:
+                import hashlib
+                alias[fichier] = "PhilScan" + hashlib.md5(fichier.encode("utf-8")).hexdigest()[:6]
+                page.insert_font(fontname=alias[fichier], fontfile=fichier)
+            if txt.strip():
+                page.insert_text(fitz.Point(x, y), txt, fontname=alias[fichier], fontsize=t_,
+                                 color=couleur or i["couleur"])
+            x += font(fichier).text_length(txt, fontsize=t_)
         y += pas
-    journal = [f"texte du scan remplacé : lettres de l'image effacées, police {infos[0]['police']} "
+    journal = [f"texte du scan remplacé : lettres de l'image effacées, police {infos[0]['famille']['nom']}"
+               f"{' (gras)' if any(gras) else ''} "
                f"({infos[0]['taille']:.1f} pt)"]
     return len(textes), y - pas, journal

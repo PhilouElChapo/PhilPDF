@@ -699,7 +699,7 @@ class Editeur:
         interligne = ecarts[len(ecarts) // 2] if ecarts else dep["taille"] * 1.2
         droite = max(l["x1"] for l in para)
         justifie = len(para) >= 3 and all(droite - l["x1"] < 1.5 for l in para[:-1])
-        return {"lignes": para, "rect": r, "texte": exact if exact is not None else self._texte_paragraphe(para)[0],
+        return {"num": num_page, "lignes": para, "rect": r, "texte": exact if exact is not None else self._texte_paragraphe(para)[0],
                 "retenu": exact is not None, "taille": dep["taille"],
                 "interligne": interligne, "justifie": justifie, "x0": min(l["x0"] for l in para), "x1": droite,
                 "retrait": para[0]["x0"] - min(l["x0"] for l in para)}
@@ -767,6 +767,27 @@ class Editeur:
         ancien, styles = self._texte_paragraphe(para["lignes"], boites)
         if para.get("retenu") and len(para["texte"]) == len(ancien):
             ancien = para["texte"]
+        from . import texte_ocr
+        if texte_ocr.est_ocr(para["lignes"]) and para.get("num") is not None:
+            # texte reconnu (scan, texte dessine) : le gras se lit sur l'image, mot par mot (epaisseur des traits)
+            try:
+                gras = texte_ocr.mots_gras(self.doc[para["num"]], para["lignes"])
+            except Exception:                           # noqa: BLE001
+                gras = []
+
+            def g(b_):
+                if b_ is None:
+                    return False
+                c = fitz.Point((b_[0] + b_[2]) / 2, (b_[1] + b_[3]) / 2) if not isinstance(b_, fitz.Rect) else \
+                    fitz.Point((b_.x0 + b_.x1) / 2, (b_.y0 + b_.y1) / 2)
+                return any(r.contains(c) for r in gras)
+            vals = [g(b) if (b is not None and ch.isalnum()) else None for ch, b in zip(ancien, boites)]
+            for k, v in enumerate(vals):                # espace, ponctuation : gras si ses deux voisins le sont
+                if v is None:
+                    av = next((x for x in reversed(vals[:k]) if x is not None), False)
+                    ap = next((x for x in vals[k + 1:] if x is not None), av)
+                    vals[k] = bool(av and ap)
+            return ancien, [(v, False, b) for v, b in zip(vals, boites)]
         return ancien, [self.style_gras_italique(sp) + (b,) for sp, b in zip(styles, boites)]
 
     def modifier_paragraphe(self, num_page, para, nouveau, taille=None, couleur=None, police=None, formats=None,
@@ -787,8 +808,19 @@ class Editeur:
             return None
         from . import texte_ocr
         if texte_ocr.est_ocr(para["lignes"]):         # scan : lettres de l'image effacees, texte ecrit visible
+            # gras voulu pour chaque nouveau caractere : impose (formats) ou celui de la lettre d'origine
+            para = dict(para, num=num_page)
+            anc, infos = self.caracteres_paragraphe(para)
+            gras_anc = [x[0] for x in infos]
+            gras = [False] * len(nouveau)
+            for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, anc, nouveau, autojunk=False).get_opcodes():
+                for j in range(j1, j2):
+                    i = min(i1 + (j - j1), i2 - 1) if i2 > i1 else max(0, i1 - 1)
+                    gras[j] = gras_anc[min(i, len(gras_anc) - 1)] if gras_anc else False
+            if formats:
+                gras = [bool(f["gras"]) if isinstance(f, dict) else g_ for f, g_ in zip(formats, gras)]
             n, bas, j = texte_ocr.reecrire(self.doc, num_page, para["lignes"], nouveau, taille, couleur, police,
-                                           para.get("interligne"))
+                                           para.get("interligne"), gras=gras)
             self.journal += j
             return {"lignes": n, "en_plus": n - len(para["lignes"]), "bas": bas, "ocr": True}
         k = (taille / para["taille"]) if taille else 1.0

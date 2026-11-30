@@ -40,6 +40,10 @@ def noter_version(version):
             ecrire("mise a jour", f"PhilPDF {avant} -> {version} : mise a jour faite, nouvelle version lancee")
         elif not avant:
             ecrire("mise a jour", f"PhilPDF {version} lance (premiere fois sur ce poste)")
+        if avant != version:                          # Windows : « PhilPDF » (et non PhilPDF.exe) dans « Ouvrir avec »
+            from .config import nom_appli
+            if nom_appli():
+                ecrire("windows", "nom PhilPDF déclaré pour « Ouvrir avec » (ancien nom oublié par Windows)")
         with open(f, "w", encoding="utf-8") as g:
             g.write(version)
     except Exception:

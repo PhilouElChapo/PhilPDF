@@ -695,6 +695,9 @@ class PageWidget(QWidget):
         except Exception:
             para = None
         if not para:
+            from moteur import texte_ocr
+            if self.o.mode == "modifier" and texte_ocr.texte_dessine_sous(self.o.doc[self.num], pt):
+                return self.o.rendre_texte_modifiable(self, pt)
             return False
         if self.editeur:
             self.editeur.valider()
@@ -858,6 +861,17 @@ class EditeurParagraphe(QFrame):
         self.cb_police.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.cb_police.setMinimumContentsLength(26)
         self.cb_police.apercu.connect(self.apercu_police)
+        if para:
+            try:
+                from moteur import texte_ocr
+                if texte_ocr.est_ocr(para["lignes"]):     # texte reconnu : la police retenue est affichee
+                    info = texte_ocr.analyser_ligne(o.doc[self.pw.num], para["lignes"][0])
+                    self.cb_police.texte_auto = _("Reconnue : {p} (automatique)", p=info["famille"]["nom"])
+                    self.cb_police.setItemText(0, self.cb_police.texte_auto)
+                    self.cb_police.setToolTip(_("Police la plus ressemblante parmi celles de cet ordinateur (gras compris). "
+                                                "Choisissez-en une autre dans la liste si besoin."))
+            except Exception:                           # noqa: BLE001
+                pass
         if not para and o.format_police.currentData():
             i = self.cb_police.findData(o.format_police.currentData())
             if i < 0:
@@ -1269,6 +1283,12 @@ class EditeurParagraphe(QFrame):
         try:
             o = self.pw.o
             if self.para:
+                from moteur import texte_ocr
+                if texte_ocr.est_ocr(self.para["lignes"]):  # texte reconnu : la police la plus ressemblante
+                    from .polices import qfont
+                    fam = texte_ocr.analyser_ligne(o.doc[self.pw.num], self.para["lignes"][0])["famille"]
+                    return qfont({"famille": fam["nom"], "fichier": fam["normal"], "gras": False, "italique": False,
+                                  "fournie": True})
                 ed = Editeur(o.doc)
                 sp = next(sp for c, sp in self.para["lignes"][0]["chars"] if c["c"].strip())
                 p = ed._police_du_span(o.doc[self.pw.num], sp)
@@ -4220,6 +4240,63 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
             return
         self.objet = None
         self.apres_modif(ed.journal or [_('Aucun changement.')])
+
+    def rendre_texte_modifiable(self, pw, pt):
+        """Texte dessine (lettres en contours) sous le point : on propose de le reconnaitre (OCR de la page, sans rien
+        changer a son aspect), puis le paragraphe s'ouvre pour etre modifie ; a l'ecriture, seules les lettres de ce
+        paragraphe sont effacees et reecrites en vrai texte. Un seul Annuler revient en arriere."""
+        from moteur import scan
+        titre = _("Rendre le texte modifiable")
+        if not scan.tesseract_exe():
+            QMessageBox.information(self, titre, _("Le module de reconnaissance de texte est absent de ce paquet PhilPDF.\n"
+                                                   "Téléchargez la version complète (elle l'embarque)."))
+            return True
+        r = question(
+            self, titre,
+            _("Ce texte est dessiné (chaque lettre est un petit dessin), il n'est pas écrit : on ne peut pas le modifier "
+              "tel quel.\n\nPhilPDF peut le reconnaître puis le réécrire en vrai texte, dans la police la plus "
+              "ressemblante (gras compris). L'aspect de la page ne change pas ; seul le paragraphe que vous modifiez "
+              "est réécrit, le reste (tableaux, filets, autres paragraphes) ne bouge pas.\n\nRendre ce texte modifiable ?"),
+            [(_("Rendre modifiable"), QMessageBox.AcceptRole), (_("Annuler"), QMessageBox.RejectRole)])
+        if r != 0:
+            return True
+        import numpy as np
+        import tempfile
+        from .apprentissage import ocr_appris
+        from .dialogues_ia import executer_suivi
+        num = pw.num
+        pm = self.doc[num].get_pixmap(dpi=300, colorspace=fitz.csGRAY, alpha=False, annots=False)
+        gris = np.frombuffer(pm.samples, np.uint8).reshape(pm.height, pm.width).copy()
+        mots_perso = (ocr_appris(self.params) or {}).get("mots")
+
+        def travail(t):
+            t.avancer(_("Reconnaissance du texte de la page {p}...", p=num + 1), 0, 1)
+            base = os.path.join(tempfile.mkdtemp(prefix="philpdf_dessine_"), "p")
+            return scan.ocr_image(gris, 300, base, mots_perso, tourne=False, redresse=False)[1]
+        try:
+            mots = executer_suivi(self, titre, travail)
+        except InterruptedError:
+            return True
+        except Exception as e:                          # noqa: BLE001
+            QMessageBox.warning(self, titre, _("La reconnaissance a échoué :\n{e}", e=e))
+            return True
+        if not mots:
+            QMessageBox.information(self, titre, _("Aucun texte n'a été reconnu à cet endroit."))
+            return True
+        self.memoriser(titre)
+        scan.poser_couche_texte(self.doc[num], mots, 300, effacer=False)
+        self.apres_modif([f"texte dessiné de la page {num + 1} reconnu ({len(mots)} mots), aspect inchangé"])
+        try:
+            para = Editeur(self.doc).paragraphe_a(num, pt)
+        except Exception:                               # noqa: BLE001
+            para = None
+        if para:
+            if pw.editeur:
+                pw.editeur.valider()
+            pw.editeur = EditeurParagraphe(pw, para)
+        else:
+            self.message(_("Texte reconnu : double-cliquez sur le paragraphe à modifier."))
+        return True
 
     def modifier_paragraphe(self, n, para, texte, taille=None, couleur=None, police=None, formats=None,
                             variante=None, traits=None):

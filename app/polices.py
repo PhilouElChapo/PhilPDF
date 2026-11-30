@@ -171,6 +171,7 @@ def _classe_combo():
         def __init__(self, parent=None, automatique=True, doc=None):
             super().__init__(parent)
             self.automatique, self._doc = automatique, doc
+            self.texte_auto = None                  # libelle de l'entree automatique (ex. police reconnue d'un scan)
             self.setEditable(True)
             self.setInsertPolicy(QComboBox.NoInsert)
             self.setMaxVisibleItems(18)
@@ -233,7 +234,7 @@ def _classe_combo():
             self.blockSignals(True)
             self.clear()
             if self.automatique:
-                self.addItem(_('Police du document (automatique)'), None)
+                self.addItem(self.texte_auto or _('Police du document (automatique)'), None)
             doc = self.document()
             if self.portee.currentData() == "document" and doc is not None:
                 ps, absentes = polices_document(doc)

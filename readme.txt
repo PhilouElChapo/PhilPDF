@@ -604,6 +604,26 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.107
+- Reconnaitre le texte (OCR) : une page qui n'est pas un scan (texte dessine en contours de lettres, page de
+  bureautique, page mixte) reste exactement telle quelle ; seul le texte invisible s'ajoute (on peut chercher et
+  copier). Avant, elle etait refaite en image noir et blanc : lettres crenelees, filets gris devenus noirs.
+- Scans : toujours redresses et nettoyes, mais gardes en nuances de gris (lettres lisses, fidele). Le noir et blanc
+  pur, tres leger, devient un choix : apercu des deux cote a cote avec la taille du fichier, avant d'enregistrer.
+  Le choix peut etre retenu (Preferences > General > Pages scannees reconnues).
+- Modifier un texte dessine (PDF imprime par certains pilotes) : PhilPDF explique que ce texte n'est pas ecrit et
+  propose de le rendre modifiable. La page est reconnue sans changer d'aspect, puis seul le paragraphe modifie est
+  efface (les dessins de ses lettres) et reecrit en vrai texte ; tableaux, filets et autres paragraphes ne bougent pas.
+- Texte reconnu (scan ou texte dessine) : le gras est mesure mot par mot (epaisseur des traits) et garde a la
+  modification ; la police la plus ressemblante est cherchee aussi parmi celles du PC (Georgia, Cambria, Calibri,
+  Segoe UI, Garamond...) et son nom est affiche dans la liste des polices (« Reconnue : ... »), modifiable.
+- OCR : un nombre comme « 000 » n'est plus lu comme un mot a l'envers (il coupait la ligne en deux).
+- Windows : « Ouvrir avec » affiche PhilPDF (et non PhilPDF.exe), version portable comprise ; l'onglet Details des
+  proprietes du fichier est rempli (version, editeur).
+
+0.9.106
+- Moteur PDF mis a jour (PyMuPDF 2.2), par la veille automatique des moteurs.
+
 0.9.105
 - Modifier le texte : gras, italique, souligne et barre peuvent ne toucher qu'une partie du paragraphe. Selectionnez
   quelques mots dans la zone, puis G, I, S ou B : seule la selection change ; sans selection, tout le paragraphe

@@ -35,6 +35,11 @@ fr.Bureau=Créer une icône sur le Bureau
 en.Lancer=Launch PhilPDF
 fr.Lancer=Lancer PhilPDF
 
+[Registry]
+; nom affiche par Windows (« Ouvrir avec », « Ouvrir avec une autre application ») : PhilPDF et non PhilPDF.exe.
+; Ce n'est pas une association : PhilPDF ne devient pas le lecteur par defaut.
+Root: HKCU; Subkey: "Software\Classes\Applications\PhilPDF.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "PhilPDF"; Flags: uninsdeletekey
+
 [Tasks]
 Name: "bureau"; Description: "{cm:Bureau}"; Flags: unchecked
 

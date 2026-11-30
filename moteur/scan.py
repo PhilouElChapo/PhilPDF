@@ -71,6 +71,43 @@ def en_couleur(p):
         return False
 
 
+def est_scan(p):
+    """Vrai si la page est un scan : une image qui la couvre presque entierement (85 % au moins). Une page dont le
+    texte est dessine (contours de lettres), une page de bureautique ou une page mixte n'en est pas un : elle est
+    gardee telle quelle, l'OCR n'y ajoute que le texte invisible."""
+    aire = abs(p.rect) or 1
+    try:
+        for img in p.get_images(full=True):
+            for r in p.get_image_rects(img[0]):
+                if abs(r & p.rect) >= 0.85 * aire:
+                    return True
+    except Exception:
+        pass
+    return False
+
+
+def gris_propre(droit, nb):
+    """Image en nuances de gris d'un scan redresse, au fond eclairci : les lettres gardent leur lissage (rien de
+    crenele), le fond devient blanc, et ce que le nettoyage a retire (bords noirs, taches) disparait aussi."""
+    k = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 25))
+    fond = cv2.morphologyEx(droit, cv2.MORPH_CLOSE, k)
+    norm = np.clip(droit.astype(np.float32) / np.maximum(fond.astype(np.float32), 1) * 255, 0, 255).astype(np.uint8)
+    garde = cv2.dilate((nb < 128).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    return np.where(garde, norm, 255).astype(np.uint8)
+
+
+def jpeg_gris(gris, qualite=85):
+    ok, buf = cv2.imencode(".jpg", gris, [cv2.IMWRITE_JPEG_QUALITY, qualite])
+    return buf.tobytes()
+
+
+def page_gris(doc, jpg, largeur_pt, hauteur_pt):
+    """Ajoute une page avec l'image du scan en nuances de gris (fidele)."""
+    page = doc.new_page(width=largeur_pt, height=hauteur_pt)
+    page.insert_image(page.rect, stream=jpg, keep_proportion=False)
+    return page
+
+
 def a_du_texte(p):
     return len(p.get_text("text").strip()) > 30
 
@@ -315,8 +352,12 @@ def fusionner(lectures):
     return out
 
 
-def ocr_image(gris, dpi, base, mots_perso=None, tourne=True):
-    """Nettoie, redresse et reconnait une image : (tiff G4 de la page, mots, angle, qualite).
+SYMETRIQUES = set("0oOsSxXzZ8lIH-=+.:%")
+
+
+def ocr_image(gris, dpi, base, mots_perso=None, tourne=True, redresse=True):
+    """Nettoie, redresse et reconnait une image : (tiff G4 de la page, mots, angle, qualite, image en gris propre).
+    redresse=False : l'image n'est pas tournee (page gardee telle quelle : les mots restent a leur place).
     Plusieurs lectures, faites en meme temps (une par coeur du processeur) :
     - l'image nettoyee, a 300 dpi au plus (plus rapide, et Tesseract lit mieux) ;
     - l'image en gris non nettoyee : texte clair sur fond fonce ou en couleur, que le nettoyage efface ;
@@ -328,7 +369,7 @@ def ocr_image(gris, dpi, base, mots_perso=None, tourne=True):
     lectures se font sur une copie aux traits epaissis. A chaque endroit, le mot le plus sur est garde.
     L'image du PDF reste l'image nettoyee, non epaissie."""
     from concurrent.futures import ThreadPoolExecutor
-    a = angle_inclinaison(gris)
+    a = angle_inclinaison(gris) if redresse else 0.0
     droit = redresser(gris, a) if abs(a) > 0.05 else gris
     nb = nettoyer(droit, dpi)
     echelle = min(1.0, DPI_LECTURE / dpi)
@@ -350,6 +391,10 @@ def ocr_image(gris, dpi, base, mots_perso=None, tourne=True):
         ms = _lire(img, b, d, mots_perso, e, r, parallele=True)
         if r:
             ms = [m for m in ms if m["conf"] >= CONF_TOURNE and sum(c.isalnum() for c in m["texte"]) >= 2]
+            if r == 180:                               # « 000 », « 808 », « SOS » se lisent pareil a l'envers :
+                for m in ms:                           # c'est un mot a l'endroit, de la ligne ou il se trouve
+                    if set(m["texte"]) <= SYMETRIQUES:
+                        m["rot"] = 0
         return ms
     with ThreadPoolExecutor(max(1, min(len(taches), os.cpu_count() or 2))) as ex:
         lectures = list(ex.map(lire, taches))
@@ -362,7 +407,7 @@ def ocr_image(gris, dpi, base, mots_perso=None, tourne=True):
         mots = fusionner(lectures)
         q = qualite(mots)
     mots = [m for m in mots if m["conf"] >= CONF_MINI]
-    return tiff_g4(nb, dpi), mots, a, q
+    return tiff_g4(nb, dpi), mots, a, q, (gris_propre(droit, nb) if redresse else None)
 
 
 def analyser(entree, progression=None, apprentissage=None):
@@ -380,10 +425,11 @@ def analyser(entree, progression=None, apprentissage=None):
         if a_du_texte(p):
             pages.append({"num": i, "garder": True})
             continue
+        scan_ = est_scan(p)
         gris, dpi = image_de_page(d, p)
-        tif, mots, angle, q = ocr_image(gris, dpi, os.path.join(tmp, f"p{i:03d}"), app.get("mots"))
+        tif, mots, angle, q, propre = ocr_image(gris, dpi, os.path.join(tmp, f"p{i:03d}"), app.get("mots"), redresse=scan_)
         auto = appliquer_regles(mots, app.get("regles"))
-        couleur = p.rotation == 0 and en_couleur(p)
+        couleur = scan_ and p.rotation == 0 and en_couleur(p)
         if couleur and abs(angle) > 0.05:              # image gardee non redressee : mots replaces sur l'image d'origine
             h, w = gris.shape
             M = cv2.getRotationMatrix2D((w / 2, h / 2), -angle, 1)
@@ -392,13 +438,28 @@ def analyser(entree, progression=None, apprentissage=None):
                 nx, ny = M[0, 0] * cx + M[0, 1] * cy + M[0, 2], M[1, 0] * cx + M[1, 1] * cy + M[1, 2]
                 m["x"], m["y"] = int(round(nx - m["l"] / 2)), int(round(ny - m["h"] / 2))
         pages.append({"num": i, "garder": False, "tif": tif, "mots": mots, "dpi": dpi, "angle": angle, "qualite": q,
-                      "auto": auto, "taille": (p.rect.width, p.rect.height), "couleur": couleur})
+                      "auto": auto, "taille": (p.rect.width, p.rect.height), "couleur": couleur, "scan": scan_,
+                      "gris": jpeg_gris(propre) if (scan_ and not couleur and propre is not None) else None})
     if progression:
         progression(len(d), len(d))
     return {"doc": d, "pages": pages, "entree": entree}
 
 
-def assembler(analyse, sortie):
+def scans_allegeables(analyse):
+    """Pages scannees en noir et gris qu'on peut alleger (noir et blanc pur) : [page analysee]."""
+    return [pg for pg in analyse["pages"] if not pg["garder"] and pg.get("gris")]
+
+
+def tailles_allegement(analyse):
+    """(octets en nuances de gris, octets en noir et blanc) des images des pages scannees."""
+    pgs = scans_allegeables(analyse)
+    return sum(len(pg["gris"]) for pg in pgs), sum(len(pg["tif"]) for pg in pgs)
+
+
+def assembler(analyse, sortie, alleger=False):
+    """Ecrit le PDF reconnu. Page qui n'est pas un scan (texte dessine, bureautique, page mixte) : gardee telle quelle,
+    avec le texte invisible. Scan en couleur : image d'origine gardee. Scan en noir et gris : redresse et nettoye, en
+    nuances de gris (fidele) ; alleger=True : en noir et blanc pur (G4, tres leger, comme un fax)."""
     d = analyse["doc"]
     out = fitz.open()
     rapport = []
@@ -407,9 +468,12 @@ def assembler(analyse, sortie):
             out.insert_pdf(d, from_page=pg["num"], to_page=pg["num"])
             rapport.append((pg["num"] + 1, 0.0, None))
             continue
-        if pg.get("couleur"):                          # page en couleur : son image reste, le texte s'y ajoute
+        if pg.get("couleur") or not pg.get("scan", True):  # page gardee : son image ou ses dessins restent
             out.insert_pdf(d, from_page=pg["num"], to_page=pg["num"])
             poser_couche_texte(out[-1], pg["mots"], pg["dpi"], effacer=False)
+        elif pg.get("gris") and not alleger:
+            page = page_gris(out, pg["gris"], *pg["taille"])
+            poser_couche_texte(page, pg["mots"], pg["dpi"], effacer=False)
         else:
             page = page_scan(out, pg["tif"], *pg["taille"])
             poser_couche_texte(page, pg["mots"], pg["dpi"], effacer=False)
@@ -423,10 +487,10 @@ def assembler(analyse, sortie):
     return rapport
 
 
-def traiter(entree, sortie, dpi_source=None, progression=None, apprentissage=None):
+def traiter(entree, sortie, dpi_source=None, progression=None, apprentissage=None, alleger=False):
     """Reconnait le texte des pages scannees ; les pages qui ont deja du texte restent telles quelles.
     Les mots personnels et les corrections apprises sont utilises. Renvoie [(page, angle, dpi ou None)]."""
-    return assembler(analyser(entree, progression, apprentissage), sortie)
+    return assembler(analyser(entree, progression, apprentissage), sortie, alleger)
 
 
 # ------------------------------------------------------------------ comparaison avec une autre lecture (IA)

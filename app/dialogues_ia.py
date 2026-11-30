@@ -1194,8 +1194,12 @@ def ocr_ia(fenetre, onglet):
                 corrections.append((avant, avant))     # regle refusee : elle s'affaiblit
         appris_mots, appris_regles = apprentissage.retenir_ocr(params, corrections)
     sortie = _sans_doublon(os.path.splitext(onglet.chemin)[0] + "_OCR_IA.pdf")
+    from .dialogue_allegement import alleger_scans
+    nb = alleger_scans(fenetre, params, an)
+    if nb is None:
+        return
     try:
-        scan.assembler(an, sortie)
+        scan.assembler(an, sortie, alleger=nb)
     except Exception as e:
         QMessageBox.warning(fenetre, _("OCR IA comparé"), _("Enregistrement impossible :\n{e}", e=e))
         return

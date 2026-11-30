@@ -7,7 +7,7 @@ et rien n'est ecrit ailleurs sur le PC ni dans le registre.
 import json, os, platform, sys
 
 APP = "PhilPDF"
-VERSION = "0.9.106"
+VERSION = "0.9.107"
 LANCE_PAR_IMPRIMANTE = False      # PhilPDF ouvert tout seul pour une impression : pas de question de mise a jour
 
 
@@ -44,6 +44,7 @@ DEFAUTS = {
     "clef_claude": "",
     "clef_gemini": "",
     "association_pdf": False,
+    "ocr_scans": "demander",        # pages scannees reconnues : demander, gris (fidele) ou noir_blanc (leger)
     "barre_rapide": True,
     "maj_source": "github",         # "github" ou "dossier" (dossier synchronise)
     "maj_auto": True,               # verifier au demarrage (une fois par jour)
@@ -113,6 +114,36 @@ class Parametres(dict):
         return os.path.join(dossier_donnees(), "session.json")
 
 
+def nom_appli(ecrire=True):
+    """Windows : nom affiche dans « Ouvrir avec » = PhilPDF (et non PhilPDF.exe). Le nom vient de la fiche d'identite
+    de l'exe ; ici on l'ecrit aussi pour Windows (cle de l'utilisateur, sans droits administrateur) et on efface le
+    nom que Windows avait garde en memoire pour cet exe (ancienne version sans fiche d'identite) : il relit le bon.
+    Seules les entrees de CET exe sont touchees."""
+    if sys.platform != "win32" or not getattr(sys, "frozen", False):
+        return False
+    import winreg
+    exe = os.path.abspath(sys.executable)
+    try:
+        if ecrire:
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Classes\Applications\PhilPDF.exe") as k:
+                winreg.SetValueEx(k, "FriendlyAppName", 0, winreg.REG_SZ, "PhilPDF")
+        cache = r"Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, cache, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as k:
+            noms, i = [], 0
+            while True:
+                try:
+                    noms.append(winreg.EnumValue(k, i)[0])
+                except OSError:
+                    break
+                i += 1
+            for n in noms:
+                if n.lower().startswith(exe.lower() + "."):
+                    winreg.DeleteValue(k, n)
+        return True
+    except OSError:
+        return False
+
+
 def associer_pdf(activer):
     """Association .pdf -> PhilPDF pour l'utilisateur courant (Windows), reversible."""
     if sys.platform != "win32":
@@ -121,6 +152,11 @@ def associer_pdf(activer):
     exe = sys.executable if getattr(sys, "frozen", False) else f'"{sys.executable}" "{os.path.abspath(sys.argv[0])}"'
     cle = r"Software\Classes\PhilPDF.Document"
     if activer:
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, cle) as k:   # nom du type de fichier dans l'Explorateur
+            winreg.SetValue(k, "", winreg.REG_SZ, "Document PDF (PhilPDF)")
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, cle + r"\shell\open") as k:
+            winreg.SetValueEx(k, "FriendlyAppName", 0, winreg.REG_SZ, "PhilPDF")
+        nom_appli(True)
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, cle + r"\shell\open\command") as k:
             winreg.SetValue(k, "", winreg.REG_SZ, f'{exe} "%1"' if getattr(sys, "frozen", False) else f'{exe} "%1"')
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Classes\.pdf\OpenWithProgids") as k:

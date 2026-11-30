@@ -2457,12 +2457,18 @@ class Fenetre(MixinCoteACote, QMainWindow):
                     an = scan.analyser(source, prog, appris)
                     for pg in an["pages"]:
                         t.noter(_("Page {p} : {m} mots, confiance {q} %", p=pg["num"] + 1, m=len(pg["mots"]), q=round(pg["qualite"])))
-                    t.avancer(_("Enregistrement..."), len(an["pages"]), len(an["pages"]))
-                    scan.assembler(an, sortie)
-                    return sortie
+                    return an
                 try:
-                    if executer_suivi(self, _('Reconnaître le texte'), travail):
-                        doc = fitz.open("pdf", open(sortie, "rb").read())
+                    an = executer_suivi(self, _('Reconnaître le texte'), travail)
+                    from .dialogue_allegement import alleger_scans
+                    nb = alleger_scans(self, self.params, an) if an else None
+                    if nb is not None:
+                        def ecrire(t):
+                            t.avancer(_("Enregistrement..."), 0, 1)
+                            scan.assembler(an, sortie, alleger=nb)
+                            return sortie
+                        if executer_suivi(self, _('Reconnaître le texte'), ecrire):
+                            doc = fitz.open("pdf", open(sortie, "rb").read())
                 except InterruptedError:
                     pass
                 except Exception as e:                # noqa: BLE001
@@ -2603,13 +2609,21 @@ class Fenetre(MixinCoteACote, QMainWindow):
                 t.noter(_("Page {p} : déjà du texte, gardée telle quelle", p=pg["num"] + 1) if pg["garder"] else
                         _("Page {p} : {m} mots, confiance {q} %{x}", p=pg["num"] + 1, m=len(pg["mots"]), q=round(pg["qualite"]),
                           x=_(", {n} correction(s) apprise(s)", n=len(pg["auto"])) if pg["auto"] else ""))
-            if not lues:
-                return None
-            t.avancer(_("Enregistrement..."), len(an["pages"]), len(an["pages"]))
-            scan.assembler(an, sortie)
-            return sortie
+            return an if lues else None
         try:
-            chemin = executer_suivi(self, _('Reconnaître le texte'), travail)
+            an = executer_suivi(self, _('Reconnaître le texte'), travail)
+            chemin = None
+            if an:
+                from .dialogue_allegement import alleger_scans
+                nb = alleger_scans(self, self.params, an)
+                if nb is None:
+                    return
+
+                def ecrire(t):
+                    t.avancer(_("Enregistrement..."), 0, 1)
+                    scan.assembler(an, sortie, alleger=nb)
+                    return sortie
+                chemin = executer_suivi(self, _('Reconnaître le texte'), ecrire)
         except InterruptedError:
             return
         except Exception as e:
@@ -2854,6 +2868,16 @@ class Fenetre(MixinCoteACote, QMainWindow):
                       "Choisir une autre application › PhilPDF › Toujours.") +
                  (_(" (Version portable : si vous déplacez le dossier de PhilPDF, décochez puis recochez.)") if est_portable() else ""))
 
+        from .dialogue_allegement import CHOIX as choix_scans, libelles as libelles_scans
+        ocr_scans = QComboBox()
+        for c_ in choix_scans:
+            ocr_scans.addItem(libelles_scans()[c_], c_)
+        ocr_scans.setCurrentIndex(max(0, ocr_scans.findData(self.params.get("ocr_scans", "demander"))))
+        ocr_scans.setToolTip(_("Après « Reconnaître le texte » : les pages scannées sont redressées et nettoyées, puis "
+                               "gardées en nuances de gris (fidèle) ou en noir et blanc (très léger). Les pages qui ne "
+                               "sont pas des scans restent toujours telles quelles."))
+        f.addRow(_("Pages scannées reconnues :"), ocr_scans)
+
         # ---------------- Drive et dossiers
         f = page(_('Drive et dossiers'))
         from .synchro_choix import combo_emplacements
@@ -3096,7 +3120,8 @@ class Fenetre(MixinCoteACote, QMainWindow):
                            ia_moteur=["claude", "gemini", "deux"][moteur.currentIndex()],
                            clef_claude=kc.text().strip(), clef_gemini=kg.text().strip(),
                            maj_source=["github", "dossier"][majs.currentIndex()], maj_auto=maja.isChecked(),
-                           synchro_secrets=sync_sec.isChecked(), imprimante_philpdf=impr_choix.currentData())
+                           synchro_secrets=sync_sec.isChecked(), imprimante_philpdf=impr_choix.currentData(),
+                           ocr_scans=ocr_scans.currentData())
         if assoc.isChecked() != self.params["association_pdf"]:
             if associer_pdf(assoc.isChecked()):
                 self.params["association_pdf"] = assoc.isChecked()
