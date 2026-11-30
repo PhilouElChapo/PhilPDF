@@ -487,12 +487,20 @@ if SC.tesseract_exe():
     vus_ocr = []
     DIA.DialogueOCRIA.exec = lambda self: (vus_ocr.append(self.valeurs()),
                                            capture(self, "36_ocr_ia.png"), QDialog.Accepted)[2]
+    import app.dialogue_allegement as DAL
+    vus_all = []
+    DAL.DialogueAllegement.exec = lambda self: (vus_all.append(self.choix()),
+                                                capture(self, "36b_ocr_gris_ou_noir_blanc.png"), QDialog.Accepted)[2]
     for tour in (1, 2):
         os_ = w.ouvrir(vs)
         w.lancer_outil("ocr_ia")
         w.fermer_onglet(w.onglets.indexOf(w.doc_courant()))
         w.fermer_onglet(w.onglets.indexOf(os_))
     verif(vus_ocr and vus_ocr[0] == ["€"], f"OCR IA : la différence est proposée ({vus_ocr})")
+    verif(vus_all[:1] == ["gris"], f"OCR : nuances de gris ou noir et blanc demandé, gris par défaut ({vus_all})")
+    sortie_ia = [f for f in os.listdir(TRAVAIL) if f.startswith("Scan_facture_OCR_IA")]
+    im_ = fitz.open(os.path.join(TRAVAIL, sorted(sortie_ia)[0]))[0].get_images(full=True) if sortie_ia else []
+    verif(im_ and im_[0][4] == 8, f"OCR : scan gardé en nuances de gris ({im_[0][4] if im_ else None} bits)")
     regles = AP.lire(w.params, "ocr.json").get("regles", {})
     verif(regles.get("EUR\u2192€", {}).get("n") == 2, "OCR IA : correction retenue deux fois")
     sortie_auto = os.path.join(TRAVAIL, "Scan_auto.pdf")

@@ -21,16 +21,23 @@ def _taille(n):
     return _("{v} Mo", v=f"{n / 1048576:.1f}".replace(".", ",")) if n >= 1048576 else _("{v} Ko", v=max(1, round(n / 1024)))
 
 
-def _morceau(img):
-    """Morceau central de la page, a 100 % : on juge la nettete des lettres."""
-    h, w = img.shape[:2]
-    lh, lw = min(h, 320), min(w, 520)
-    y0, x0 = max(0, int(h * 0.3) - lh // 2), max(0, w // 2 - lw // 2)
-    return np.ascontiguousarray(img[y0:y0 + lh, x0:x0 + lw])
+def _fenetre(nb, lw=430, lh=300):
+    """(y0, x0, lh, lw) : morceau de la page le plus charge en lettres (on juge la nettete la ou il y a du texte)."""
+    import cv2
+    h, w = nb.shape[:2]
+    lh, lw = min(h, lh), min(w, lw)
+    encre = (nb < 128).astype(np.float32)
+    lignes = cv2.blur(encre.sum(axis=1).reshape(-1, 1), (1, lh)).ravel()
+    y0 = int(np.clip(np.argmax(lignes) - lh // 2, 0, h - lh))
+    bande = encre[y0:y0 + lh].sum(axis=0).reshape(1, -1)
+    cols = cv2.blur(bande, (lw, 1)).ravel()
+    x0 = int(np.clip(np.argmax(cols) - lw // 2, 0, w - lw))
+    return y0, x0, lh, lw
 
 
-def _pixmap(gris):
-    m = _morceau(gris)
+def _pixmap(gris, f):
+    y0, x0, lh, lw = f
+    m = np.ascontiguousarray(gris[y0:y0 + lh, x0:x0 + lw])
     q = QImage(m.data, m.shape[1], m.shape[0], m.shape[1], QImage.Format_Grayscale8)
     return QPixmap.fromImage(q.copy())
 
@@ -51,6 +58,7 @@ class DialogueAllegement(QDialog):
         pg = pgs[0]
         gris = cv2.imdecode(np.frombuffer(pg["gris"], np.uint8), cv2.IMREAD_GRAYSCALE)
         nb = scan.image_de_tiff(pg["tif"])
+        f = _fenetre(nb)
         g = QGridLayout()
         for col, (img, titre, taille, aide) in enumerate((
                 (gris, _("Nuances de gris (fidèle)"), gris_o,
@@ -59,7 +67,7 @@ class DialogueAllegement(QDialog):
                  _("Seulement du noir et du blanc, comme un fax : fichier bien plus léger, lettres un peu crénelées, "
                    "gris et photos perdus.")))):
             ap = QLabel()
-            ap.setPixmap(_pixmap(img))
+            ap.setPixmap(_pixmap(img, f))
             ap.setStyleSheet("border:1px solid #bbb;background:#fff")
             ap.setAlignment(Qt.AlignCenter)
             g.addWidget(ap, 0, col)
