@@ -10,6 +10,11 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.15
+- Modifier un texte reconnu (scan, texte dessine) : chaque mot garde sa couleur, lue sur l'image (titre rouge,
+  sous-titre bleu, mot de couleur dans une phrase). Avant, tout le texte modifie ressortait en noir. La fenetre de
+  modification montre la couleur reconnue ; choisir une autre couleur l'applique a tout le paragraphe.
+
 1.27.14
 - Modifier un texte reconnu (scan, ou texte dessine en contours de lettres, comme un PDF imprime par certains
   pilotes) : le gras est lu sur l'image, mot par mot (epaisseur des traits), et garde ; la famille (avec ou sans

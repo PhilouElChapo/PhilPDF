@@ -43,14 +43,34 @@ object StyleOcr {
         return Masque(g[0], g[1], g[2], g[3], px)
     }
 
-    /** Ce qui est dessine sur la page dans la zone (le texte invisible de l'OCR ne se dessine pas). */
-    private fun masquePage(page: PDFPage, zone: Rect): Masque {
+    /** Ce qui est dessine sur la page dans la zone (le texte invisible de l'OCR ne se dessine pas), et ses couleurs
+     *  (3 octets par pixel). */
+    private fun masquePage(page: PDFPage, zone: Rect): Pair<Masque, ByteArray> {
         val g = grille(zone)
-        val pix = Pixmap(ColorSpace.DeviceGray, g[0], g[1], g[2], g[3], false)
+        val pix = Pixmap(ColorSpace.DeviceRGB, g[0], g[1], g[2], g[3], false)
         pix.clear(255)
         val dev = DrawDevice(pix)
         try { page.run(dev, Matrix(Z, 0f, 0f, Z, 0f, 0f), null as Cookie?); dev.close() } finally { dev.destroy() }
-        return lire(pix, g).also { pix.destroy() }
+        val s = pix.samples
+        val px = BooleanArray(g[2] * g[3]) { i ->
+            ((s[3 * i].toInt() and 255) + (s[3 * i + 1].toInt() and 255) + (s[3 * i + 2].toInt() and 255)) < 3 * 128
+        }
+        pix.destroy()
+        return Masque(g[0], g[1], g[2], g[3], px) to s
+    }
+
+    /** Couleur (0xRRGGBB) des pixels d'encre entre les colonnes a et b : mediane ; noir franc pour un gris fonce. */
+    private fun couleur(m: Masque, rgb: ByteArray, a: Int, b: Int, h0: Int, h1: Int): Int? {
+        val r = ArrayList<Int>(); val v = ArrayList<Int>(); val bl = ArrayList<Int>()
+        for (y in h0 until h1) for (x in a until b) {
+            val i = y * m.w + x
+            if (!m.px[i]) continue
+            r += rgb[3 * i].toInt() and 255; v += rgb[3 * i + 1].toInt() and 255; bl += rgb[3 * i + 2].toInt() and 255
+        }
+        if (r.isEmpty()) return null
+        fun med(l: ArrayList<Int>) = l.sorted()[l.size / 2]
+        val c = intArrayOf(med(r), med(v), med(bl))
+        return if (c.max() < 77) 0 else (c[0] shl 16) or (c[1] shl 8) or c[2]
     }
 
     /** Rendu des mots (texte, debut x) dans la police, a la taille et sur la ligne de base donnees. */
@@ -121,12 +141,13 @@ object StyleOcr {
     fun enrichir(page: PDFPage, lignes: List<LigneTexte>): List<LigneTexte> {
         if (lignes.isEmpty() || lignes.any { it.cases.size != it.texte.length || kotlin.math.abs(it.dy) > 0.05f || it.dx < 0 }) return lignes
         var famille: Triple<String, String, Boolean>? = null
+        val palette = ArrayList<Int>()
         val out = ArrayList<LigneTexte>()
         for (l in lignes) {
             val ms = mots(l)
             if (ms.isEmpty()) { out += l; continue }
             val zone = Rect(l.gauche - 1.2f, l.haut - 2.4f, l.x1 + 1.2f, l.bas + 2.4f)
-            val image = masquePage(page, zone)
+            val (image, rgb) = masquePage(page, zone)
             val h0 = image.lig(l.haut - 0.5f); val h1 = image.lig(l.bas + 0.5f)
             // debut de l'encre de chaque mot (le cadre lu par l'OCR deborde un peu)
             val places = ms.map { (t, a, b) ->
@@ -163,23 +184,42 @@ object StyleOcr {
                 val eg = gras?.let { epaisseur(it, c0, c1, h0, h1) } ?: 0f
                 e > 0 && en > 0 && eg > 0 && kotlin.math.abs(kotlin.math.ln(e / eg)) < kotlin.math.abs(kotlin.math.ln(e / en))
             }
+            // couleur de chaque mot, lue sur l'image ; nuances tres proches (meme encre) : une seule couleur
+            val couleurMot = places.map { (_, a, b) ->
+                val c0 = image.col(a); val c1 = maxOf(c0 + 1, image.col(b) + 1).coerceAtMost(image.w)
+                couleur(image, rgb, c0, c1, h0, h1)
+            }.toMutableList()
+            for (i in couleurMot.indices) {
+                val c = couleurMot[i] ?: continue
+                val proche = palette.firstOrNull { p -> listOf(16, 8, 0).all { sh -> kotlin.math.abs(((p shr sh) and 255) - ((c shr sh) and 255)) < 20 } }
+                if (proche == null) palette += c else couleurMot[i] = proche
+            }
             // police de chaque lettre ; espaces et ponctuation : gras si leurs deux voisins le sont
             val style = arrayOfNulls<Boolean>(l.texte.length)
+            val teinte = arrayOfNulls<Int>(l.texte.length)
             var k = 0
             for ((i, m) in ms.withIndex()) {
                 val d = l.texte.indexOf(m.first, k).takeIf { it >= 0 } ?: continue
-                for (j in d until d + m.first.length) if (l.texte[j].isLetterOrDigit()) style[j] = grasMot[i]
+                for (j in d until d + m.first.length) {
+                    if (l.texte[j].isLetterOrDigit()) style[j] = grasMot[i]
+                    teinte[j] = couleurMot[i]
+                }
                 k = d + m.first.length
             }
+            for (j in teinte.indices) if (teinte[j] == null)       // espaces : la couleur d'a cote
+                teinte[j] = (j - 1 downTo 0).firstNotNullOfOrNull { teinte[it] } ?: (j + 1 until teinte.size).firstNotNullOfOrNull { teinte[it] }
             val fontes = l.texte.indices.map { j ->
                 val g = style[j] ?: run {
                     val av = (j - 1 downTo 0).firstNotNullOfOrNull { style[it] } ?: false
                     val ap = (j + 1 until style.size).firstNotNullOfOrNull { style[it] } ?: av
                     av && ap
                 }
-                if (g) fam.second else fam.first
+                // la couleur voyage avec le nom de la police : « Times-Bold#d11e26 »
+                (if (g) fam.second else fam.first) + (teinte[j]?.let { "#%06x".format(it) } ?: "")
             }
-            out += l.copy(fontes = fontes, serif = fam.third, gras = grasMot.count { it } * 2 > grasMot.size)
+            val c0 = teinte.firstNotNullOfOrNull { it }
+            out += l.copy(fontes = fontes, serif = fam.third, gras = grasMot.count { it } * 2 > grasMot.size,
+                          argb = c0 ?: l.argb)
         }
         return out
     }

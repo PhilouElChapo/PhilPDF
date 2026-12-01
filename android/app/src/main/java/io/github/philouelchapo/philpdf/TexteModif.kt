@@ -515,7 +515,9 @@ object TexteModif {
         if (ocr && par.lignes.all { l -> l.fontes.none { it.contains("PhilOCR") } }) {
             // texte reconnu dont le style a ete lu sur l'image : chaque lettre dans sa police standard (gras garde)
             val v = voulus ?: if (styleChange) nouvelles.map { s -> List(s.length) { gras to italique } } else null
-            return ecrireMixte(pdf, page, par, nouvelles, taille, argb, droite, fonts, centrer, v, emptyMap())
+            // couleur non changee dans la fenetre : chaque mot garde la sienne (lue sur l'image)
+            val parLettre = (argb and 0xFFFFFF) == (par.lignes[0].argb and 0xFFFFFF)
+            return ecrireMixte(pdf, page, par, nouvelles, taille, argb, droite, fonts, centrer, v, emptyMap(), parLettre)
         }
         if (voulus != null) {
             // une partie en gras / italique : ecriture lettre par lettre (police d'origine ou standard)
@@ -627,7 +629,7 @@ object TexteModif {
     private fun ecrireMixte(pdf: PDFDocument, page: PDFPage, par: Paragraphe, nouvelles: List<String>, taille: Float, argb: Int,
                             droite: Boolean, fonts: PDFObject, centrer: Rect? = null,
                             voulus: List<List<Pair<Boolean, Boolean>>>? = null,
-                            tables: Map<String, TablePolice> = par.tables): ResultatTexte {
+                            tables: Map<String, TablePolice> = par.tables, parLettre: Boolean = false): ResultatTexte {
         val l0 = par.lignes.first()
         tables.values.forEach { it.reglerSur(l0.texte, l0.x1 - l0.x0, l0.taille) }
         val noms = HashMap<PDFObject, String>()
@@ -649,7 +651,7 @@ object TexteModif {
                 nouveauNom(fonts, "PhilB").also { fonts.put(it, pdf.addSimpleFont(Font(std), Font.SIMPLE_ENCODING_LATIN)) }
             }
         }
-        fun morceau(texte: String, fonte: String): Pair<String, Float> {
+        fun morceauBrut(texte: String, fonte: String): Pair<String, Float> {
             if (fonte.startsWith("§")) {                 // style change par l'utilisateur : police standard demandee
                 secoursUtilise = true
                 val std = fonte.substring(1)
@@ -677,6 +679,18 @@ object TexteModif {
                 "/$nom ${f(taille)} Tf <" + texte.toByteArray(cp).joinToString("") { "%02X".format(it.toInt() and 255) } + "> Tj " to larg
             }
         }
+        // texte reconnu : « Times-Bold#d11e26 » = police et couleur de la lettre
+        var teinteCourante = argb and 0xFFFFFF
+        fun morceau(texte: String, fonteTeinte: String): Pair<String, Float> {
+            val fonte = fonteTeinte.substringBefore('#')
+            val teinte = if (parLettre) fonteTeinte.substringAfter('#', "").toIntOrNull(16) else null
+            if (teinte != null && teinte != teinteCourante) {
+                teinteCourante = teinte
+                val (c1, c2) = morceauBrut(texte, fonte)
+                return "${f(((teinte shr 16) and 255) / 255f)} ${f(((teinte shr 8) and 255) / 255f)} ${f((teinte and 255) / 255f)} rg " + c1 to c2
+            }
+            return morceauBrut(texte, fonte)
+        }
         val inv = page.getTransform().invert()
         val pas = if (par.lignes.size > 1) (par.lignes.last().base - par.lignes.first().base) / (par.lignes.size - 1) else taille * 1.2f
         val r = ((argb shr 16) and 255) / 255f; val g = ((argb shr 8) and 255) / 255f; val b = (argb and 255) / 255f
@@ -689,7 +703,8 @@ object TexteModif {
             val v = voulus?.getOrNull(i)
             val fs = if (v == null || v.size != s.length) fs0 else fs0.mapIndexed { k, fo ->
                 val lr = ref ?: l0
-                if (v[k] == styleDe(fo, lr)) fo else "§" + policeSecours(lr.copy(police = fo.ifEmpty { lr.police }), v[k].first, v[k].second)
+                if (v[k] == styleDe(fo, lr)) fo else "§" + policeSecours(lr.copy(police = fo.substringBefore('#').ifEmpty { lr.police }), v[k].first, v[k].second) +
+                    (if (fo.contains('#')) "#" + fo.substringAfter('#') else "")
             }
             // morceaux de meme police
             val morceaux = ArrayList<Pair<String, Float>>()
