@@ -763,10 +763,16 @@ class Editeur:
 
     def couleurs_paragraphe(self, para):
         """Texte reconnu (scan, texte dessine) : couleur (r, g, b) de chaque caractere du texte du paragraphe, lue sur
-        l'image mot par mot ; None pour un texte ordinaire (sa couleur est dans le PDF)."""
+        l'image mot par mot ; pour un texte ordinaire, celle de son morceau de texte dans le PDF."""
         from . import texte_ocr
         if not (texte_ocr.est_ocr(para["lignes"]) and para.get("num") is not None):
-            return None
+            # texte ordinaire : la couleur de chaque caractere est celle de son morceau de texte dans le PDF
+            ancien, styles = self._texte_paragraphe(para["lignes"])
+            if para.get("retenu") and len(para.get("texte", "")) == len(ancien):
+                ancien = para["texte"]
+            if not styles or len(styles) != len(ancien):
+                return None
+            return [tuple(fitz.sRGB_to_pdf(sp["color"])) if sp else (0.0, 0.0, 0.0) for sp in styles]
         try:
             mots = texte_ocr.couleurs_mots(self.doc[para["num"]], para["lignes"])
         except Exception:                               # noqa: BLE001
@@ -934,7 +940,7 @@ class Editeur:
             if isinstance(p_esp, PolicePDF) and p_esp.a(" "):
                 p_esp = p_esp.variante(" ", choisir(p_esp, " ", sp))     # espace de chasse fixe si le texte l'est
             av = (cible.avance(ch) if cible else (p_esp.avance(" ") if p_esp and p_esp.a(" ") else 0.28)) * sz
-            coul = couleur or fitz.sRGB_to_pdf(sp["color"])
+            coul = couleur or (tuple(fm["couleur"]) if fm and fm.get("couleur") else fitz.sRGB_to_pdf(sp["color"]))
             lettres.append((ch, cible, sz, coul, av, j))
         # coupure en lignes a la largeur du paragraphe
         x0, x1 = para["x0"], para["x1"] + 0.5

@@ -218,3 +218,22 @@ assert _t.count(".") == _n0 and "Ville de naissance" in _t, (_t.count("."), _n0)
 _c = next(l["bbox"] for b in _p.get_text("dict")["blocks"] for l in b.get("lines", []) if "Cannes" in "".join(s["text"] for s in l["spans"]))
 assert abs(_c[0] - 180) < 1 and _c[1] < _z[1] - 10, _c
 print("Formulaire : etiquette courte a part, texte sur pointilles deplace seul : OK")
+# texte ordinaire : la couleur choisie ne va qu'aux lettres selectionnees (« DELAYE » en rouge, le reste noir)
+_d = fitz.open()
+_p = _d.new_page()
+_p.insert_text((72, 100), "M. DELAYE PHILIPPE", fontname="helv", fontsize=11)
+_p.insert_text((72, 114), "PHARMACIEN", fontname="helv", fontsize=11)
+_e = _Ed(_d)
+_pa = dict(_e.paragraphe_a(0, fitz.Point(80, 97)), num=0)
+_t, _i = _e.caracteres_paragraphe(_pa)
+_cs = _e.couleurs_paragraphe(_pa)
+assert _cs and len(_cs) == len(_t) and set(_cs) == {(0.0, 0.0, 0.0)}, _cs
+_k = _t.index("DELAYE")
+_fm = [None] * len(_t)
+for _j in range(_k, _k + 6):
+    _fm[_j] = {"gras": False, "italique": False, "souligne": False, "barre": False, "couleur": (0.85, 0.1, 0.1)}
+_e.modifier_paragraphe(0, _pa, _t, formats=_fm)
+_sp = [(s["text"].strip(), s["color"]) for b in _p.get_text("dict")["blocks"] for l in b.get("lines", [])
+       for s in l["spans"] if s["text"].strip()]
+assert ("DELAYE", 0xd91a1a) in _sp and all(c == 0 for x, c in _sp if x != "DELAYE"), _sp
+print("Couleur d'une partie d'un texte ordinaire : OK")

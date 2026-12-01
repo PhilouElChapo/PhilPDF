@@ -597,6 +597,21 @@ ed_.valider()
 t_ = op.doc[0].get_text()
 verif("prestations.\nLe paiement est attendu sous quinze jours." in t_ and "Texte en dessous" in t_,
       "paragraphe : retour à la ligne et nouvelle largeur appliqués")
+# couleur d'une partie seulement : « présent » en rouge, le reste garde sa couleur
+verif(pw_.ouvrir_paragraphe(fitz.Point(80, 110)), "couleur partielle : paragraphe rouvert")
+ed_ = pw_.editeur
+cur_ = ed_.zone.textCursor()
+k_ = ed_.zone.toPlainText().index("présent")
+from PySide6.QtGui import QTextCursor as QTC_
+cur_.setPosition(k_); cur_.setPosition(k_ + len("présent"), QTC_.KeepAnchor)
+ed_.zone.setTextCursor(cur_)
+ed_._colorer(D.QColor(217, 26, 26))
+ed_.valider()
+sp_ = [(s["text"].strip(), s["color"]) for b in op.doc[0].get_text("dict")["blocks"] for l in b.get("lines", [])
+       for s in l["spans"] if s["text"].strip()]
+verif(any("présent" in x and c == 0xd91a1a for x, c in sp_) and
+      all(c == 0 for x, c in sp_ if "présent" not in x),
+      f"couleur partielle : seule la sélection change de couleur ({sp_[:4]})")
 # polices : liste courte du document, apercu direct en survolant, police appliquee au paragraphe
 fp_ = op.format_police
 fp_.portee.setCurrentIndex(0)

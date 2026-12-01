@@ -619,6 +619,13 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.111
+- Modifier le texte : le bouton Couleur colore seulement le texte selectionne pour tout texte, plus seulement pour un
+  texte reconnu (avant, un texte ordinaire, ou un texte reconnu deja modifie une fois, prenait la couleur en entier).
+  Chaque lettre garde sa couleur d'origine ; sans selection, la couleur va a tout le paragraphe.
+- Correction : un message d'erreur (« Internal C++ object already deleted ») pouvait apparaitre en faisant defiler la
+  page juste apres avoir valide une modification de texte.
+
 0.9.110
 - Modifier un texte reconnu (scan, texte dessine) : chaque mot garde sa couleur, lue sur l'image (titre rouge,
   sous-titre bleu, mot de couleur dans une phrase). La zone de modification montre ces couleurs au lieu de tout

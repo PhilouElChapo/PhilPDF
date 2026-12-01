@@ -788,7 +788,7 @@ class EditeurParagraphe(QFrame):
         self.aide.setStyleSheet("QLabel{background:rgba(20,98,194,200);color:#fff;font-size:10px;padding:1px 6px;border-radius:3px}")
         self.aide.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.aide.show()
-        QTimer.singleShot(6000, lambda: self._fini or self.aide.hide())
+        QTimer.singleShot(6000, self._cacher_aide)
         self._barre_format(o, para)
         # la barre suit la partie visible quand on fait defiler la page ou qu'on redimensionne la fenetre
         try:
@@ -986,8 +986,8 @@ class EditeurParagraphe(QFrame):
             self.b_styles[cle].setChecked(any(x[i] for x in tous) if tous else self.b_styles[cle].isChecked())
             self.b_styles[cle].blockSignals(False)
         self._appliquer_formats(self._formats_depart)
-        # texte reconnu (scan, texte dessine) : chaque mot garde sa couleur lue sur l'image (titre rouge, sous-titre
-        # bleu...) ; le bouton Couleur colore la selection, ou tout le paragraphe
+        # chaque lettre garde sa couleur (lue sur l'image pour un texte reconnu, dans le PDF sinon) ; le bouton
+        # Couleur colore la selection, ou tout le paragraphe s'il n'y a pas de selection
         self._couleurs_depart = self._couleurs_initiales(o, para)
         if self._couleurs_depart:
             self.couleur = QColor.fromRgbF(*self._couleurs_depart[0])
@@ -1418,9 +1418,22 @@ class EditeurParagraphe(QFrame):
             pass
         return QFont()
 
+    def _cacher_aide(self):
+        try:
+            if not self._fini:
+                self.aide.hide()
+        except RuntimeError:                            # page refaite entre-temps : l'aide est deja partie
+            pass
+
     def _ajuster(self):
-        if not hasattr(self, "largeur") or not hasattr(self, "fmt"):
+        if self._fini or not hasattr(self, "largeur") or not hasattr(self, "fmt"):
             return
+        try:
+            self._ajuster_zone()
+        except RuntimeError:                            # zone deja fermee (page refaite) : plus rien a ajuster
+            self._fini = True
+
+    def _ajuster_zone(self):
         doc = self.zone.document()
         if self._ligne and not self._largeur_tiree:
             l0, x_0, lo, hi, centre, milieu = self._ligne
