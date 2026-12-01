@@ -353,7 +353,7 @@ class TestsMoteur {
                 "flux=${flux.size} " + flux.joinToString(" | ") { x -> try { String(x.readStream(), Charsets.ISO_8859_1).replace("\n", " ").take(160) } catch (e: Exception) { "?" + e } } +
                     " ; polices=" + dd.findPage(0).get("Resources").get("Font").toString().take(300)
             } finally { dd.destroy() }
-            assertTrue("nouveau texte : ${texte(f)} ; resultat ${res.police} ; $diag", false)
+            assertTrue(("nouveau texte : ${texte(f)} ; resultat ${res.police} ; $diag").replace("\n", " / ").replace("\r", " "), false)
         }
         val doc = Document.openDocument(f.absolutePath)
         try {
