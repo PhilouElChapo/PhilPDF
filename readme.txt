@@ -10,6 +10,12 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.17
+- Modifier le texte : la zone de saisie montre tout de suite la couleur, le gras et l'italique choisis (avant, il
+  fallait taper une lettre pour les voir). La palette a une pastille blanche, et la pastille marquée est la couleur
+  des mots sélectionnés. La fenêtre se déplace en la tirant par son titre (poignée grise en haut) : le texte à
+  modifier, dessous, reste visible.
+
 1.27.16
 - Modifier le texte : la palette de couleurs ne colore que les mots selectionnes, comme sous Windows (avant, tout le
   paragraphe prenait la couleur) ; sans selection, la couleur va a tout le texte. Chaque lettre garde sa couleur
@@ -624,6 +630,11 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.112
+- Modifier le texte : la pastille du bouton Couleur a un liseré gris (une pastille blanche se voyait mal) ; une lettre
+  mise en blanc sur fond blanc (ou en noir sur le fond sombre d'un texte blanc) reçoit un fond contraire dans la zone de
+  saisie, pour rester lisible. Rien ne change dans le PDF.
 
 0.9.111
 - Modifier le texte : le bouton Couleur colore seulement le texte selectionne pour tout texte, plus seulement pour un

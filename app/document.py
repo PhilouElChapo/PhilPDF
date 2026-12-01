@@ -1021,6 +1021,22 @@ class EditeurParagraphe(QFrame):
                 out[j] = coul[min(i, len(coul) - 1)]
         return out
 
+    def _format_couleur(self, coul):
+        """Format d'une lettre de cette couleur ; peu lisible sur le fond de la zone (blanc sur blanc, noir sur fond
+        sombre), elle recoit un fond contraire, dans la zone seulement."""
+        from PySide6.QtGui import QTextCharFormat, QBrush
+        f = QTextCharFormat()
+        f.setForeground(coul)
+        claire = (0.299 * coul.red() + 0.587 * coul.green() + 0.114 * coul.blue()) / 255 >= 0.62
+        fond_sombre = "#3a3a3a" in self.zone.styleSheet()
+        if claire and not fond_sombre:
+            f.setBackground(QColor("#555555"))
+        elif not claire and fond_sombre:
+            f.setBackground(QColor("#ffffff"))
+        else:
+            f.setBackground(QBrush())
+        return f
+
     def _appliquer_couleurs(self, couleurs):
         from PySide6.QtGui import QTextCharFormat, QTextCursor
         c = QTextCursor(self.zone.document())
@@ -1029,8 +1045,7 @@ class EditeurParagraphe(QFrame):
             j = k
             while j < len(couleurs) and couleurs[j] == couleurs[k]:
                 j += 1
-            f = QTextCharFormat()
-            f.setForeground(QColor.fromRgbF(*couleurs[k]))
+            f = self._format_couleur(QColor.fromRgbF(*couleurs[k]))
             c.setPosition(k)
             c.setPosition(min(j, self.zone.document().characterCount() - 1), QTextCursor.KeepAnchor)
             c.mergeCharFormat(f)
@@ -1062,8 +1077,7 @@ class EditeurParagraphe(QFrame):
     def _colorer(self, coul):
         """Texte reconnu : la couleur choisie va a la selection, ou a tout le paragraphe (et a ce qui sera tape)."""
         from PySide6.QtGui import QTextCharFormat, QTextCursor
-        f = QTextCharFormat()
-        f.setForeground(coul)
+        f = self._format_couleur(coul)
         c = self.zone.textCursor()
         if c.hasSelection():
             c.mergeCharFormat(f)
@@ -1345,19 +1359,25 @@ class EditeurParagraphe(QFrame):
         if c.isValid():
             if getattr(self, "_couleurs_depart", None):   # texte reconnu : couleur lettre par lettre
                 self.couleur = c
-                pm = QPixmap(14, 14)
-                pm.fill(c)
-                self.b_coul.setIcon(QIcon(pm))
+                self.b_coul.setIcon(QIcon(self._pastille(c)))
                 self._colorer(c)
             else:
                 self.couleur, self.couleur_modifiee = c, True
                 self._maj_couleur()
         self.zone.setFocus()
 
-    def _maj_couleur(self):
+    @staticmethod
+    def _pastille(couleur):
         pm = QPixmap(14, 14)
-        pm.fill(self.couleur)
-        self.b_coul.setIcon(QIcon(pm))
+        pm.fill(couleur)
+        pe = QPainter(pm)                               # liseré gris : une pastille blanche reste visible
+        pe.setPen(QColor("#8a8a8a"))
+        pe.drawRect(0, 0, 13, 13)
+        pe.end()
+        return pm
+
+    def _maj_couleur(self):
+        self.b_coul.setIcon(QIcon(self._pastille(self.couleur)))
         self.zone.setStyleSheet(self._style_zone(self.couleur))
 
     @staticmethod

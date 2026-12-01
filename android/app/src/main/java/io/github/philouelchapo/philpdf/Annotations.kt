@@ -66,7 +66,7 @@ enum class GroupeOutils(val icone: String, val texte: Int, val outils: List<Outi
 }
 
 /** Couleurs proposees (memes teintes par defaut que PhilPDF Windows). */
-val PALETTE = listOf(0xFFFFE600, 0xFF0F6CBD, 0xFFD32F2F, 0xFF2E7D32, 0xFFFF9800, 0xFF8E24AA, 0xFF000000, 0xFF9E9E9E)
+val PALETTE = listOf(0xFFFFE600, 0xFF0F6CBD, 0xFFD32F2F, 0xFF2E7D32, 0xFFFF9800, 0xFF8E24AA, 0xFF000000, 0xFF9E9E9E, 0xFFFFFFFF)   // blanc : texte d'un bandeau, cache
     .map { Color(it) }
 
 fun couleurDefaut(o: Outil): Color = when (o) {

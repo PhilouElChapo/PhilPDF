@@ -28,6 +28,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.background
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 
 /** Fenetre « Modifier le texte » : une ligne tapee = une ligne de la page, a la meme place. */
 @Composable
@@ -84,12 +90,20 @@ fun EditeurTexte(etat: EtatLecteur, par: Paragraphe, fermer: () -> Unit) {
     val nomOrigine = t?.nomBase?.substringAfter('+')?.ifEmpty { null }
         ?: if (l0.police.startsWith("Type3")) stringResource(R.string.police_integree) else l0.police
 
+    // la fenetre se deplace en la tirant par son titre : le texte a modifier, dessous sur la page, reste visible
+    var decalage by remember(par) { mutableStateOf(Offset.Zero) }
     Fenetre({ if (!occupe) fermer() }) {
-        Surface(Modifier.fillMaxWidth(0.96f).widthIn(max = 620.dp), shape = RoundedCornerShape(16.dp)) {
+        Surface(Modifier.offset { IntOffset(decalage.x.roundToInt(), decalage.y.roundToInt()) }
+                    .fillMaxWidth(0.96f).widthIn(max = 620.dp), shape = RoundedCornerShape(16.dp), shadowElevation = 8.dp) {
             Column(Modifier.padding(16.dp)) {
               // tout defile, sauf les boutons « Annuler » / « Appliquer », toujours visibles en bas
               Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.modifier_texte), fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
+                // poignee (comme celle des feuilles d'Android) et titre : on tire ici pour deplacer la fenetre
+                Column(Modifier.fillMaxWidth().pointerInput(par) { detectDragGestures { ch, d -> ch.consume(); decalage += d } }) {
+                    Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp).size(40.dp, 5.dp)
+                        .background(Color(0xFFBDBDBD), RoundedCornerShape(3.dp)))
+                    Text(stringResource(R.string.modifier_texte), fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
+                }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(valeur, { v ->
                         styles = suivreStyles(valeur.text, v.text, styles, valeur.selection.min, false to false)
@@ -97,7 +111,8 @@ fun EditeurTexte(etat: EtatLecteur, par: Paragraphe, fermer: () -> Unit) {
                         valeur = v
                     }, Modifier.fillMaxWidth(), minLines = 2, maxLines = 9,
                     label = { Text(stringResource(R.string.texte_lignes)) },
-                    visualTransformation = VisualTransformation { t -> TransformedText(enStyles(t, styles, teintes), OffsetMapping.Identity) })
+                    // les styles en valeurs (et non lus au vol) : la zone est redessinee des qu'un gras ou une couleur change
+                    visualTransformation = StylesZone(styles, teintes))
                 Text(stringResource(R.string.aide_gras_selection), fontSize = 12.sp, color = Color.Gray)
                 FlowRow(verticalArrangement = Arrangement.Center) {
                     Box {
@@ -140,7 +155,8 @@ fun EditeurTexte(etat: EtatLecteur, par: Paragraphe, fermer: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.couleur), fontSize = 13.sp)
-                Palette(couleur) { colorer(it) }
+                // pastille marquee : la couleur de la selection (ou celle choisie en dernier)
+                Palette(if (!sel.collapsed && sel.min < teintes.size) Color(teintes[sel.min] or (0xFF shl 24)) else couleur) { colorer(it) }
                 TextButton(onClick = { couleur = couleurOrigine; teintes = suivreStyles(par.texte, texte, teintesDepart, 0, l0.argb and 0xFFFFFF) }) {
                     Text(stringResource(R.string.couleur_origine))
                 }
@@ -206,6 +222,11 @@ internal fun <T> suivreStyles(avant: String, apres: String, st: List<T>, curseur
     while (q < avant.length - p && q < apres.length - p && avant[avant.length - 1 - q] == apres[apres.length - 1 - q]) q++
     val modele = st.getOrNull(p - 1) ?: st.getOrNull(p) ?: defaut
     return st.subList(0, p) + List(apres.length - p - q) { modele } + st.subList(avant.length - q, avant.length)
+}
+
+/** Mise en forme de la zone : une classe de donnees, pour que Compose la refasse des que les styles changent. */
+internal data class StylesZone(val st: List<Pair<Boolean, Boolean>>, val teintes: List<Int>) : VisualTransformation {
+    override fun filter(text: AnnotatedString) = TransformedText(enStyles(text, st, teintes), OffsetMapping.Identity)
 }
 
 /** Le texte de la zone, avec ses parties en gras, en italique et en couleur (une lettre claire, blanc d'un bandeau,
