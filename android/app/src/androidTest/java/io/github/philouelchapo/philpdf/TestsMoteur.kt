@@ -348,12 +348,29 @@ class TestsMoteur {
         if (!texte(f).contains("SOLS")) {
             val dd = Document.openDocument(f.absolutePath) as PDFDocument
             val diag = try {
+                val pg = dd.loadPage(0) as PDFPage
+                val parPolice = LinkedHashMap<String, StringBuilder>()
+                val stx = pg.toStructuredText()
+                stx.walk(object : com.artifex.mupdf.fitz.StructuredTextWalker {
+                    override fun onImageBlock(bbox: Rect?, transform: com.artifex.mupdf.fitz.Matrix?, image: Image?) {}
+                    override fun beginTextBlock(bbox: Rect?, flags: Int) {}
+                    override fun endTextBlock() {}
+                    override fun beginLine(bbox: Rect?, wmode: Int, dir: Point?) {}
+                    override fun endLine() {}
+                    override fun onChar(c: Int, origin: Point?, font: Font?, size: Float, q: com.artifex.mupdf.fitz.Quad?, argb: Int, flags: Int, bidi: Int) {
+                        if ((origin?.y ?: 0f) < 80f) parPolice.getOrPut("${font?.name}@${(origin?.y ?: 0f).toInt()}") { StringBuilder() }.appendCodePoint(c)
+                    }
+                    override fun beginStruct(standard: String?, raw: String?, index: Int) {}
+                    override fun endStruct() {}
+                    override fun onVector(bbox: Rect?, info: com.artifex.mupdf.fitz.StructuredTextWalker.VectorInfo?, argb: Int) {}
+                })
+                stx.destroy(); pg.destroy()
                 val c = dd.findPage(0).get("Contents")
                 val flux = if (c.isArray) (0 until c.size()).map { c.get(it) } else listOf(c)
-                "flux=${flux.size} " + flux.joinToString(" | ") { x -> try { String(x.readStream(), Charsets.ISO_8859_1).replace("\n", " ").take(160) } catch (e: Exception) { "?" + e } } +
-                    " ; polices=" + dd.findPage(0).get("Resources").get("Font").toString().take(300)
+                "TITRE " + parPolice.entries.joinToString(" | ") { "${it.key}=${it.value}" } + " ; RES ${res.police} ok=${res.ok} ; FLUX ${flux.size} : " +
+                    flux.joinToString(" | ") { x -> try { String(x.readStream(), Charsets.ISO_8859_1).take(120) } catch (e: Exception) { "?" } }
             } finally { dd.destroy() }
-            assertTrue(("nouveau texte : ${texte(f)} ; resultat ${res.police} ; $diag").replace("\n", " / ").replace("\r", " "), false)
+            assertTrue(diag.replace("\n", " ").replace("\r", " ").take(1500), false)
         }
         val doc = Document.openDocument(f.absolutePath)
         try {
