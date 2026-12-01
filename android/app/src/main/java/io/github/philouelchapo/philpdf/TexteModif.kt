@@ -356,6 +356,22 @@ object TexteModif {
      * Remplace les lignes du paragraphe par le nouveau texte (une ligne tapee = une ligne de la page, a la meme
      * place ; les lignes en plus continuent avec le meme interligne). Renvoie ce qui a ete fait.
      */
+    /** Cadre d'un dessin (repere de la page), d'apres ses points ; null si vide ou illisible. */
+    fun bornes(path: com.artifex.mupdf.fitz.Path?, ctm: Matrix?): Rect? {
+        if (path == null || ctm == null) return null
+        var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE
+        fun pt(x: Float, y: Float) { val q = Point(x, y).transform(ctm); x0 = minOf(x0, q.x); y0 = minOf(y0, q.y); x1 = maxOf(x1, q.x); y1 = maxOf(y1, q.y) }
+        try {
+            path.walk(object : com.artifex.mupdf.fitz.PathWalker {
+                override fun moveTo(x: Float, y: Float) = pt(x, y)
+                override fun lineTo(x: Float, y: Float) = pt(x, y)
+                override fun curveTo(cx1: Float, cy1: Float, cx2: Float, cy2: Float, ex: Float, ey: Float) { pt(cx1, cy1); pt(cx2, cy2); pt(ex, ey) }
+                override fun closePath() {}
+            })
+        } catch (_: Exception) { return null }
+        return if (x1 >= x0 && y1 >= y0) Rect(x0, y0, x1, y1) else null
+    }
+
     /** Vrai si, sous le point, il n'y a pas de texte mais des lettres dessinees (contours remplis) : PDF imprime par
      *  certains pilotes, document « aplati ». On ne peut pas le modifier tel quel, mais on peut le reconnaitre. */
     fun texteDessine(page: PDFPage, pt: Point): Boolean {
@@ -364,8 +380,8 @@ object TexteModif {
         val dev = object : DeviceMuet() {
             override fun fillPath(path: com.artifex.mupdf.fitz.Path?, evenOdd: Boolean, ctm: Matrix?, cs: com.artifex.mupdf.fitz.ColorSpace?,
                                   color: FloatArray?, alpha: Float, cp: Int) {
-                if (trouve || path == null || ctm == null) return
-                val r = try { path.getBounds(null, ctm) } catch (_: Exception) { return }
+                if (trouve) return
+                val r = bornes(path, ctm) ?: return
                 if (r.y1 - r.y0 < 120f && r.x0 <= zone.x1 && r.x1 >= zone.x0 && r.y0 <= zone.y1 && r.y1 >= zone.y0) trouve = true
             }
         }

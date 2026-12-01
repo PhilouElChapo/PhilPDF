@@ -371,7 +371,7 @@ class TestsMoteur {
             val dev = object : DeviceMuet() {
                 override fun fillPath(path: com.artifex.mupdf.fitz.Path?, evenOdd: Boolean, ctm: com.artifex.mupdf.fitz.Matrix?,
                                       cs: com.artifex.mupdf.fitz.ColorSpace?, color: FloatArray?, alpha: Float, cp: Int) {
-                    val b = path?.getBounds(null, ctm) ?: return
+                    val b = TexteModif.bornes(path, ctm) ?: return
                     if (b.y0 > 52f && b.y1 < 74f) lettresTitre++
                     if (b.y0 > 159f && b.y1 < 161f && (color?.firstOrNull() ?: 0f) > 0.5f) filets++
                 }
