@@ -367,18 +367,18 @@ class TestsMoteur {
             stx.destroy()
             assertTrue("titre ecrit en Times gras : $policeS", policeS.contains("Times") && policeS.contains("Bold"))
             // dessins restants : lettres noires dans le titre (aucune), filets gris (toujours la)
-            var lettresTitre = 0; var filets = 0
+            var lettresTitre = 0; var filets = 0; val restes = ArrayList<String>()
             val dev = object : DeviceMuet() {
                 override fun fillPath(path: com.artifex.mupdf.fitz.Path?, evenOdd: Boolean, ctm: com.artifex.mupdf.fitz.Matrix?,
                                       cs: com.artifex.mupdf.fitz.ColorSpace?, color: FloatArray?, alpha: Float, cp: Int) {
                     val b = TexteModif.bornes(path, ctm) ?: return
-                    if (b.y0 > 52f && b.y1 < 74f) lettresTitre++
+                    if (b.y0 > 52f && b.y1 < 74f) { lettresTitre++; restes += "(${b.x0.toInt()},${b.y0.toInt()})-(${b.x1.toInt()},${b.y1.toInt()})" }
                     if (b.y0 > 159f && b.y1 < 161f && (color?.firstOrNull() ?: 0f) > 0.5f) filets++
                 }
             }
             try { pg.run(dev, com.artifex.mupdf.fitz.Matrix(), null as com.artifex.mupdf.fitz.Cookie?) } finally { dev.close() }
             pg.destroy()
-            assertEquals("dessins des lettres du titre retires", 0, lettresTitre)
+            assertEquals("dessins des lettres du titre retires : $restes ; lignes lues ${par.lignes.map { "${it.texte} [${it.gauche.toInt()}-${it.x1.toInt()}]" }}", 0, lettresTitre)
             assertTrue("filet gris garde", filets >= 1)
         } finally { doc.destroy() }
     }

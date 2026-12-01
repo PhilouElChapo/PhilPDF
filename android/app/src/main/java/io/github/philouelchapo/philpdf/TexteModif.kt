@@ -488,9 +488,16 @@ object TexteModif {
             // accents, jambages) ; seuls les dessins entierement couverts partent, le texte des lignes voisines reste
             // (1 = REDACT_LINE_ART_REMOVE_IF_COVERED, 1 = REDACT_TEXT_NONE)
             val large = page.createAnnotation(com.artifex.mupdf.fitz.PDFAnnotation.TYPE_REDACT)
-            large.setQuadPoints(par.lignes.map { l ->
-                val h = l.bas - l.haut
-                val x0 = l.gauche - h * 0.5f; val x1 = l.x1 + h * 0.5f; val y0 = l.haut - h * 0.35f; val y1 = l.bas + h * 0.25f
+            // morceaux d'une meme ligne (un « - » non lu coupe la ligne en deux) : une seule zone, du premier au dernier
+            val rangees = ArrayList<MutableList<LigneTexte>>()
+            for (l in par.lignes.sortedBy { it.base }) {
+                val r = rangees.lastOrNull()
+                if (r != null && kotlin.math.abs(r[0].base - l.base) < 0.3f * (l.bas - l.haut)) r += l else rangees += mutableListOf(l)
+            }
+            large.setQuadPoints(rangees.map { r ->
+                val h = r.maxOf { it.bas - it.haut }
+                val x0 = r.minOf { it.gauche } - h * 0.5f; val x1 = r.maxOf { it.x1 } + h * 0.5f
+                val y0 = r.minOf { it.haut } - h * 0.35f; val y1 = r.maxOf { it.bas } + h * 0.25f
                 Quad(x0, y0, x1, y0, x0, y1, x1, y1)
             }.toTypedArray())
             large.update()
