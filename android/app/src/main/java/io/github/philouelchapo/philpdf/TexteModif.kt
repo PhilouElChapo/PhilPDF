@@ -31,7 +31,9 @@ data class LigneTexte(val texte: String, val x0: Float, val x1: Float, val base:
                       /** bord gauche de la ligne, et sens d'ecriture (1, 0) ; (-1, 0) : texte a l'envers (livret plie) */
                       val gauche: Float = x0, val dx: Float = 1f, val dy: Float = 0f,
                       /** cadre (x debut, x fin) de chaque lettre : pour lire le style d'un texte reconnu mot par mot */
-                      val cases: List<FloatArray> = emptyList())
+                      val cases: List<FloatArray> = emptyList(),
+                      /** couleur (0xRRGGBB) de chaque lettre : un mot d'une autre couleur dans la ligne */
+                      val teintes: List<Int> = emptyList())
 
 /** Codes d'une police du PDF : lettre -> code (1 ou 2 octets), largeurs (1/1000 de la taille). */
 class TablePolice(val nomRessource: String, val objet: PDFObject, val octets: Int, val codes: Map<Char, Int>,
@@ -109,12 +111,13 @@ object TexteModif {
         var noms = HashSet<String>()
         var fontes = ArrayList<String>()
         var cases = ArrayList<FloatArray>()
+        var teintesL = ArrayList<Int>()
         st.walk(object : StructuredTextWalker {
             override fun onImageBlock(bbox: Rect?, transform: Matrix?, image: Image?) {}
             override fun beginTextBlock(bbox: Rect?, flags: Int) { bloc = ArrayList<LigneTexte>().also { blocs += it } }
             override fun endTextBlock() { bloc = null }
             override fun beginLine(bbox: Rect?, wmode: Int, dir: Point?) {
-                ligne = StringBuilder(); premier = true; noms = HashSet(); fontes = ArrayList(); cases = ArrayList()
+                ligne = StringBuilder(); premier = true; noms = HashSet(); fontes = ArrayList(); cases = ArrayList(); teintesL = ArrayList()
                 haut = bbox?.y0 ?: 0f; bas = bbox?.y1 ?: 0f; x1 = bbox?.x1 ?: 0f; gauche = bbox?.x0 ?: 0f; sens = dir ?: Point(1f, 0f)
             }
             override fun endLine() {
@@ -122,7 +125,7 @@ object TexteModif {
                 val t = ligne.toString().trimEnd()
                 if (ligne.isNotBlank() && f != null) bloc?.add(LigneTexte(t, x0, x1, base, haut, bas,
                     taille, argb, f.name ?: "", f.isBold, f.isItalic, f.isSerif, f.isMono, noms, fontes.take(t.length), gauche, sens.x, sens.y,
-                    cases.take(t.length)))
+                    cases.take(t.length), teintesL.take(t.length)))
             }
             override fun onChar(c: Int, origin: Point?, font: Font?, size: Float, q: Quad?, argb_: Int, flags: Int, bidi: Int) {
                 if (premier && origin != null) {
@@ -135,6 +138,7 @@ object TexteModif {
                 val cadre = if (q != null) floatArrayOf(minOf(q.ul_x, q.ll_x), maxOf(q.ur_x, q.lr_x))
                             else floatArrayOf(origin?.x ?: 0f, origin?.x ?: 0f)
                 repeat(ligne.length - avant) { cases += cadre }
+                repeat(ligne.length - avant) { teintesL += argb_ and 0xFFFFFF }
             }
             override fun beginStruct(standard: String?, raw: String?, index: Int) {}
             override fun endStruct() {}
@@ -438,6 +442,20 @@ object TexteModif {
 
     /** Style (gras, italique) de chaque caractere du paragraphe, tel que la fenetre « Modifier le texte » l'affiche
      *  (retours a la ligne compris, comme Paragraphe.texte). */
+    /** Couleur (0xRRGGBB) de chaque caractere du paragraphe, comme Paragraphe.texte : lue sur l'image pour un texte
+     *  reconnu (« Times-Bold#d11e26 »), dans le PDF sinon. */
+    fun teintesDe(par: Paragraphe): List<Int> {
+        val out = ArrayList<Int>()
+        par.lignes.forEachIndexed { i, l ->
+            if (i > 0) out += out.lastOrNull() ?: (l.argb and 0xFFFFFF)
+            for (k in l.texte.indices) {
+                val fo = l.fontes.getOrNull(k) ?: ""
+                out += fo.substringAfter('#', "").toIntOrNull(16) ?: l.teintes.getOrNull(k) ?: (l.argb and 0xFFFFFF)
+            }
+        }
+        return out
+    }
+
     fun stylesDe(par: Paragraphe): List<Pair<Boolean, Boolean>> {
         val out = ArrayList<Pair<Boolean, Boolean>>()
         par.lignes.forEachIndexed { i, l ->
@@ -453,7 +471,7 @@ object TexteModif {
      */
     fun reecrire(pdf: PDFDocument, page: PDFPage, par: Paragraphe, nouvelles: List<String>, taille: Float, argb: Int,
                  gras: Boolean, italique: Boolean, droite: Boolean,
-                 voulus: List<List<Pair<Boolean, Boolean>>>? = null): ResultatTexte {
+                 voulus: List<List<Pair<Boolean, Boolean>>>? = null, teintes: List<List<Int>>? = null): ResultatTexte {
         val l0 = par.lignes.first()
         val centrer = try { cadreCentre(page, par, nouvelles, droite) } catch (_: Exception) { null }
         val t = par.table
@@ -516,13 +534,15 @@ object TexteModif {
             // texte reconnu dont le style a ete lu sur l'image : chaque lettre dans sa police standard (gras garde)
             val v = voulus ?: if (styleChange) nouvelles.map { s -> List(s.length) { gras to italique } } else null
             // couleur non changee dans la fenetre : chaque mot garde la sienne (lue sur l'image)
-            val parLettre = (argb and 0xFFFFFF) == (par.lignes[0].argb and 0xFFFFFF)
-            return ecrireMixte(pdf, page, par, nouvelles, taille, argb, droite, fonts, centrer, v, emptyMap(), parLettre)
+            val parLettre = teintes != null || (argb and 0xFFFFFF) == (par.lignes[0].argb and 0xFFFFFF)
+            return ecrireMixte(pdf, page, par, nouvelles, taille, argb, droite, fonts, centrer, v, emptyMap(), parLettre, teintes)
         }
-        if (voulus != null) {
-            // une partie en gras / italique : ecriture lettre par lettre (police d'origine ou standard)
+        if (voulus != null || teintes != null) {
+            // une partie en gras / italique, ou d'une autre couleur : ecriture lettre par lettre (police d'origine ou
+            // standard, couleur de chaque lettre)
             val tables = par.tables.ifEmpty { t?.let { tt -> (nomsFontes + l0.police).associateWith { tt } } ?: emptyMap() }
-            return ecrireMixte(pdf, page, par, nouvelles, taille, argb, droite, fonts, centrer, voulus, tables)
+            return ecrireMixte(pdf, page, par, nouvelles, taille, argb, droite, fonts, centrer, voulus, tables,
+                teintes != null, teintes)
         }
         if (!styleChange && nomsFontes.size > 1 && par.tables.isNotEmpty())
             return ecrireMixte(pdf, page, par, nouvelles, taille, argb, droite, fonts, centrer)
@@ -629,7 +649,8 @@ object TexteModif {
     private fun ecrireMixte(pdf: PDFDocument, page: PDFPage, par: Paragraphe, nouvelles: List<String>, taille: Float, argb: Int,
                             droite: Boolean, fonts: PDFObject, centrer: Rect? = null,
                             voulus: List<List<Pair<Boolean, Boolean>>>? = null,
-                            tables: Map<String, TablePolice> = par.tables, parLettre: Boolean = false): ResultatTexte {
+                            tables: Map<String, TablePolice> = par.tables, parLettre: Boolean = false,
+                            teintes: List<List<Int>>? = null): ResultatTexte {
         val l0 = par.lignes.first()
         tables.values.forEach { it.reglerSur(l0.texte, l0.x1 - l0.x0, l0.taille) }
         val noms = HashMap<PDFObject, String>()
@@ -701,11 +722,15 @@ object TexteModif {
             val ref = par.lignes.getOrNull(i)
             val fs0 = if (ref != null) styler(ref.texte, ref.fontes, s, derniere) else List(s.length) { derniere }
             val v = voulus?.getOrNull(i)
-            val fs = if (v == null || v.size != s.length) fs0 else fs0.mapIndexed { k, fo ->
+            val fs1 = if (v == null || v.size != s.length) fs0 else fs0.mapIndexed { k, fo ->
                 val lr = ref ?: l0
                 if (v[k] == styleDe(fo, lr)) fo else "§" + policeSecours(lr.copy(police = fo.substringBefore('#').ifEmpty { lr.police }), v[k].first, v[k].second) +
                     (if (fo.contains('#')) "#" + fo.substringAfter('#') else "")
             }
+            // couleur choisie pour chaque lettre (une partie seulement du texte, choisie dans la fenetre)
+            val tt = teintes?.getOrNull(i)
+            val fs = if (tt == null || tt.size != s.length) fs1
+                     else fs1.mapIndexed { k, fo -> fo.substringBefore('#') + "#" + "%06x".format(tt[k] and 0xFFFFFF) }
             // morceaux de meme police
             val morceaux = ArrayList<Pair<String, Float>>()
             var debut = 0

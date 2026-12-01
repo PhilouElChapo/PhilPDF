@@ -10,6 +10,12 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.16
+- Modifier le texte : la palette de couleurs ne colore que les mots selectionnes, comme sous Windows (avant, tout le
+  paragraphe prenait la couleur) ; sans selection, la couleur va a tout le texte. Chaque lettre garde sa couleur
+  d'origine et la zone de saisie montre les couleurs (une lettre blanche, comme dans un bandeau, sur fond gris pour
+  rester lisible). « Couleur d'origine » rend a chaque lettre la sienne.
+
 1.27.15
 - Modifier un texte reconnu (scan, texte dessine) : chaque mot garde sa couleur, lue sur l'image (titre rouge,
   sous-titre bleu, mot de couleur dans une phrase). Avant, tout le texte modifie ressortait en noir. La fenetre de

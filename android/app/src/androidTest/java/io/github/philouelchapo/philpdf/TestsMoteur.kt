@@ -429,6 +429,30 @@ class TestsMoteur {
         assertTrue("bleu garde : $vu", bleu(couleurs["capitalisation"]) && bleu(couleurs["volontaire"]))
     }
 
+    /** Couleur d'une partie seulement : « boulevard » en rouge, le reste de la ligne garde son noir ; la couleur se
+     *  relit ensuite lettre par lettre (fenetre rouverte). */
+    @Test fun couleurDUnePartieSeulement() {
+        val d = ouvrir(pdfTexte("couleur_partie.pdf"))
+        val par = runBlocking { d.paragrapheA(0, Point(100f, 148f)) }
+        assertNotNull("ligne trouvee", par)
+        val l0 = par!!.lignes[0]
+        assertTrue("ligne lue : ${par.texte}", par.texte.startsWith("73 boulevard"))
+        val k = par.texte.indexOf("boulevard")
+        val teintes = TexteModif.teintesDe(par).mapIndexed { i, c -> if (i in k until k + 9) 0xd91a1a else c }
+        val res = runBlocking { d.reecrireTexte(par, listOf(par.texte), l0.taille, teintes[0], l0.gras, l0.italique, false,
+            null, listOf(teintes)) }
+        assertTrue(res.message, res.ok)
+        nettoyer()
+        val f = enregistrer(d, "couleur_partie_modifie.pdf")
+        val relu = ouvrir(f)
+        val p2 = runBlocking { relu.paragrapheA(0, Point(100f, 148f)) }!!
+        val t2 = TexteModif.teintesDe(p2)
+        val vu = p2.texte.indices.joinToString(" ") { "${p2.texte[it]}=${"%06x".format(t2.getOrElse(it) { -1 })}" }
+        val k2 = p2.texte.indexOf("boulevard")
+        assertTrue("boulevard rouge : $vu", k2 >= 0 && (k2 until k2 + 9).all { t2[it] == 0xd91a1a })
+        assertTrue("le reste noir : $vu", p2.texte.indices.filter { it !in k2 until k2 + 9 && p2.texte[it] != ' ' }.all { t2[it] == 0 })
+    }
+
     @Test fun listeAPlusieursChoix() {
         val d = ouvrir(pdfTexte("plusieurs.pdf"))
         runBlocking {

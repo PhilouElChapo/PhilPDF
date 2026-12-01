@@ -39,8 +39,15 @@ fun EditeurTexte(etat: EtatLecteur, par: Paragraphe, fermer: () -> Unit) {
     val stylesDepart = remember(par) { TexteModif.stylesDe(par).let { if (it.size == par.texte.length) it else List(par.texte.length) { l0.gras to l0.italique } } }
     var styles by remember(par) { mutableStateOf(stylesDepart) }
     var stylesTouches by remember(par) { mutableStateOf(false) }
+    // couleur de chaque caractere (0xRRGGBB) : la palette ne colore que la selection, s'il y en a une
+    val teintesDepart = remember(par) { TexteModif.teintesDe(par).let { if (it.size == par.texte.length) it else List(par.texte.length) { l0.argb and 0xFFFFFF } } }
+    var teintes by remember(par) { mutableStateOf(teintesDepart) }
     val texte = valeur.text
-    fun changerTexte(v: String) { styles = suivreStyles(valeur.text, v, styles, valeur.selection.min); valeur = TextFieldValue(v, TextRange(v.length)) }
+    fun changerTexte(v: String) {
+        styles = suivreStyles(valeur.text, v, styles, valeur.selection.min, false to false)
+        teintes = suivreStyles(valeur.text, v, teintes, valeur.selection.min, l0.argb and 0xFFFFFF)
+        valeur = TextFieldValue(v, TextRange(v.length))
+    }
     var taille by remember(par) { mutableFloatStateOf(l0.taille) }
     val sel = valeur.selection
     val partie = if (sel.collapsed) styles else styles.subList(sel.min.coerceIn(0, styles.size), sel.max.coerceIn(0, styles.size))
@@ -54,6 +61,13 @@ fun EditeurTexte(etat: EtatLecteur, par: Paragraphe, fermer: () -> Unit) {
     }
     val couleurOrigine = Color(l0.argb or (0xFF shl 24))
     var couleur by remember(par) { mutableStateOf(couleurOrigine) }
+    fun colorer(c: Color) {
+        couleur = c
+        val a = if (sel.collapsed) 0 else sel.min.coerceIn(0, teintes.size)
+        val z = if (sel.collapsed) teintes.size else sel.max.coerceIn(0, teintes.size)
+        val v = c.toArgb() and 0xFFFFFF
+        teintes = teintes.mapIndexed { k, x -> if (k in a until z) v else x }
+    }
     var droite by remember(par) { mutableStateOf(false) }
     var occupe by remember { mutableStateOf(false) }
     // IA : action choisie (corriger, reformuler...), texte d'avant pour revenir en arriere
@@ -78,11 +92,12 @@ fun EditeurTexte(etat: EtatLecteur, par: Paragraphe, fermer: () -> Unit) {
                 Text(stringResource(R.string.modifier_texte), fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(valeur, { v ->
-                        styles = suivreStyles(valeur.text, v.text, styles, valeur.selection.min)
+                        styles = suivreStyles(valeur.text, v.text, styles, valeur.selection.min, false to false)
+                        teintes = suivreStyles(valeur.text, v.text, teintes, valeur.selection.min, l0.argb and 0xFFFFFF)
                         valeur = v
                     }, Modifier.fillMaxWidth(), minLines = 2, maxLines = 9,
                     label = { Text(stringResource(R.string.texte_lignes)) },
-                    visualTransformation = VisualTransformation { t -> TransformedText(enStyles(t, styles), OffsetMapping.Identity) })
+                    visualTransformation = VisualTransformation { t -> TransformedText(enStyles(t, styles, teintes), OffsetMapping.Identity) })
                 Text(stringResource(R.string.aide_gras_selection), fontSize = 12.sp, color = Color.Gray)
                 FlowRow(verticalArrangement = Arrangement.Center) {
                     Box {
@@ -125,8 +140,10 @@ fun EditeurTexte(etat: EtatLecteur, par: Paragraphe, fermer: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.couleur), fontSize = 13.sp)
-                Palette(couleur) { couleur = it }
-                TextButton(onClick = { couleur = couleurOrigine }) { Text(stringResource(R.string.couleur_origine)) }
+                Palette(couleur) { colorer(it) }
+                TextButton(onClick = { couleur = couleurOrigine; teintes = suivreStyles(par.texte, texte, teintesDepart, 0, l0.argb and 0xFFFFFF) }) {
+                    Text(stringResource(R.string.couleur_origine))
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.aide_texte_fenetre), fontSize = 12.sp, color = Color.Gray)
               }
@@ -141,9 +158,21 @@ fun EditeurTexte(etat: EtatLecteur, par: Paragraphe, fermer: () -> Unit) {
                             var k = 0
                             lignes.map { l -> styles.subList(k, k + l.length).also { k += l.length + 1 } }
                         }
+                        // couleurs : par ligne, si une partie au moins a change (sinon chaque lettre garde la sienne)
+                        // (tout le texte d'une seule nouvelle couleur : ecrit d'un bloc dans cette couleur, comme avant)
+                        val uneSeule = teintes.distinct().singleOrNull()
+                        val inchangees = teintes.size != texte.length ||
+                            teintes == suivreStyles(par.texte, texte, teintesDepart, 0, l0.argb and 0xFFFFFF)
+                        val departUni = teintesDepart.distinct().size <= 1
+                        val teintesVoulues = if (inchangees || (uneSeule != null && departUni)) null else {
+                            var k = 0
+                            lignes.map { l -> teintes.subList(k, k + l.length).also { k += l.length + 1 } }
+                        }
+                        val argbVoulu = if (!inchangees && uneSeule != null && departUni) uneSeule
+                                        else teintes.firstOrNull() ?: (l0.argb and 0xFFFFFF)
                         (etat.portee ?: return@Button).launch {
-                            val r = etat.doc.reecrireTexte(par, lignes, taille, couleur.toArgb() and 0xFFFFFF, l0.gras, l0.italique,
-                                droite, voulus)
+                            val r = etat.doc.reecrireTexte(par, lignes, taille, argbVoulu, l0.gras, l0.italique,
+                                droite, voulus, teintesVoulues)
                             android.widget.Toast.makeText(ctx,
                                 if (!r.ok) ctx.getString(R.string.texte_echec, r.message)
                                 else if (r.originale) ctx.getString(R.string.texte_ok_origine, r.police)
@@ -168,28 +197,33 @@ fun EditeurTexte(etat: EtatLecteur, par: Paragraphe, fermer: () -> Unit) {
 
 /** Styles apres une frappe : debut et fin inchanges gardent le leur ; le texte tape prend le style de la lettre
  *  d'avant (ou d'apres, en tout debut). */
-internal fun suivreStyles(avant: String, apres: String, st: List<Pair<Boolean, Boolean>>, curseur: Int): List<Pair<Boolean, Boolean>> {
+internal fun <T> suivreStyles(avant: String, apres: String, st: List<T>, curseur: Int, defaut: T): List<T> {
     if (avant == apres) return st
-    if (st.size != avant.length) return List(apres.length) { st.firstOrNull() ?: (false to false) }
+    if (st.size != avant.length) return List(apres.length) { st.firstOrNull() ?: defaut }
     var p = 0
     while (p < avant.length && p < apres.length && avant[p] == apres[p]) p++
     var q = 0
     while (q < avant.length - p && q < apres.length - p && avant[avant.length - 1 - q] == apres[apres.length - 1 - q]) q++
-    val modele = st.getOrNull(p - 1) ?: st.getOrNull(p) ?: (false to false)
+    val modele = st.getOrNull(p - 1) ?: st.getOrNull(p) ?: defaut
     return st.subList(0, p) + List(apres.length - p - q) { modele } + st.subList(avant.length - q, avant.length)
 }
 
-/** Le texte de la zone, avec ses parties en gras et en italique. */
-internal fun enStyles(t: AnnotatedString, st: List<Pair<Boolean, Boolean>>): AnnotatedString {
+/** Le texte de la zone, avec ses parties en gras, en italique et en couleur (une lettre claire, blanc d'un bandeau,
+ *  sur fond gris fonce pour rester lisible). */
+internal fun enStyles(t: AnnotatedString, st: List<Pair<Boolean, Boolean>>, teintes: List<Int> = emptyList()): AnnotatedString {
     if (st.size != t.text.length) return t
+    val tt = if (teintes.size == st.size) teintes else null
     return AnnotatedString.Builder(t.text).apply {
         var k = 0
         while (k < st.size) {
             var j = k
-            while (j < st.size && st[j] == st[k]) j++
-            if (st[k].first || st[k].second)
-                addStyle(SpanStyle(fontWeight = if (st[k].first) FontWeight.Bold else FontWeight.Normal,
-                    fontStyle = if (st[k].second) FontStyle.Italic else FontStyle.Normal), k, j)
+            while (j < st.size && st[j] == st[k] && (tt == null || tt[j] == tt[k])) j++
+            val c = tt?.get(k)
+            val claire = c != null && (0.299 * ((c shr 16) and 255) + 0.587 * ((c shr 8) and 255) + 0.114 * (c and 255)) > 200
+            addStyle(SpanStyle(fontWeight = if (st[k].first) FontWeight.Bold else FontWeight.Normal,
+                fontStyle = if (st[k].second) FontStyle.Italic else FontStyle.Normal,
+                color = if (c != null) Color(c or (0xFF shl 24)) else Color.Unspecified,
+                background = if (claire) Color(0xFF555555) else Color.Unspecified), k, j)
             k = j
         }
     }.toAnnotatedString()
