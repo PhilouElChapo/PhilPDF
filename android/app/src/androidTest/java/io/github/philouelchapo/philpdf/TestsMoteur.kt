@@ -383,6 +383,52 @@ class TestsMoteur {
         } finally { doc.destroy() }
     }
 
+    /** Texte reconnu de plusieurs couleurs (ligne moitie rouge, moitie bleue) : modifie comme le fait la fenetre
+     *  « Modifier le texte » sans toucher a la couleur, chaque mot doit garder la sienne. */
+    @Test fun texteReconnuGardeSesCouleurs() {
+        val src = File(dossier, "texte_couleurs.pdf")
+        InstrumentationRegistry.getInstrumentation().context.assets.open("texte_couleurs.pdf").use { i -> src.outputStream().use { i.copyTo(it) } }
+        val d = ouvrir(src)
+        assertTrue(runBlocking { d.reconnaitre(ctx, listOf(0), "fra") { _, _ -> } }.mots > 0)
+        val par = runBlocking { d.paragrapheA(0, Point(70f, 74f)) }
+        assertNotNull("ligne reconnue", par)
+        val l0 = par!!.lignes[0]
+        val res = runBlocking { d.reecrireTexte(par, listOf(par.texte.replace("capitalisation", "capitalisation volontaire")),
+            l0.taille, l0.argb, l0.gras, l0.italique, false) }
+        assertTrue(res.message, res.ok)
+        nettoyer()
+        val f = enregistrer(d, "texte_couleurs_modifie.pdf")
+        val couleurs = LinkedHashMap<String, Int>()
+        val doc = Document.openDocument(f.absolutePath)
+        try {
+            val pg = doc.loadPage(0)
+            val mot = StringBuilder(); var c0 = -1
+            val stx = pg.toStructuredText()
+            stx.walk(object : com.artifex.mupdf.fitz.StructuredTextWalker {
+                override fun onImageBlock(bbox: Rect?, transform: com.artifex.mupdf.fitz.Matrix?, image: Image?) {}
+                override fun beginTextBlock(bbox: Rect?, flags: Int) {}
+                override fun endTextBlock() {}
+                override fun beginLine(bbox: Rect?, wmode: Int, dir: Point?) {}
+                override fun endLine() { if (mot.isNotEmpty()) couleurs[mot.toString()] = c0; mot.clear() }
+                override fun onChar(c: Int, origin: Point?, font: Font?, size: Float, q: com.artifex.mupdf.fitz.Quad?, argb: Int, flags: Int, bidi: Int) {
+                    if (font?.name?.contains("PhilOCR") == true) return
+                    if (c == ' '.code) { if (mot.isNotEmpty()) couleurs[mot.toString()] = c0; mot.clear(); return }
+                    if (mot.isEmpty()) c0 = argb and 0xFFFFFF
+                    mot.appendCodePoint(c)
+                }
+                override fun beginStruct(standard: String?, raw: String?, index: Int) {}
+                override fun endStruct() {}
+                override fun onVector(bbox: Rect?, info: com.artifex.mupdf.fitz.StructuredTextWalker.VectorInfo?, argb: Int) {}
+            })
+            stx.destroy(); pg.destroy()
+        } finally { doc.destroy() }
+        fun rouge(c: Int?) = c != null && (c shr 16) and 255 > 150 && (c shr 8) and 255 < 80
+        fun bleu(c: Int?) = c != null && c and 255 > 120 && (c shr 16) and 255 < 60
+        val vu = "couleur lue ${"%06x".format(l0.argb and 0xFFFFFF)} ; mots : " + couleurs.entries.joinToString { "${it.key}=#${"%06x".format(it.value)}" }
+        assertTrue("rouge garde : $vu", rouge(couleurs["retraite"]))
+        assertTrue("bleu garde : $vu", bleu(couleurs["capitalisation"]) && bleu(couleurs["volontaire"]))
+    }
+
     @Test fun listeAPlusieursChoix() {
         val d = ouvrir(pdfTexte("plusieurs.pdf"))
         runBlocking {
