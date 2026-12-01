@@ -163,6 +163,27 @@ for alleger, attendu in ((False, 8), (True, 1)):
     verif(bits == attendu, ("noir et blanc demandé" if alleger else "par défaut") +
           f" : image du scan en {bits} bit(s) (attendu {attendu})")
 
+# 4. Formulaire : image de fond (100 dpi) + donnees deja ecrites en texte (releve, facture) : l'en-tete de l'image est
+#    lu, la page ne change pas, les donnees deja en texte ne sont pas doublees
+fond = fitz.open()
+f0 = fond.new_page(width=595, height=842)
+dessiner(f0, 60, 90, "RELEVE DE SITUATION", serif_gras, 24)
+dessiner(f0, 60, 130, "Caisse de retraite de Jean Martin", serif, 14)
+img = f0.get_pixmap(dpi=100)
+fo = fitz.open()
+q = fo.new_page(width=595, height=842)
+q.insert_image(q.rect, pixmap=img)
+q.insert_text((60, 200), "Dossier 7351", fontsize=11)
+e3, s3 = os.path.join(tmp, "formulaire.pdf"), os.path.join(tmp, "formulaire_OCR.pdf")
+fo.save(e3)
+scan.traiter(e3, s3)
+t3 = fitz.open(s3)[0].get_text()
+verif("RELEVE" in t3 and "retraite" in t3, "formulaire : en-tête de l'image reconnu")
+verif(t3.count("7351") == 1, f"formulaire : donnée déjà en texte non doublée ({t3.count('7351')})")
+a3 = np.frombuffer(fitz.open(e3)[0].get_pixmap(dpi=60).samples, np.uint8).astype(int)
+b3 = np.frombuffer(fitz.open(s3)[0].get_pixmap(dpi=60).samples, np.uint8).astype(int)
+verif(a3.shape == b3.shape and np.abs(a3 - b3).max() <= 16, "formulaire : page gardée telle quelle")
+
 print()
 print(f"{ok_total}/{n_total} vérifications du texte dessiné réussies")
 sys.exit(0 if ok_total == n_total else 1)

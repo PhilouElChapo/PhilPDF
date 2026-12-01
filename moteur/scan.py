@@ -410,6 +410,40 @@ def ocr_image(gris, dpi, base, mots_perso=None, tourne=True, redresse=True):
     return tiff_g4(nb, dpi), mots, a, q, (gris_propre(droit, nb) if redresse else None)
 
 
+def texte_surtout_invisible(p):
+    """Vrai si le texte de la page est surtout invisible : page deja reconnue (par PhilPDF ou un autre logiciel),
+    rien a relire."""
+    try:
+        n = inv = 0
+        for sp in p.get_texttrace():
+            c = len(sp.get("chars", ()))
+            n += c
+            if sp.get("type") == 3 or sp.get("opacity", 1) == 0:
+                inv += c
+        return n > 0 and inv > n / 2
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
+def mots_mixtes(p, base, mots_perso=None, dpi=300):
+    """Page faite d'une image (formulaire scanne) avec deja du texte ecrit dessus : mots de l'image qui ne sont pas
+    deja du texte. (mots, dpi, qualite, image G4 de la page) ou None s'il n'y a rien de plus a lire. La page est rendue a 300 dpi (l'image
+    d'un formulaire est souvent a 100 dpi : trop peu pour bien lire), sans la redresser : le texte existant reste a
+    sa place."""
+    pm = p.get_pixmap(dpi=dpi, colorspace=fitz.csGRAY, alpha=False, annots=False)
+    gris = np.frombuffer(pm.samples, np.uint8).reshape(pm.height, pm.width).copy()
+    tif, mots, _a, q, _g = ocr_image(gris, dpi, base, mots_perso, tourne=False, redresse=False)
+    deja = [fitz.Rect(w[:4]) for w in p.get_text("words")]
+    k = 72 / dpi
+    out = []
+    for m in mots:
+        r = fitz.Rect(m["x"] * k, m["y"] * k, (m["x"] + m["l"]) * k, (m["y"] + m["h"]) * k)
+        aire = abs(r) or 1
+        if not any(abs(r & d_) > 0.3 * min(aire, abs(d_) or 1) for d_ in deja):
+            out.append(m)
+    return (out, dpi, q, tif) if out else None
+
+
 def analyser(entree, progression=None, apprentissage=None):
     """Premiere etape : reconnaissance page par page (les pages qui ont deja du texte sont gardees).
     progression(page, total, qualite_page_precedente). apprentissage = {"mots": [...], "regles": {...}}."""
@@ -422,8 +456,18 @@ def analyser(entree, progression=None, apprentissage=None):
     for i, p in enumerate(d):
         if progression:
             progression(i, len(d))
-        if a_du_texte(p):
-            pages.append({"num": i, "garder": True})
+        if a_du_texte(p) or (p.get_text("text").strip() and est_scan(p)):
+            mixte = (mots_mixtes(p, os.path.join(tmp, f"p{i:03d}"), app.get("mots"))
+                     if est_scan(p) and not texte_surtout_invisible(p) else None)
+            if not mixte:
+                pages.append({"num": i, "garder": True})
+                continue
+            # formulaire scanne + texte deja ecrit par-dessus (releve, facture) : la page reste telle quelle, on lit
+            # seulement ce qui est dans l'image (en-tete, libelles) et qui n'est pas deja du texte
+            mots, dpi, q, tif = mixte
+            pages.append({"num": i, "garder": False, "tif": tif, "mots": mots, "dpi": dpi, "angle": 0.0, "qualite": q,
+                          "auto": appliquer_regles(mots, app.get("regles")), "taille": (p.rect.width, p.rect.height),
+                          "couleur": False, "scan": False, "gris": None, "mixte": True})
             continue
         scan_ = est_scan(p)
         gris, dpi = image_de_page(d, p)

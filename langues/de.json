@@ -3154,5 +3154,6 @@
  "Rendre modifiable": "Bearbeitbar machen",
  "Police la plus ressemblante parmi celles de cet ordinateur (gras compris). Choisissez-en une autre dans la liste si besoin.": "Ähnlichste Schrift unter denen dieses Computers (Fettdruck inbegriffen). Wählen Sie bei Bedarf eine andere in der Liste.",
  "Après « Reconnaître le texte » : les pages scannées sont redressées et nettoyées, puis gardées en nuances de gris (fidèle) ou en noir et blanc (très léger). Les pages qui ne sont pas des scans restent toujours telles quelles.": "Nach „Text erkennen“: gescannte Seiten werden begradigt und bereinigt und dann in Graustufen (originalgetreu) oder in Schwarzweiß (sehr leicht) gespeichert. Seiten, die keine Scans sind, bleiben immer unverändert.",
- "Pages scannées reconnues :": "Erkannte gescannte Seiten:"
+ "Pages scannées reconnues :": "Erkannte gescannte Seiten:",
+ "Lecture de la police et du gras du texte reconnu...": "Schrift und Fettdruck des erkannten Textes werden gelesen..."
 }

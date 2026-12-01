@@ -192,15 +192,56 @@ def _mots(ligne):
     return out
 
 
-def _rendu_mots(zone, mots, fichier, taille, base):
-    """Rendu de chaque mot a sa place (debut de son encre) : la comparaison ne derive pas le long de la ligne."""
-    tmp = fitz.open()
-    pg = tmp.new_page(width=zone.x1 + 50, height=zone.y1 + 50)
-    pg.insert_font(fontname="cand", fontfile=fichier)
-    for t, x in mots:
-        pg.insert_text((x, base), t, fontname="cand", fontsize=taille)
-    pm = pg.get_pixmap(clip=zone, matrix=fitz.Matrix(ZOOM, ZOOM), colorspace=fitz.csGRAY, alpha=False)
-    return np.frombuffer(pm.samples, np.uint8).reshape(pm.h, pm.w) < 128
+_polices_pil = {}
+_fonts = {}
+
+
+def _font(fichier):
+    if fichier not in _fonts:
+        _fonts[fichier] = fitz.Font(fontfile=fichier)
+    return _fonts[fichier]
+
+
+def _police_pil(fichier, px):
+    """Police Pillow (taille en pixels), gardee en memoire : dessiner un mot ne relit pas le fichier."""
+    from PIL import ImageFont
+    cle = (fichier, round(px * 4) / 4)
+    if cle not in _polices_pil:
+        if len(_polices_pil) > 300:
+            _polices_pil.clear()
+        _polices_pil[cle] = ImageFont.truetype(fichier, size=max(1.0, cle[1]), index=0,
+                                               layout_engine=ImageFont.Layout.BASIC)
+    return _polices_pil[cle]
+
+
+def _rendu_mots(zone, mots, fichier, taille, base, forme=None):
+    """Rendu de chaque mot a sa place (debut de son encre) : la comparaison ne derive pas le long de la ligne.
+    Dessine directement en pixels (Pillow) sur la meme grille que l'image de la page : rapide, meme avec les
+    dizaines de polices d'un PC. Repli sur MuPDF si Pillow ne sait pas lire la police."""
+    import math
+    x0p, y0p = math.floor(zone.x0 * ZOOM), math.floor(zone.y0 * ZOOM)
+    if forme is None:
+        forme = (math.ceil(zone.y1 * ZOOM) - y0p, math.ceil(zone.x1 * ZOOM) - x0p)
+    try:
+        from PIL import Image, ImageDraw
+        im = Image.new("L", (forme[1], forme[0]), 255)
+        dr = ImageDraw.Draw(im)
+        f = _police_pil(fichier, taille * ZOOM)
+        for t, x in mots:
+            dr.text((x * ZOOM - x0p, base * ZOOM - y0p), t, font=f, fill=0, anchor="ls")
+        return np.asarray(im) < 128
+    except Exception:                                   # noqa: BLE001
+        tmp = fitz.open()
+        pg = tmp.new_page(width=zone.x1 + 50, height=zone.y1 + 50)
+        pg.insert_font(fontname="cand", fontfile=fichier)
+        for t, x in mots:
+            pg.insert_text((x, base), t, fontname="cand", fontsize=taille)
+        pm = pg.get_pixmap(clip=zone, matrix=fitz.Matrix(ZOOM, ZOOM), colorspace=fitz.csGRAY, alpha=False)
+        b = np.frombuffer(pm.samples, np.uint8).reshape(pm.h, pm.w) < 128
+        out = np.zeros(forme, bool)
+        h, w = min(forme[0], b.shape[0]), min(forme[1], b.shape[1])
+        out[:h, :w] = b[:h, :w]
+        return out
 
 
 def analyser_ligne(page, ligne, famille=None):
@@ -243,11 +284,11 @@ def analyser_ligne(page, ligne, famille=None):
         if famille is not None and fam["nom"] != famille["nom"]:
             continue
         try:
-            f = fitz.Font(fontfile=fichier)
+            f = _font(fichier)
             tailles = [w.width / (f.text_length(t, fontsize=1) or 1) for t, w, _x in mots if len(t) >= 3]
             s = float(np.median(tailles)) if tailles else ((r.width / (f.text_length(texte, fontsize=1) or 1))
                                                          if r.width > 2 else taille0)
-            b = _rendu_mots(zone, [(t, x) for t, _w, x in mots], fichier, s, base_encre)
+            b = _rendu_mots(zone, [(t, x) for t, _w, x in mots], fichier, s, base_encre, seule.shape)
         except Exception:                               # noqa: BLE001
             continue
         b_ = b.astype(np.uint8)
@@ -268,7 +309,7 @@ def analyser_ligne(page, ligne, famille=None):
     for g_, fi in ((False, fam["normal"]), (True, fam["gras"])):
         if fi:
             try:
-                ep[g_] = epaisseur(_rendu_mots(zone, [(t, x) for t, _w, x in mots], fi, s, base_encre))
+                ep[g_] = epaisseur(_rendu_mots(zone, [(t, x) for t, _w, x in mots], fi, s, base_encre, seule.shape))
             except Exception:                           # noqa: BLE001
                 pass
     # debut de la ligne : l'encre du premier mot ; ligne de base : le bas de la plupart des lettres de l'image

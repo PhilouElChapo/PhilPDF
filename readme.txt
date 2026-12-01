@@ -614,6 +614,16 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.108
+- Reconnaitre le texte : un formulaire scanne sur lequel des donnees sont deja ecrites en texte (releve de la CAVP,
+  facture) n'etait pas lu du tout ; l'en-tete et les libelles de l'image sont maintenant reconnus, la page reste
+  telle quelle et les donnees deja en texte ne sont pas doublees. Une page deja reconnue (texte invisible) reste
+  passee, sans relecture.
+- Correction : un scan avec quelques mots ecrits en texte (moins de 30 caracteres) etait refait a partir de son image
+  seule, et ces mots disparaissaient ; ils sont gardes.
+- Modifier un texte reconnu : la lecture de la police et du gras est beaucoup plus rapide (environ 10 fois sur un
+  titre) ; pendant cette lecture, sablier et message en bas de la fenetre, au lieu d'une fenetre qui semblait figee.
+
 0.9.107
 - Reconnaitre le texte (OCR) : une page qui n'est pas un scan (texte dessine en contours de lettres, page de
   bureautique, page mixte) reste exactement telle quelle ; seul le texte invisible s'ajoute (on peut chercher et

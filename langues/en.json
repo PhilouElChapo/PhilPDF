@@ -3163,5 +3163,6 @@
  "Rendre modifiable": "Make editable",
  "Police la plus ressemblante parmi celles de cet ordinateur (gras compris). Choisissez-en une autre dans la liste si besoin.": "Most similar font among those on this computer (bold included). Choose another one in the list if needed.",
  "Après « Reconnaître le texte » : les pages scannées sont redressées et nettoyées, puis gardées en nuances de gris (fidèle) ou en noir et blanc (très léger). Les pages qui ne sont pas des scans restent toujours telles quelles.": "After “Recognize text”: scanned pages are straightened and cleaned, then kept in shades of grey (faithful) or in black and white (very light). Pages that are not scans always stay as they are.",
- "Pages scannées reconnues :": "Recognized scanned pages:"
+ "Pages scannées reconnues :": "Recognized scanned pages:",
+ "Lecture de la police et du gras du texte reconnu...": "Reading the font and bold of the recognized text..."
 }

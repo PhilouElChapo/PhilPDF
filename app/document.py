@@ -701,8 +701,24 @@ class PageWidget(QWidget):
             return False
         if self.editeur:
             self.editeur.valider()
-        self.editeur = EditeurParagraphe(self, para)
+        self.ouvrir_editeur(para)
         return True
+
+    def ouvrir_editeur(self, para):
+        """Ouvre la zone de modification. Texte reconnu (scan, texte dessine) : la police et le gras se lisent sur
+        l'image, ce qui prend un instant ; le sablier et un message le disent, pour qu'on ne croie pas a un blocage."""
+        from moteur import texte_ocr
+        lent = texte_ocr.est_ocr(para["lignes"])
+        if lent:
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+            self.o.message(_("Lecture de la police et du gras du texte reconnu..."))
+            QApplication.processEvents()
+        try:
+            self.editeur = EditeurParagraphe(self, para)
+        finally:
+            if lent:
+                QApplication.restoreOverrideCursor()
+                self.o.message("")
 
     # ---- edition directe dans la page (WYSIWYG)
     def ouvrir_editeur(self, rect, pt, texte=""):
@@ -4293,7 +4309,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         if para:
             if pw.editeur:
                 pw.editeur.valider()
-            pw.editeur = EditeurParagraphe(pw, para)
+            pw.ouvrir_editeur(para)
         else:
             self.message(_("Texte reconnu : double-cliquez sur le paragraphe à modifier."))
         return True

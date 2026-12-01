@@ -3154,5 +3154,6 @@
  "Rendre modifiable": "Hacer editable",
  "Police la plus ressemblante parmi celles de cet ordinateur (gras compris). Choisissez-en une autre dans la liste si besoin.": "Fuente más parecida entre las de este ordenador (negrita incluida). Elija otra en la lista si es necesario.",
  "Après « Reconnaître le texte » : les pages scannées sont redressées et nettoyées, puis gardées en nuances de gris (fidèle) ou en noir et blanc (très léger). Les pages qui ne sont pas des scans restent toujours telles quelles.": "Tras «Reconocer el texto»: las páginas escaneadas se enderezan y limpian, y se guardan en tonos de gris (fiel) o en blanco y negro (muy ligero). Las páginas que no son escaneos siempre se quedan como están.",
- "Pages scannées reconnues :": "Páginas escaneadas reconocidas:"
+ "Pages scannées reconnues :": "Páginas escaneadas reconocidas:",
+ "Lecture de la police et du gras du texte reconnu...": "Leyendo la fuente y la negrita del texto reconocido..."
 }
