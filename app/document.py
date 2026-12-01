@@ -986,7 +986,92 @@ class EditeurParagraphe(QFrame):
             self.b_styles[cle].setChecked(any(x[i] for x in tous) if tous else self.b_styles[cle].isChecked())
             self.b_styles[cle].blockSignals(False)
         self._appliquer_formats(self._formats_depart)
+        # texte reconnu (scan, texte dessine) : chaque mot garde sa couleur lue sur l'image (titre rouge, sous-titre
+        # bleu...) ; le bouton Couleur colore la selection, ou tout le paragraphe
+        self._couleurs_depart = self._couleurs_initiales(o, para)
+        if self._couleurs_depart:
+            self.couleur = QColor.fromRgbF(*self._couleurs_depart[0])
+            self.couleur_modifiee = False
+            self._maj_couleur()
+            self._appliquer_couleurs(self._couleurs_depart)
+        self._couleurs_zone_depart = self.couleurs_zone() if self._couleurs_depart else None
         self.zone.selectionChanged.connect(self._etat_boutons)
+
+    def _couleurs_initiales(self, o, para):
+        """Couleur (r, g, b) de chaque caractere de la zone pour un texte reconnu ; None sinon."""
+        if not para:
+            return None
+        import difflib
+        try:
+            ed = Editeur(o.doc)
+            p_ = dict(para, num=self.pw.num)
+            coul = ed.couleurs_paragraphe(p_)
+            if not coul:
+                return None
+            ancien, _i = ed.caracteres_paragraphe(p_)
+        except Exception:                               # noqa: BLE001
+            return None
+        texte = self.zone.toPlainText()
+        if texte == ancien and len(coul) == len(texte):
+            return coul
+        out = [coul[0]] * len(texte)
+        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ancien, texte, autojunk=False).get_opcodes():
+            for j in range(j1, j2):
+                i = min(i1 + (j - j1), i2 - 1) if i2 > i1 else max(0, i1 - 1)
+                out[j] = coul[min(i, len(coul) - 1)]
+        return out
+
+    def _appliquer_couleurs(self, couleurs):
+        from PySide6.QtGui import QTextCharFormat, QTextCursor
+        c = QTextCursor(self.zone.document())
+        k = 0
+        while k < len(couleurs):
+            j = k
+            while j < len(couleurs) and couleurs[j] == couleurs[k]:
+                j += 1
+            f = QTextCharFormat()
+            f.setForeground(QColor.fromRgbF(*couleurs[k]))
+            c.setPosition(k)
+            c.setPosition(min(j, self.zone.document().characterCount() - 1), QTextCursor.KeepAnchor)
+            c.mergeCharFormat(f)
+            k = j
+        self.zone.document().setModified(False)
+
+    def couleurs_zone(self):
+        """Couleur (r, g, b) de chaque caractere du texte de la zone (alignee sur toPlainText), None si sans couleur."""
+        from PySide6.QtGui import QTextFormat
+        out = []
+        b = self.zone.document().begin()
+        premier = True
+        while b.isValid():
+            if not premier:
+                out.append(out[-1] if out else None)                         # retour a la ligne
+            premier = False
+            it = b.begin()
+            while not it.atEnd():
+                fr = it.fragment()
+                if fr.isValid():
+                    f = fr.charFormat()
+                    v = (tuple(round(x, 3) for x in f.foreground().color().getRgbF()[:3])
+                         if f.hasProperty(QTextFormat.ForegroundBrush) else None)
+                    out.extend([v] * len(fr.text()))
+                it += 1
+            b = b.next()
+        return out
+
+    def _colorer(self, coul):
+        """Texte reconnu : la couleur choisie va a la selection, ou a tout le paragraphe (et a ce qui sera tape)."""
+        from PySide6.QtGui import QTextCharFormat, QTextCursor
+        f = QTextCharFormat()
+        f.setForeground(coul)
+        c = self.zone.textCursor()
+        if c.hasSelection():
+            c.mergeCharFormat(f)
+        else:
+            tout = QTextCursor(self.zone.document())
+            tout.select(QTextCursor.Document)
+            tout.mergeCharFormat(f)
+            self.zone.mergeCurrentCharFormat(f)
 
     @staticmethod
     def _fmt_car(g, i, s_, b_):
@@ -1236,8 +1321,12 @@ class EditeurParagraphe(QFrame):
         self.zone.setPlainText(texte.toPlainText())
         self.sp_taille.setValue(taille.value())
         if coul[0] != self.couleur:
-            self.couleur, self.couleur_modifiee = coul[0], True
-            self._maj_couleur()
+            if getattr(self, "_couleurs_depart", None):
+                self.couleur = coul[0]
+                self._colorer(coul[0])
+            else:
+                self.couleur, self.couleur_modifiee = coul[0], True
+                self._maj_couleur()
         p = pol.police()
         if (p["fichier"] if p else None) != self.police_choisie:
             self.apercu_police(p)
@@ -1254,8 +1343,15 @@ class EditeurParagraphe(QFrame):
         from PySide6.QtWidgets import QColorDialog
         c = QColorDialog.getColor(self.couleur, self, _("Couleur du texte"))
         if c.isValid():
-            self.couleur, self.couleur_modifiee = c, True
-            self._maj_couleur()
+            if getattr(self, "_couleurs_depart", None):   # texte reconnu : couleur lettre par lettre
+                self.couleur = c
+                pm = QPixmap(14, 14)
+                pm.fill(c)
+                self.b_coul.setIcon(QIcon(pm))
+                self._colorer(c)
+            else:
+                self.couleur, self.couleur_modifiee = c, True
+                self._maj_couleur()
         self.zone.setFocus()
 
     def _maj_couleur(self):
@@ -1417,7 +1513,11 @@ class EditeurParagraphe(QFrame):
         if len(fm) != len(texte):
             fm = fm[:len(texte)] + [fm[-1] if fm else (False, False, False, False)] * (len(texte) - len(fm))
         if self.para:
-            self._valider_paragraphe(o, texte, fm, largeur_pt, taille, couleur)
+            cz = None
+            if getattr(self, "_couleurs_depart", None):
+                cz = self.couleurs_zone()
+                cz = (cz[:len(texte)] + [cz[-1] if cz else None] * (len(texte) - len(cz)))
+            self._valider_paragraphe(o, texte, fm, largeur_pt, taille, couleur, cz)
             self.pw.update()
             return
         # texte nouveau : gras / italique de l'ensemble (tout le texte), comme avant
@@ -1453,13 +1553,15 @@ class EditeurParagraphe(QFrame):
                 o.message(avis)
         self.pw.update()
 
-    def _valider_paragraphe(self, o, texte, fm, largeur_pt, taille, couleur):
+    def _valider_paragraphe(self, o, texte, fm, largeur_pt, taille, couleur, couleurs=None):
         """Paragraphe existant : chaque caractere garde ou recoit son gras / italique / souligne / barre (une partie
         seulement si c'est ce qui a ete selectionne)."""
         depart = self._formats_depart
         meme_forme = texte == self.initial and depart and fm == depart
         elargi = abs(largeur_pt - (self.para["x1"] - self.para["x0"])) > 2
-        if texte == self.initial and meme_forme and not (elargi or self.police_choisie or taille or couleur):
+        depart_c = getattr(self, "_couleurs_zone_depart", None)
+        meme_couleur = couleurs is None or depart_c is None or couleurs == depart_c[:len(couleurs)]
+        if texte == self.initial and meme_forme and meme_couleur and not (elargi or self.police_choisie or taille or couleur):
             return
         if elargi and getattr(self, "_largeur_tiree", False):
             self.para["x1"] = self.para["x0"] + largeur_pt
@@ -1467,9 +1569,15 @@ class EditeurParagraphe(QFrame):
         elif elargi and len(self.para.get("lignes", [])) != 1:
             self.para["x1"] = self.para["x0"] + largeur_pt
         formats = [{"gras": g, "italique": i, "souligne": s_, "barre": b_} for g, i, s_, b_ in fm]
+        if couleurs:                                    # texte reconnu : la couleur de chaque lettre
+            for f, c_ in zip(formats, couleurs):
+                f["couleur"] = c_
         if texte == self.initial and len(depart) == len(fm):
             # meme texte : seuls les caracteres changes sont imposes (les autres gardent exactement leur police)
-            formats = [f if (v != d or v[2] or v[3]) else None for f, v, d in zip(formats, fm, depart)]
+            dc = depart_c if (couleurs and depart_c and len(depart_c) >= len(fm)) else [None] * len(fm)
+            cs = couleurs or [None] * len(fm)
+            formats = [f if (v != d or v[2] or v[3] or c_ != dc_) else None
+                       for f, v, d, c_, dc_ in zip(formats, fm, depart, cs, dc)]
         o.modifier_paragraphe(self.pw.num, self.para, texte, taille=taille, couleur=couleur, police=self.police_choisie,
                               formats=formats, variante=self._variante_span,
                               traits=(self.annots_souligne, self.annots_barre))

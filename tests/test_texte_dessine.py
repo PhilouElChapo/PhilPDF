@@ -59,7 +59,7 @@ class _Plume(BasePen):
         pass
 
 
-def dessiner(page, x, y, texte, fichier, taille):
+def dessiner(page, x, y, texte, fichier, taille, couleur=(0, 0, 0)):
     """Ecrit le texte en contours de lettres (aucune police, aucun caractere dans le PDF)."""
     tt = TTFont(fichier)
     cmap, gs, hmtx = tt.getBestCmap(), tt.getGlyphSet(), tt["hmtx"]
@@ -71,7 +71,7 @@ def dessiner(page, x, y, texte, fichier, taille):
         if ch.strip():
             f = page.new_shape()
             gs[g].draw(_Plume(gs, f, x, y, k))
-            f.finish(color=None, fill=(0, 0, 0), even_odd=False, closePath=True)
+            f.finish(color=None, fill=couleur, even_odd=False, closePath=True)
             f.commit()
         x += hmtx[g][0] * k
 
@@ -183,6 +183,51 @@ verif(t3.count("7351") == 1, f"formulaire : donnée déjà en texte non doublée
 a3 = np.frombuffer(fitz.open(e3)[0].get_pixmap(dpi=60).samples, np.uint8).astype(int)
 b3 = np.frombuffer(fitz.open(s3)[0].get_pixmap(dpi=60).samples, np.uint8).astype(int)
 verif(a3.shape == b3.shape and np.abs(a3 - b3).max() <= 16, "formulaire : page gardée telle quelle")
+
+# 5. Texte de plusieurs couleurs (titre rouge, sous-titre bleu dans le meme paragraphe) : chaque mot garde sa couleur,
+#    et une couleur choisie pour un mot ne s'applique qu'a lui
+ROUGE, BLEU, VERT = (0.82, 0.12, 0.15), (0.0, 0.43, 0.68), (0.0, 0.55, 0.2)
+cc = fitz.open()
+q = cc.new_page(width=595, height=842)
+debut = "Plan de retraite "                       # une meme ligne, deux couleurs
+dessiner(q, 60, 80, debut, serif_gras, 16, ROUGE)
+dessiner(q, 60 + fitz.Font(fontfile=serif_gras).text_length(debut, fontsize=16), 80, "par capitalisation", serif_gras, 16, BLEU)
+e4, s4 = os.path.join(tmp, "couleurs.pdf"), os.path.join(tmp, "couleurs_OCR.pdf")
+cc.save(e4)
+scan.traiter(e4, s4)
+d4 = fitz.open(s4)
+ed4 = Editeur(d4)
+r = d4[0].search_for("Plan")[0]
+para = ed4.paragraphe_a(0, fitz.Point(r.x0 + 2, (r.y0 + r.y1) / 2))
+coul = ed4.couleurs_paragraphe(dict(para, num=0)) or []
+
+
+def proche(c, ref):
+    return c is not None and max(abs(a_ - b_) for a_, b_ in zip(c, ref)) < 0.12
+
+
+anc = para["texte"]
+verif("retraite" in anc and "capitalisation" in anc and proche(coul[anc.index("retraite")], ROUGE) and
+      proche(coul[anc.index("capitalisation")], BLEU),
+      f"couleurs lues mot par mot ({anc!r})")
+nouveau = anc.replace("capitalisation", "capitalisation volontaire")
+fm = [None] * len(nouveau)
+k = nouveau.index("Plan")
+for j in range(k, k + 4):                              # « Plan » passe en vert, comme une selection coloree
+    fm[j] = {"gras": True, "italique": False, "souligne": False, "barre": False, "couleur": VERT}
+ed4.modifier_paragraphe(0, para, nouveau, formats=fm)
+spans = [sp for b_ in d4[0].get_text("dict")["blocks"] for l in b_.get("lines", []) for sp in l["spans"]
+         if sp.get("alpha", 255) == 255 and sp["text"].strip()]
+
+
+def couleur_de(mot):
+    sp = next((x for x in spans if mot in x["text"]), None)
+    return None if sp is None else tuple(((sp["color"] >> s_) & 255) / 255 for s_ in (16, 8, 0))
+
+
+verif(proche(couleur_de("retraite"), ROUGE), f"mot rouge resté rouge ({couleur_de('retraite')})")
+verif(proche(couleur_de("volontaire"), BLEU), f"mot ajouté après un mot bleu écrit en bleu ({couleur_de('volontaire')})")
+verif(proche(couleur_de("Plan"), VERT), f"mot recoloré seul en vert ({couleur_de('Plan')})")
 
 print()
 print(f"{ok_total}/{n_total} vérifications du texte dessiné réussies")

@@ -139,7 +139,7 @@ def _encre(page, zone):
         encre = np.array([0.0, 0.0, 0.0])
     if fond.min() > 0.85:
         fond = np.array([1.0, 1.0, 1.0])
-    return masque, tuple(float(x) for x in encre), tuple(float(x) for x in fond)
+    return masque, tuple(float(x) for x in encre), tuple(float(x) for x in fond), rgb
 
 
 def _boite(m):
@@ -257,7 +257,7 @@ def analyser_ligne(page, ligne, famille=None):
     texte = "".join(c["c"] for c, _sp in ligne["chars"]).strip()
     r = fitz.Rect(ligne["rect"])
     zone = r + (-MARGE, -MARGE * 2, MARGE, MARGE * 2)
-    masque, encre, fond = _encre(page, zone)
+    masque, encre, fond, rgb = _encre(page, zone)
     # encre de la ligne seulement : les rangees de la ligne lue (une ligne voisine deborde dans la zone)
     h0 = int(round((r.y0 - 0.5 - zone.y0) * ZOOM))
     h1 = int(round((r.y1 + 0.5 - zone.y0) * ZOOM))
@@ -322,7 +322,7 @@ def analyser_ligne(page, ligne, famille=None):
                             zone.x0 + bi[2] / ZOOM, min(bas, zone.y0 + bi[3] / ZOOM))
     res = {"police": nom, "fichier": fichier, "famille": fam, "gras": gras, "taille": s, "origine": fitz.Point(ox, oy),
            "couleur": encre, "fond": fond, "efface": efface + (-0.8, -0.5, 0.8, 0.5), "ressemblance": score,
-           "epaisseurs": ep, "masque": seule, "zone": zone}
+           "epaisseurs": ep, "masque": seule, "zone": zone, "rgb": rgb}
     if len(_cache) > 400:
         _cache.clear()
     _cache[cle] = res
@@ -335,6 +335,28 @@ def analyser_paragraphe(page, lignes):
     for l in lignes[1:]:
         infos.append(analyser_ligne(page, l, infos[0]["famille"]))
     return infos
+
+
+def _couleur_encre(rgb, masque):
+    """Couleur (r, g, b de 0 a 1) des pixels d'encre ; noir franc pour un gris tres fonce (encre de scan)."""
+    if rgb is None or not masque.any():
+        return None
+    c = np.median(rgb[masque], axis=0) / 255
+    return (0.0, 0.0, 0.0) if c.max() < 0.3 else tuple(round(float(x), 3) for x in c)
+
+
+def couleurs_mots(page, lignes):
+    """[(cadre, couleur)] de chaque mot reconnu : un titre rouge et un sous-titre bleu dans le meme paragraphe gardent
+    chacun leur couleur."""
+    out = []
+    for ligne, info in zip(lignes, analyser_paragraphe(page, lignes)):
+        zone, seule, rgb = info["zone"], info["masque"], info.get("rgb")
+        for _t, r in _mots(ligne):
+            x0 = max(0, int((r.x0 - zone.x0) * ZOOM))
+            x1 = min(seule.shape[1], int((r.x1 - zone.x0) * ZOOM) + 1)
+            c = _couleur_encre(rgb[:, x0:x1] if rgb is not None else None, seule[:, x0:x1]) if x1 > x0 else None
+            out.append((r, c or info["couleur"]))
+    return out
 
 
 def mots_gras(page, lignes):
@@ -365,9 +387,11 @@ def mots_gras(page, lignes):
     return out
 
 
-def reecrire(doc, num_page, lignes, nouveau, taille=None, couleur=None, police=None, interligne=None, gras=None):
+def reecrire(doc, num_page, lignes, nouveau, taille=None, couleur=None, police=None, interligne=None, gras=None,
+             couleurs=None):
     """Remplace le texte de ces lignes du scan (ou du texte dessine) par `nouveau` (une ligne par retour a la ligne).
     gras : pour chaque caractere de `nouveau`, vrai s'il s'ecrit en gras (famille reconnue, version grasse).
+    couleurs : pour chaque caractere, sa couleur (r, g, b) ou None (couleur lue sur la ligne) ; `couleur` les impose.
     Renvoie (nombre de lignes ecrites, ligne de base de la derniere, journal)."""
     page = doc[num_page]
     infos = analyser_paragraphe(page, lignes)
@@ -384,6 +408,8 @@ def reecrire(doc, num_page, lignes, nouveau, taille=None, couleur=None, police=N
     largeur = max(fitz.Rect(l["rect"]).x1 for l in lignes) - min(fitz.Rect(l["rect"]).x0 for l in lignes) + 2
     if gras is None or len(gras) != len(nouveau):
         gras = [infos[0]["gras"]] * len(nouveau)
+    if couleurs is None or len(couleurs) != len(nouveau):
+        couleurs = [None] * len(nouveau)
     fam = infos[0]["famille"]
 
     def fichier_de(g_, i):
@@ -400,21 +426,21 @@ def reecrire(doc, num_page, lignes, nouveau, taille=None, couleur=None, police=N
         return polices[fi]
 
     def largeur_mot(mot, t_, i):
-        return sum(font(fichier_de(g_, i)).text_length(ch, fontsize=t_) for ch, g_ in mot)
+        return sum(font(fichier_de(g_[0], i)).text_length(ch, fontsize=t_) for ch, g_ in mot)
     # caracteres (lettre, gras) de chaque ligne a ecrire, coupes aux espaces a la largeur d'origine
     textes = []
     k = 0
     for morceau in nouveau.split("\n"):
-        car = [(ch, gras[k + n]) for n, ch in enumerate(morceau)]
+        car = [(ch, (gras[k + n], couleurs[k + n])) for n, ch in enumerate(morceau)]
         k += len(morceau) + 1
         i = infos[min(len(textes), len(infos) - 1)]
         t_ = taille or i["taille"]
         ligne, mot = [], []
-        for ch, g_ in car + [(" ", False)]:
+        for ch, g_ in car + [(" ", (False, None))]:
             if ch != " ":
                 mot.append((ch, g_))
                 continue
-            essai = ligne + ([(" ", False)] if ligne else []) + mot
+            essai = ligne + ([(" ", (False, None))] if ligne else []) + mot
             if ligne and len(lignes) > 1 and largeur_mot(essai, t_, i) > largeur:
                 textes.append(ligne)
                 ligne = list(mot)
@@ -428,14 +454,15 @@ def reecrire(doc, num_page, lignes, nouveau, taille=None, couleur=None, police=N
         y = org.y
         t_ = taille or i["taille"]
         x = org.x
-        # suites de lettres de meme graisse, ecrites l'une apres l'autre
+        # suites de lettres de meme graisse et de meme couleur, ecrites l'une apres l'autre (une espace prend le
+        # style de la lettre d'avant)
         morceaux = []
-        for ch, g_ in t:
-            if morceaux and morceaux[-1][1] == g_:
+        for ch, st in t:
+            if morceaux and (morceaux[-1][1] == st or ch == " "):
                 morceaux[-1][0] += ch
             else:
-                morceaux.append([ch, g_])
-        for txt, g_ in morceaux:
+                morceaux.append([ch, st])
+        for txt, (g_, c_) in morceaux:
             fichier = fichier_de(g_, i)
             if fichier not in alias:
                 import hashlib
@@ -443,7 +470,7 @@ def reecrire(doc, num_page, lignes, nouveau, taille=None, couleur=None, police=N
                 page.insert_font(fontname=alias[fichier], fontfile=fichier)
             if txt.strip():
                 page.insert_text(fitz.Point(x, y), txt, fontname=alias[fichier], fontsize=t_,
-                                 color=couleur or i["couleur"])
+                                 color=couleur or c_ or i["couleur"])
             x += font(fichier).text_length(txt, fontsize=t_)
         y += pas
     journal = [f"texte du scan remplacé : lettres de l'image effacées, police {infos[0]['famille']['nom']}"

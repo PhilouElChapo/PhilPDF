@@ -614,6 +614,11 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.110
+- Modifier un texte reconnu (scan, texte dessine) : chaque mot garde sa couleur, lue sur l'image (titre rouge,
+  sous-titre bleu, mot de couleur dans une phrase). La zone de modification montre ces couleurs au lieu de tout
+  afficher en noir ; le bouton Couleur colore le texte selectionne, ou tout le paragraphe s'il n'y a pas de selection.
+
 0.9.109
 - Correction de la 0.9.108 : « Modifier le texte » n'ouvrait plus la zone de modification d'un paragraphe.
 

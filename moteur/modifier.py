@@ -761,6 +761,42 @@ class Editeur:
         return (bool(fl & 16) or any(x in nom for x in ("bold", "black", "heavy", "semibold")),
                 bool(fl & 2) or any(x in nom for x in ("italic", "oblique")))
 
+    def couleurs_paragraphe(self, para):
+        """Texte reconnu (scan, texte dessine) : couleur (r, g, b) de chaque caractere du texte du paragraphe, lue sur
+        l'image mot par mot ; None pour un texte ordinaire (sa couleur est dans le PDF)."""
+        from . import texte_ocr
+        if not (texte_ocr.est_ocr(para["lignes"]) and para.get("num") is not None):
+            return None
+        try:
+            mots = texte_ocr.couleurs_mots(self.doc[para["num"]], para["lignes"])
+        except Exception:                               # noqa: BLE001
+            return None
+        boites = []
+        ancien, _styles = self._texte_paragraphe(para["lignes"], boites)
+        if para.get("retenu") and len(para["texte"]) == len(ancien):
+            ancien = para["texte"]
+        out = []
+        for ch, b_ in zip(ancien, boites):
+            c = None
+            if b_ is not None and ch.strip():
+                b_ = fitz.Rect(b_)
+                m = fitz.Point((b_.x0 + b_.x1) / 2, (b_.y0 + b_.y1) / 2)
+                c = next((col for r, col in mots if r.contains(m)), None)
+            out.append(c)
+        palette = []                                    # nuances tres proches (meme encre) : une seule couleur
+        for k, c in enumerate(out):
+            if c is None:
+                continue
+            proche = next((p_ for p_ in palette if max(abs(a_ - b_) for a_, b_ in zip(p_, c)) < 0.08), None)
+            if proche is None:
+                palette.append(c)
+            out[k] = proche or c
+        for k, c in enumerate(out):                     # espaces, lettres hors mot : la couleur d'a cote
+            if c is None:
+                out[k] = next((x for x in reversed(out[:k]) if x is not None), None) or \
+                    next((x for x in out[k + 1:] if x is not None), (0.0, 0.0, 0.0))
+        return out
+
     def caracteres_paragraphe(self, para):
         """(texte, [(gras, italique, cadre)]) : le style de chaque caractere tel que la zone d'edition l'affiche."""
         boites = []
@@ -817,10 +853,20 @@ class Editeur:
                 for j in range(j1, j2):
                     i = min(i1 + (j - j1), i2 - 1) if i2 > i1 else max(0, i1 - 1)
                     gras[j] = gras_anc[min(i, len(gras_anc) - 1)] if gras_anc else False
+            # couleur de chaque nouveau caractere : imposee (formats) ou celle de la lettre d'origine
+            coul_anc = self.couleurs_paragraphe(para) or []
+            coul = [None] * len(nouveau)
+            if coul_anc:
+                for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, anc, nouveau, autojunk=False).get_opcodes():
+                    for j in range(j1, j2):
+                        i = min(i1 + (j - j1), i2 - 1) if i2 > i1 else max(0, i1 - 1)
+                        coul[j] = coul_anc[min(i, len(coul_anc) - 1)]
             if formats:
                 gras = [bool(f["gras"]) if isinstance(f, dict) else g_ for f, g_ in zip(formats, gras)]
+                coul = [tuple(f["couleur"]) if isinstance(f, dict) and f.get("couleur") else c_
+                        for f, c_ in zip(formats, coul)]
             n, bas, j = texte_ocr.reecrire(self.doc, num_page, para["lignes"], nouveau, taille, couleur, police,
-                                           para.get("interligne"), gras=gras)
+                                           para.get("interligne"), gras=gras, couleurs=coul)
             self.journal += j
             return {"lignes": n, "en_plus": n - len(para["lignes"]), "bas": bas, "ocr": True}
         k = (taille / para["taille"]) if taille else 1.0
