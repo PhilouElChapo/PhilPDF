@@ -614,6 +614,9 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.109
+- Correction de la 0.9.108 : « Modifier le texte » n'ouvrait plus la zone de modification d'un paragraphe.
+
 0.9.108
 - Reconnaitre le texte : un formulaire scanne sur lequel des donnees sont deja ecrites en texte (releve de la CAVP,
   facture) n'etait pas lu du tout ; l'en-tete et les libelles de l'image sont maintenant reconnus, la page reste
