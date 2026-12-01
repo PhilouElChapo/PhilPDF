@@ -483,6 +483,19 @@ object TexteModif {
         // dans la zone sont retirees (1 = REDACT_LINE_ART_REMOVE_IF_COVERED : un filet de tableau qui traverse reste)
         page.applyRedactions(false, if (ocr) PDFPage.REDACT_IMAGE_PIXELS else PDFPage.REDACT_IMAGE_NONE,
             if (ocr) 1 else PDFPage.REDACT_LINE_ART_NONE, PDFPage.REDACT_TEXT_REMOVE)
+        if (ocr) {
+            // seconde passe, plus haute et plus large : les lettres dessinees qui depassent du texte lu (capitales,
+            // accents, jambages) ; seuls les dessins entierement couverts partent, le texte des lignes voisines reste
+            // (1 = REDACT_LINE_ART_REMOVE_IF_COVERED, 1 = REDACT_TEXT_NONE)
+            val large = page.createAnnotation(com.artifex.mupdf.fitz.PDFAnnotation.TYPE_REDACT)
+            large.setQuadPoints(par.lignes.map { l ->
+                val h = l.bas - l.haut
+                val x0 = l.gauche - h * 0.5f; val x1 = l.x1 + h * 0.5f; val y0 = l.haut - h * 0.35f; val y1 = l.bas + h * 0.25f
+                Quad(x0, y0, x1, y0, x0, y1, x1, y1)
+            }.toTypedArray())
+            large.update()
+            page.applyRedactions(false, PDFPage.REDACT_IMAGE_NONE, 1, 1)
+        }
         // 2. la police : celle d'origine, ou la standard la plus proche
         val pobj = page.getObject()
         var res = pobj.get("Resources")
