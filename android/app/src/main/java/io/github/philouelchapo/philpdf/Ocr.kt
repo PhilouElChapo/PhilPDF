@@ -151,7 +151,25 @@ object Ocr {
         val flux = StringBuilder("q BT 3 Tr\n")             // 3 Tr : texte invisible (l'image reste ce qu'on voit)
         // vecteur de la page (y vers le bas) -> repere PDF (y vers le haut)
         fun vec(x: Float, y: Float): Pair<Float, Float> = (x * inv.a + y * inv.c) to (x * inv.b + y * inv.d)
-        for (m in mots) {
+        // mots a l'endroit d'une meme ligne : meme taille et meme ligne de base, de gauche a droite. Sinon chaque mot
+        // forme sa propre ligne de texte et « Modifier le texte » n'en trouve qu'un morceau (comme sous Windows)
+        val droits = mots.filter { kotlin.math.abs(it.dy) < 0.05f && it.dx > 0 }
+        val lignes = ArrayList<MutableList<Mot>>()
+        for (m in droits.sortedBy { (it.y0 + it.y1) / 2 }) {
+            val c = (m.y0 + m.y1) / 2
+            val l = lignes.lastOrNull()
+            if (l != null && kotlin.math.abs(c - l.map { (it.y0 + it.y1) / 2 }.average().toFloat()) < 0.5f * maxOf(m.h, l.maxOf { it.h })) l += m
+            else lignes += mutableListOf(m)
+        }
+        val reglage = HashMap<Mot, Pair<Float, Float>>()        // mot -> (taille, ligne de base) communes a sa ligne
+        for (l in lignes) {
+            val hs = l.map { it.h }.sorted(); val bs = l.map { it.oy }.sorted()
+            for (m in l) reglage[m] = hs[hs.size / 2] to bs[bs.size / 2]
+        }
+        val ordre = lignes.flatMap { l -> l.sortedBy { it.x0 } } + mots.filter { it !in reglage }
+        for (m0 in ordre) {
+            val r = reglage[m0]
+            val m = if (r != null) m0.copy(h = r.first, oy = r.second) else m0
             val taille = m.h * 0.95f
             val naturel = m.texte.sumOf { c -> police.advanceGlyph(police.encodeCharacter(c.code), false).toDouble() }.toFloat() * taille
             val tz = if (naturel > 0) (100f * m.l / naturel).coerceIn(20f, 400f) else 100f

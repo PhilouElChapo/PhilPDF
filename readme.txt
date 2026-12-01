@@ -17,6 +17,8 @@ ANDROID
   lettres sont retires (avant, l'ancien texte restait visible sous le nouveau) ; filets et tableaux ne bougent pas.
 - Toucher un texte dessine avec « Modifier le texte » : PhilPDF explique qu'il n'est pas ecrit et propose de le rendre
   modifiable ; la page est reconnue (son aspect ne change pas), puis le paragraphe touche s'ouvre, pret a etre modifie.
+- Reconnaitre le texte : les mots d'une meme ligne sont poses a la meme taille et sur la meme ligne de base ; avant,
+  chaque mot formait sa propre ligne et « Modifier le texte » ne trouvait qu'un morceau de la phrase.
 
 1.27.13
 - Modifier le texte : gras et italique peuvent ne toucher qu'une partie du texte. Selectionnez des mots dans la
