@@ -64,15 +64,16 @@ def dessiner(page, x, y, texte, fichier, taille):
     tt = TTFont(fichier)
     cmap, gs, hmtx = tt.getBestCmap(), tt.getGlyphSet(), tt["hmtx"]
     k = taille / tt["head"].unitsPerEm
-    f = page.new_shape()
-    for ch in texte:
+    for ch in texte:                                   # un dessin par lettre, comme un PDF imprime en contours
         g = cmap.get(ord(ch))
         if g is None:
             continue
-        gs[g].draw(_Plume(gs, f, x, y, k))
+        if ch.strip():
+            f = page.new_shape()
+            gs[g].draw(_Plume(gs, f, x, y, k))
+            f.finish(color=None, fill=(0, 0, 0), even_odd=False, closePath=True)
+            f.commit()
         x += hmtx[g][0] * k
-    f.finish(color=None, fill=(0, 0, 0), even_odd=False, closePath=True)
-    f.commit()
 
 
 tmp = tempfile.mkdtemp()
