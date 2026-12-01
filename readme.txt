@@ -10,6 +10,14 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.14
+- Modifier un texte reconnu (scan, ou texte dessine en contours de lettres, comme un PDF imprime par certains
+  pilotes) : le gras est lu sur l'image, mot par mot (epaisseur des traits), et garde ; la famille (avec ou sans
+  empattements) aussi : le texte est reecrit en Times ou Helvetica, gras la ou il l'etait. Les dessins des anciennes
+  lettres sont retires (avant, l'ancien texte restait visible sous le nouveau) ; filets et tableaux ne bougent pas.
+- Toucher un texte dessine avec « Modifier le texte » : PhilPDF explique qu'il n'est pas ecrit et propose de le rendre
+  modifiable ; la page est reconnue (son aspect ne change pas), puis le paragraphe touche s'ouvre, pret a etre modifie.
+
 1.27.13
 - Modifier le texte : gras et italique peuvent ne toucher qu'une partie du texte. Selectionnez des mots dans la
   zone (appui long, puis les poignees), puis G ou I : seule la selection change ; sans selection, tout le texte,

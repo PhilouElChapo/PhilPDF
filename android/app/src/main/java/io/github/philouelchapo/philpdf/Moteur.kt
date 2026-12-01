@@ -551,6 +551,14 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
         }
     }
 
+    /** Vrai si le texte sous le point est dessine (lettres en contours), sans texte reconnaissable tel quel. */
+    suspend fun texteDessineA(n: Int, a: Point): Boolean = verrou.withLock {
+        withContext(Dispatchers.IO) {
+            val page = doc.loadPage(n) as? PDFPage ?: return@withContext false
+            try { TexteModif.texteDessine(page, a) } catch (_: Exception) { false } finally { page.destroy() }
+        }
+    }
+
     /** Remplace le texte du paragraphe (une seule etape d'annulation). */
     suspend fun reecrireTexte(par: Paragraphe, lignes: List<String>, taille: Float, argb: Int, gras: Boolean,
                               italique: Boolean, droite: Boolean,

@@ -1001,4 +1001,7 @@
     <string name="nom_appareil_aide">The name shown on your PCs, in “On your other computers”, for files opened here from a Drive.</string>
     <string name="modifier">Edit</string>
     <string name="aide_gras_selection">Select words to make only them bold or italic; with no selection, the G (bold) and I buttons apply to the whole text.</string>
+    <string name="texte_dessine_titre">Make the text editable</string>
+    <string name="texte_dessine_explication">This text is drawn (each letter is a small drawing), it is not written: it cannot be edited as it is.\n\nPhilPDF can recognize it, then rewrite it as real text in the closest standard font (bold included). The look of the page does not change; only the paragraph you edit is rewritten, the rest (tables, rules, other paragraphs) does not move.</string>
+    <string name="texte_dessine_rendre">Make editable</string>
 </resources>

@@ -130,6 +130,9 @@ class EtatLecteur(val doc: DocumentPdf, val liste: LazyListState) {
     var quitterBiffage by mutableStateOf(false)
     var ocr by mutableStateOf<Int?>(null)                   // reconnaissance du texte proposee (page de depart)
     var ocrAuto = false                                     // document numerise : reconnaissance lancee d'office
+    var ocrPages: List<Int>? = null                         // reconnaissance lancee d'office sur ces pages
+    var dessine by mutableStateOf<Pair<Int, com.artifex.mupdf.fitz.Point>?>(null)   // texte dessine touche
+    var apresOcr: Pair<Int, com.artifex.mupdf.fitz.Point>? = null    // paragraphe a ouvrir une fois le texte reconnu
     var choixPartage by mutableStateOf(false)               // envoyer le fichier ou un lien
     var detecter by mutableStateOf(false)                   // creer un formulaire : champs reperes a choisir
     var champOptions by mutableStateOf<InfoChamp?>(null)    // appui long sur un champ : renommer, supprimer
@@ -277,6 +280,14 @@ fun Lecteur(doc: DocumentPdf, ouvrirFichier: (java.io.File) -> Unit = {}, fermer
         if (n != null) portee.launch { etat.liste.scrollToItem(n) }
     }
     etat.ocr?.let { n -> DialogueOcr(etat, n) { etat.ocr = null } }
+    etat.dessine?.let { (n, pt) ->
+        AlertDialog(onDismissRequest = { etat.dessine = null }, title = { Text(stringResource(R.string.texte_dessine_titre)) },
+            text = { Text(stringResource(R.string.texte_dessine_explication)) },
+            confirmButton = { TextButton(onClick = {
+                etat.dessine = null; etat.apresOcr = n to pt; etat.ocrPages = listOf(n); etat.ocr = n
+            }) { Text(stringResource(R.string.texte_dessine_rendre)) } },
+            dismissButton = { TextButton(onClick = { etat.dessine = null }) { Text(stringResource(R.string.annuler)) } })
+    }
     if (etat.resumeIa) ResumeIa(etat) { etat.resumeIa = false }
     if (etat.reglagesIa) ReglagesIa { etat.reglagesIa = false }
     etat.redresser?.let { n -> RedresserPage(etat, n) { etat.redresser = null } }
@@ -1005,6 +1016,8 @@ private fun ImagePage(etat: EtatLecteur, n: Int, largeurPx: Int, w: Float, h: Fl
                         // l'endroit de travailler l'image touchee (photo, scan) ou de reconnaitre le texte de la page
                         if (!etat.doc.modifiable) { etat.message = "aucun_texte"; return@launch }
                         val pt = k(o)
+                        // texte dessine (lettres en contours) : on explique, et on propose de le rendre modifiable
+                        if (d.texteDessineA(n, pt)) { etat.dessine = n to pt; return@launch }
                         val im = d.imageA(n, pt)
                         val repere = if (im != null) d.images(n).second else null
                         etat.ajoutTexte = ChoixVide(n, pt,
@@ -1518,6 +1531,10 @@ private fun DialogueOcr(etat: EtatLecteur, page: Int, fermer: () -> Unit) {
                     tourne -> ctx.getString(R.string.ocr_rien)
                     else -> ctx.getString(R.string.ocr_rien_tourne)
                 }
+                // texte dessine touche : son paragraphe s'ouvre aussitot, pret a etre modifie
+                val suite = etat.apresOcr
+                etat.apresOcr = null
+                if (suite != null && r.mots > 0) etat.doc.paragrapheA(suite.first, suite.second)?.let { etat.paragraphe = it }
                 fermer()
             } catch (x: kotlinx.coroutines.CancellationException) { throw x
             } catch (x: Throwable) {
@@ -1527,7 +1544,10 @@ private fun DialogueOcr(etat: EtatLecteur, page: Int, fermer: () -> Unit) {
         }
     }
     // document numerise : la reconnaissance de tout le document part d'office (langues habituelles)
-    LaunchedEffect(Unit) { if (lancerAuto) { lancerAuto = false; etat.ocrAuto = false; lancer(null) } }
+    LaunchedEffect(Unit) {
+        if (lancerAuto) { lancerAuto = false; etat.ocrAuto = false; lancer(null) }
+        else etat.ocrPages?.let { p -> etat.ocrPages = null; lancer(p) }    // texte dessine : cette page, d'office
+    }
     AlertDialog(onDismissRequest = { if (!occupe) fermer() }, title = { Text(stringResource(R.string.ocr_titre)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

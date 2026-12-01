@@ -1000,4 +1000,7 @@
     <string name="nom_appareil_aide">Il nome mostrato sui tuoi PC, in «Sui tuoi altri computer», per i file aperti qui da un Drive.</string>
     <string name="modifier">Modifica</string>
     <string name="aide_gras_selection">Seleziona delle parole per mettere solo quelle in grassetto o corsivo; senza selezione, G e I valgono per tutto il testo.</string>
+    <string name="texte_dessine_titre">Rendi il testo modificabile</string>
+    <string name="texte_dessine_explication">Questo testo è disegnato (ogni lettera è un piccolo disegno), non è scritto: non può essere modificato così com\'è.\n\nPhilPDF può riconoscerlo e riscriverlo come testo vero, nel carattere standard più simile (grassetto compreso). L\'aspetto della pagina non cambia; viene riscritto solo il paragrafo che modifichi, il resto (tabelle, filetti, altri paragrafi) non si sposta.</string>
+    <string name="texte_dessine_rendre">Rendi modificabile</string>
 </resources>

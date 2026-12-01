@@ -29,7 +29,9 @@ data class LigneTexte(val texte: String, val x0: Float, val x1: Float, val base:
                       /** police de chaque lettre du texte (gras et normal melanges dans une ligne) */
                       val fontes: List<String> = emptyList(),
                       /** bord gauche de la ligne, et sens d'ecriture (1, 0) ; (-1, 0) : texte a l'envers (livret plie) */
-                      val gauche: Float = x0, val dx: Float = 1f, val dy: Float = 0f)
+                      val gauche: Float = x0, val dx: Float = 1f, val dy: Float = 0f,
+                      /** cadre (x debut, x fin) de chaque lettre : pour lire le style d'un texte reconnu mot par mot */
+                      val cases: List<FloatArray> = emptyList())
 
 /** Codes d'une police du PDF : lettre -> code (1 ou 2 octets), largeurs (1/1000 de la taille). */
 class TablePolice(val nomRessource: String, val objet: PDFObject, val octets: Int, val codes: Map<Char, Int>,
@@ -106,19 +108,21 @@ object TexteModif {
         var premier = true
         var noms = HashSet<String>()
         var fontes = ArrayList<String>()
+        var cases = ArrayList<FloatArray>()
         st.walk(object : StructuredTextWalker {
             override fun onImageBlock(bbox: Rect?, transform: Matrix?, image: Image?) {}
             override fun beginTextBlock(bbox: Rect?, flags: Int) { bloc = ArrayList<LigneTexte>().also { blocs += it } }
             override fun endTextBlock() { bloc = null }
             override fun beginLine(bbox: Rect?, wmode: Int, dir: Point?) {
-                ligne = StringBuilder(); premier = true; noms = HashSet(); fontes = ArrayList()
+                ligne = StringBuilder(); premier = true; noms = HashSet(); fontes = ArrayList(); cases = ArrayList()
                 haut = bbox?.y0 ?: 0f; bas = bbox?.y1 ?: 0f; x1 = bbox?.x1 ?: 0f; gauche = bbox?.x0 ?: 0f; sens = dir ?: Point(1f, 0f)
             }
             override fun endLine() {
                 val f = police
                 val t = ligne.toString().trimEnd()
                 if (ligne.isNotBlank() && f != null) bloc?.add(LigneTexte(t, x0, x1, base, haut, bas,
-                    taille, argb, f.name ?: "", f.isBold, f.isItalic, f.isSerif, f.isMono, noms, fontes.take(t.length), gauche, sens.x, sens.y))
+                    taille, argb, f.name ?: "", f.isBold, f.isItalic, f.isSerif, f.isMono, noms, fontes.take(t.length), gauche, sens.x, sens.y,
+                    cases.take(t.length)))
             }
             override fun onChar(c: Int, origin: Point?, font: Font?, size: Float, q: Quad?, argb_: Int, flags: Int, bidi: Int) {
                 if (premier && origin != null) {
@@ -128,6 +132,9 @@ object TexteModif {
                 ligne.appendCodePoint(c)
                 font?.name?.let { noms.add(it) }
                 repeat(ligne.length - avant) { fontes += font?.name ?: "" }
+                val cadre = if (q != null) floatArrayOf(minOf(q.ul_x, q.ll_x), maxOf(q.ur_x, q.lr_x))
+                            else floatArrayOf(origin?.x ?: 0f, origin?.x ?: 0f)
+                repeat(ligne.length - avant) { cases += cadre }
             }
             override fun beginStruct(standard: String?, raw: String?, index: Int) {}
             override fun endStruct() {}
@@ -153,6 +160,11 @@ object TexteModif {
                 toutes.firstOrNull { t -> t.nomBase.substringAfter('+').let { b -> b == court || (court.length >= 24 && b.startsWith(court)) } }
                     ?.let { tables[nf] = it }
             }
+        }
+        // texte reconnu (scan, texte dessine) : famille et gras lus sur l'image, lettre par lettre
+        if (lignes.any { l -> (l.polices + l.police).any { it.contains("PhilOCR") } }) {
+            val lus = try { StyleOcr.enrichir(page, lignes) } catch (_: Exception) { lignes }
+            return Paragraphe(n, lus, trouverPolice(page, lignes, familles(blocs.flatten())), emptyMap())
         }
         return Paragraphe(n, lignes, trouverPolice(page, lignes, familles(blocs.flatten())), tables)
     }
@@ -344,6 +356,23 @@ object TexteModif {
      * Remplace les lignes du paragraphe par le nouveau texte (une ligne tapee = une ligne de la page, a la meme
      * place ; les lignes en plus continuent avec le meme interligne). Renvoie ce qui a ete fait.
      */
+    /** Vrai si, sous le point, il n'y a pas de texte mais des lettres dessinees (contours remplis) : PDF imprime par
+     *  certains pilotes, document « aplati ». On ne peut pas le modifier tel quel, mais on peut le reconnaitre. */
+    fun texteDessine(page: PDFPage, pt: Point): Boolean {
+        val zone = Rect(pt.x - 7f, pt.y - 5f, pt.x + 7f, pt.y + 5f)
+        var trouve = false
+        val dev = object : DeviceMuet() {
+            override fun fillPath(path: com.artifex.mupdf.fitz.Path?, evenOdd: Boolean, ctm: Matrix?, cs: com.artifex.mupdf.fitz.ColorSpace?,
+                                  color: FloatArray?, alpha: Float, cp: Int) {
+                if (trouve || path == null || ctm == null) return
+                val r = try { path.getBounds(null, ctm) } catch (_: Exception) { return }
+                if (r.y1 - r.y0 < 120f && r.x0 <= zone.x1 && r.x1 >= zone.x0 && r.y0 <= zone.y1 && r.y1 >= zone.y0) trouve = true
+            }
+        }
+        try { page.run(dev, Matrix(), null as com.artifex.mupdf.fitz.Cookie?) } catch (_: Exception) { return false } finally { try { dev.close() } catch (_: Exception) {} }
+        return trouve
+    }
+
     /** Plus petit rectangle dessine (bandeau, cellule) qui contient la ligne, ou null. */
     fun cadreLigne(page: PDFPage, l: LigneTexte): Rect? {
         val rects = ArrayList<Rect>()
@@ -427,13 +456,17 @@ object TexteModif {
             (pageOcr && par.lignes.all { l -> l.police.substringAfter('+').startsWith("Helvetica") })
         val annot = page.createAnnotation(com.artifex.mupdf.fitz.PDFAnnotation.TYPE_REDACT)
         annot.setQuadPoints(par.lignes.map { l ->
-            val marge = if (ocr) -(l.bas - l.haut) * 0.08f else (l.bas - l.haut) * 0.15f
+            val marge = if (ocr) -(l.bas - l.haut) * 0.15f else (l.bas - l.haut) * 0.15f
             val y0 = l.haut + marge; val y1 = l.bas - marge
-            Quad(l.gauche, y0, l.x1, y0, l.gauche, y1, l.x1, y1)
+            // texte reconnu : un peu plus large que les mots lus, pour couvrir entierement le dessin des lettres
+            val mx = if (ocr) (l.bas - l.haut) * 0.3f else 0f
+            Quad(l.gauche - mx, y0, l.x1 + mx, y0, l.gauche - mx, y1, l.x1 + mx, y1)
         }.toTypedArray())
         annot.update()
+        // texte reconnu : les pixels des lettres de l'image sont effaces, et les lettres dessinees (contours) entierement
+        // dans la zone sont retirees (1 = REDACT_LINE_ART_REMOVE_IF_COVERED : un filet de tableau qui traverse reste)
         page.applyRedactions(false, if (ocr) PDFPage.REDACT_IMAGE_PIXELS else PDFPage.REDACT_IMAGE_NONE,
-            PDFPage.REDACT_LINE_ART_NONE, PDFPage.REDACT_TEXT_REMOVE)
+            if (ocr) 1 else PDFPage.REDACT_LINE_ART_NONE, PDFPage.REDACT_TEXT_REMOVE)
         // 2. la police : celle d'origine, ou la standard la plus proche
         val pobj = page.getObject()
         var res = pobj.get("Resources")
@@ -443,6 +476,11 @@ object TexteModif {
         // gras et normal melanges dans le paragraphe, style non change par l'utilisateur : chaque lettre garde la police
         // qu'elle avait (le texte tape prend celle du texte qu'il remplace)
         val nomsFontes = par.lignes.flatMap { it.fontes }.filter { it.isNotEmpty() }.toSet()
+        if (ocr && par.lignes.all { l -> l.fontes.none { it.contains("PhilOCR") } }) {
+            // texte reconnu dont le style a ete lu sur l'image : chaque lettre dans sa police standard (gras garde)
+            val v = voulus ?: if (styleChange) nouvelles.map { s -> List(s.length) { gras to italique } } else null
+            return ecrireMixte(pdf, page, par, nouvelles, taille, argb, droite, fonts, centrer, v, emptyMap())
+        }
         if (voulus != null) {
             // une partie en gras / italique : ecriture lettre par lettre (police d'origine ou standard)
             val tables = par.tables.ifEmpty { t?.let { tt -> (nomsFontes + l0.police).associateWith { tt } } ?: emptyMap() }
@@ -647,6 +685,7 @@ object TexteModif {
         tableau.ajouter(pdf.addStream(flux.toString()))
         pobj.put("Contents", tableau)
         val affiche = par.tables.values.map { it.nomBase.substringAfter('+') }.distinct().joinToString(" + ")
+            .ifEmpty { secours.keys.joinToString(" + ") }
         return ResultatTexte(true, !secoursUtilise, affiche, deborde = debordeMixte)
     }
 

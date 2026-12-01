@@ -317,6 +317,72 @@ class TestsMoteur {
         contenuGarde(f, "/Im0 Do")
     }
 
+    /** Texte dessine (lettres en contours, comme un PDF imprime par certains pilotes) : repere, reconnu, puis modifie
+     *  avec le gras lu sur l'image ; les dessins des lettres modifiees sont retires, les filets gris restent. */
+    @Test fun texteDessineReconnuEtModifie() {
+        val src = File(dossier, "texte_dessine.pdf")
+        InstrumentationRegistry.getInstrumentation().context.assets.open("texte_dessine.pdf").use { i -> src.outputStream().use { i.copyTo(it) } }
+        val d = ouvrir(src)
+        val titre = Point(120f, 64f)
+        assertTrue("texte dessine repere sous le titre", runBlocking { d.texteDessineA(0, titre) })
+        assertFalse("rien dans une zone vide", runBlocking { d.texteDessineA(0, Point(300f, 500f)) })
+        val r = runBlocking { d.reconnaitre(ctx, listOf(0), "fra") { _, _ -> } }
+        assertTrue("mots reconnus : ${r.mots}", r.mots > 0)
+        val par = runBlocking { d.paragrapheA(0, titre) }
+        assertNotNull("titre reconnu", par)
+        val st = TexteModif.stylesDe(par!!)
+        val lettres = par.texte.indices.filter { par.texte[it].isLetter() }
+        assertTrue("titre lu en gras : ${par.lignes[0].fontes}", lettres.all { st.getOrNull(it)?.first == true })
+        assertTrue("famille a empattements : ${par.lignes[0].fontes.firstOrNull()}", par.lignes[0].serif)
+        val corps = runBlocking { d.paragrapheA(0, Point(100f, 106f)) }
+        assertNotNull("paragraphe reconnu", corps)
+        val stc = TexteModif.stylesDe(corps!!)
+        assertTrue("paragraphe lu sans gras", stc.none { it.first })
+        val l0 = par.lignes[0]
+        val res = runBlocking { d.reecrireTexte(par, listOf(par.texte.replace("PEINTURE", "PEINTURE ET SOLS")), l0.taille, 0,
+            l0.gras, l0.italique, false) }
+        assertTrue(res.message, res.ok)
+        nettoyer()
+        val f = enregistrer(d, "texte_dessine_modifie.pdf")
+        sansDebris(f)
+        assertTrue("nouveau texte : ${texte(f)}", texte(f).contains("SOLS"))
+        val doc = Document.openDocument(f.absolutePath)
+        try {
+            val pg = doc.loadPage(0) as PDFPage
+            var policeS = ""
+            val stx = pg.toStructuredText()
+            stx.walk(object : com.artifex.mupdf.fitz.StructuredTextWalker {
+                override fun onImageBlock(bbox: Rect?, transform: com.artifex.mupdf.fitz.Matrix?, image: Image?) {}
+                override fun beginTextBlock(bbox: Rect?, flags: Int) {}
+                override fun endTextBlock() {}
+                override fun beginLine(bbox: Rect?, wmode: Int, dir: Point?) {}
+                override fun endLine() {}
+                override fun onChar(c: Int, origin: Point?, font: Font?, size: Float, q: com.artifex.mupdf.fitz.Quad?, argb: Int, flags: Int, bidi: Int) {
+                    if (c == 'L'.code && (origin?.y ?: 0f) < 80f && font?.name?.contains("PhilOCR") != true) policeS = font?.name ?: ""
+                }
+                override fun beginStruct(standard: String?, raw: String?, index: Int) {}
+                override fun endStruct() {}
+                override fun onVector(bbox: Rect?, info: com.artifex.mupdf.fitz.StructuredTextWalker.VectorInfo?, argb: Int) {}
+            })
+            stx.destroy()
+            assertTrue("titre ecrit en Times gras : $policeS", policeS.contains("Times") && policeS.contains("Bold"))
+            // dessins restants : lettres noires dans le titre (aucune), filets gris (toujours la)
+            var lettresTitre = 0; var filets = 0
+            val dev = object : DeviceMuet() {
+                override fun fillPath(path: com.artifex.mupdf.fitz.Path?, evenOdd: Boolean, ctm: com.artifex.mupdf.fitz.Matrix?,
+                                      cs: com.artifex.mupdf.fitz.ColorSpace?, color: FloatArray?, alpha: Float, cp: Int) {
+                    val b = path?.getBounds(null, ctm) ?: return
+                    if (b.y0 > 52f && b.y1 < 74f) lettresTitre++
+                    if (b.y0 > 159f && b.y1 < 161f && (color?.firstOrNull() ?: 0f) > 0.5f) filets++
+                }
+            }
+            try { pg.run(dev, com.artifex.mupdf.fitz.Matrix(), null as com.artifex.mupdf.fitz.Cookie?) } finally { dev.close() }
+            pg.destroy()
+            assertEquals("dessins des lettres du titre retires", 0, lettresTitre)
+            assertTrue("filet gris garde", filets >= 1)
+        } finally { doc.destroy() }
+    }
+
     @Test fun listeAPlusieursChoix() {
         val d = ouvrir(pdfTexte("plusieurs.pdf"))
         runBlocking {
