@@ -1137,6 +1137,25 @@ orot_.choisir_objet({"type": "annot", "page": 0, "xref": xr_, "rect": objets.rec
                      "garder_proportions": True})
 orot_.tourner_objet(-20)
 verif(round(objets.angle_objet(orot_.doc, xr_)) in (340, -20), "rotation : tampon tourné (relu par Acrobat : matrice de l'apparence)")
+# tourner un tampon à la souris (poignée ronde) : le geste ne doit pas planter (KeyError 'debut' en 0.9.112)
+from PySide6.QtGui import QMouseEvent as _QME
+from PySide6.QtCore import QPointF as _QPF, QEvent as _QEv
+orot_.changer_mode("modifier")
+orot_.choisir_objet({"type": "annot", "page": 0, "xref": xr_, "rect": objets.rect_objet(orot_.doc, 0, xr_), "philpdf": True,
+                     "garder_proportions": True})
+pw_ = orot_.page_widgets[0]
+h_ = pw_._poignee_rotation(pw_.vers_ecran(orot_.objet["rect"])).center()
+def _souris(t_, pos_, bt_):
+    return _QME(t_, _QPF(pos_), _QPF(pos_), Qt.LeftButton, bt_, Qt.NoModifier)
+erreur_ = None
+try:
+    pw_.mousePressEvent(_souris(_QEv.MouseButtonPress, h_, Qt.LeftButton))
+    pw_.mouseMoveEvent(_souris(_QEv.MouseMove, h_ + _QPF(40, 30), Qt.LeftButton))
+    pw_.mouseReleaseEvent(_souris(_QEv.MouseButtonRelease, h_ + _QPF(40, 30), Qt.NoButton))
+except Exception as ex_:
+    erreur_ = repr(ex_)
+verif(erreur_ is None, f"rotation à la souris : tampon tourné sans erreur ({erreur_})")
+orot_.changer_mode(None)
 # --- retoucheur d'image : volet en direct, baguette magique, appliquer ; fenetre IA (zones, styles)
 import numpy as _np
 orot_.changer_mode("modifier")

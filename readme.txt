@@ -631,6 +631,10 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.113
+- Correction : tourner un objet (tampon, image, dessin) avec sa poignée ronde affichait une erreur (« KeyError:
+  'debut' ») au premier mouvement de la souris. Un essai automatique tourne maintenant un tampon à la souris.
+
 0.9.112
 - Modifier le texte : la pastille du bouton Couleur a un liseré gris (une pastille blanche se voyait mal) ; une lettre
   mise en blanc sur fond blanc (ou en noir sur le fond sombre d'un texte blanc) reçoit un fond contraire dans la zone de

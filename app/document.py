@@ -407,7 +407,7 @@ class PageWidget(QWidget):
                 return
         if self._sur_rotation(e.position()):
             r = self.vers_ecran(o.objet["rect"])
-            self.glisse = {"genre": "rotation", "centre": r.center(), "rect0": fitz.Rect(o.objet["rect"]),
+            self.glisse = {"genre": "rotation", "debut": pt, "centre": r.center(), "rect0": fitz.Rect(o.objet["rect"]),
                            "depart": self._angle_souris(e.position(), r.center()), "angle": None}
             return
         rt = getattr(o, "retouche", None)
@@ -446,7 +446,7 @@ class PageWidget(QWidget):
             return
         g = self.glisse
         if g and e.buttons() & Qt.LeftButton:
-            d = pt - g["debut"]
+            d = pt - g.get("debut", pt)
             if g["genre"] == "rotation":
                 a = self._angle_souris(e.position(), g["centre"]) - g["depart"]
                 a = (a + 180) % 360 - 180
