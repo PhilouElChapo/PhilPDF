@@ -1093,4 +1093,11 @@
     <string name="asi_recette_ok">Rezept gespeichert: %1$s</string>
     <string name="asi_placeholder">Ihre Anfrage…</string>
     <string name="asi_envoyer">Senden</string>
+    <string name="asi_remplacer">„%1$s“ durch „%2$s“ ersetzen — %3$d Stelle(n)</string>
+    <string name="asi_remplacements">%1$d Ersetzung(en)</string>
+    <string name="asi_pivoter">Seiten %2$s um %1$d° drehen</string>
+    <string name="asi_supprimer_pages">Seiten %1$s löschen</string>
+    <string name="asi_toutes_pages">ein Dokument kann nicht alle Seiten verlieren</string>
+    <string name="asi_filigrane">Wasserzeichen „%1$s“ auf allen Seiten</string>
+    <string name="asi_numeroter">Seiten nummerieren: „%1$s“</string>
 </resources>

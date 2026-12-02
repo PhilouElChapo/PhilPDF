@@ -582,6 +582,73 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
         return res
     }
 
+    /** Remplacer partout (assistant, comme « Tout remplacer » sous Windows) : chaque paragraphe qui contient le texte
+     *  est reecrit par le meme moteur que la fenetre « Modifier le texte » (police d'origine gardee, gras, italique et
+     *  couleurs de chaque lettre suivis). Une seule etape d'annulation. Renvoie le nombre de remplacements.
+     *  Un texte coupe par un retour a la ligne n'est pas remplace (comme sous Windows). */
+    suspend fun remplacerTout(ancien: String, nouveau: String): Int {
+        val p = pdf ?: return 0
+        if (ancien.isEmpty() || ancien == nouveau) return 0
+        var total = 0
+        val r = verrou.withLock {
+            withContext(Dispatchers.IO) {
+                p.beginOperation("Remplacer")
+                try {
+                    for (n in 0 until p.countPages()) {
+                        val faits = ArrayList<Rect>()                 // paragraphes deja reecrits (le nouveau texte peut contenir l'ancien)
+                        var garde = 0
+                        while (garde++ < 300) {
+                            val page = p.loadPage(n) as PDFPage
+                            try {
+                                val hits = page.search(ancien) ?: emptyArray()
+                                val cible = hits.map { q -> val c = q[0].toRect(); Point((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2) }
+                                    .firstOrNull { pt -> faits.none { it.contains(pt.x, pt.y) } } ?: break
+                                val par = TexteModif.paragraphe(page, n, cible)
+                                if (par == null) { faits += Rect(cible.x - 1, cible.y - 1, cible.x + 1, cible.y + 1); continue }
+                                val cadre = Rect(par.lignes.minOf { it.x0 } - 2, par.lignes.minOf { it.haut } - 2,
+                                    par.lignes.maxOf { it.x1 } + 2, par.lignes.maxOf { it.bas } + 2)
+                                faits += cadre
+                                val lignes = par.lignes.map { it.texte }
+                                val nb = lignes.sumOf { l -> Regex.escape(ancien).toRegex().findAll(l).count() }
+                                if (nb == 0) continue
+                                // styles et couleurs de chaque lettre, suivis a travers le remplacement
+                                val st = TexteModif.stylesDe(par); val te = TexteModif.teintesDe(par)
+                                fun suivre(ligne: String, debut: Int, liste: List<Any>): List<Any> {
+                                    val out = ArrayList<Any>(); var k = 0
+                                    while (k < ligne.length) {
+                                        if (ligne.startsWith(ancien, k)) { val m = liste.getOrNull(debut + k) ?: liste.last()
+                                            repeat(nouveau.length) { out += m }; k += ancien.length }
+                                        else { out += liste.getOrNull(debut + k) ?: liste.last(); k++ }
+                                    }
+                                    return out
+                                }
+                                var debut = 0
+                                val voulus = ArrayList<List<Pair<Boolean, Boolean>>>(); val teintes = ArrayList<List<Int>>()
+                                for (l in lignes) {
+                                    @Suppress("UNCHECKED_CAST")
+                                    voulus += suivre(l, debut, st) as List<Pair<Boolean, Boolean>>
+                                    @Suppress("UNCHECKED_CAST")
+                                    teintes += suivre(l, debut, te) as List<Int>
+                                    debut += l.length + 1
+                                }
+                                val l0 = par.lignes.first()
+                                val melange = st.distinct().size > 1
+                                val couleurs = te.distinct().size > 1
+                                val res = TexteModif.reecrire(p, page, par, lignes.map { it.replace(ancien, nouveau) }, l0.taille,
+                                    l0.argb and 0xFFFFFF, l0.gras, l0.italique, false, if (melange) voulus else null, if (couleurs) teintes else null)
+                                if (res.ok) total += nb else Journal.ecrire("remplacer", "page ${n + 1} : ${res.message}")
+                            } finally { page.destroy() }
+                        }
+                    }
+                    total > 0
+                } catch (e: Exception) { Journal.ecrire("remplacer", e.toString()); false } finally { p.endOperation() }
+            }
+        }
+        apres(r)
+        Journal.ecrire("remplacer", "« $ancien » → « $nouveau » : $total remplacement(s)")
+        return total
+    }
+
     /** Surlignage -> soulignement -> barre (meme texte, meme couleur). */
     suspend fun changerGenre(info: InfoAnnot, genre: Int, couleur: FloatArray, opacite: Float): Boolean =
         operation("Changer le marquage") { p ->

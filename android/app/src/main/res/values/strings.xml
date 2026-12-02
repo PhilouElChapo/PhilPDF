@@ -1094,4 +1094,11 @@
     <string name="asi_recette_ok">Recipe saved: %1$s</string>
     <string name="asi_placeholder">Your request…</string>
     <string name="asi_envoyer">Send</string>
+    <string name="asi_remplacer">Replace “%1$s” with “%2$s” — %3$d place(s)</string>
+    <string name="asi_remplacements">%1$d replacement(s)</string>
+    <string name="asi_pivoter">Rotate pages %2$s by %1$d°</string>
+    <string name="asi_supprimer_pages">Delete pages %1$s</string>
+    <string name="asi_toutes_pages">a document cannot lose all its pages</string>
+    <string name="asi_filigrane">Watermark “%1$s” on all pages</string>
+    <string name="asi_numeroter">Number the pages: “%1$s”</string>
 </resources>

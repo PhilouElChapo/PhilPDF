@@ -115,8 +115,9 @@ class DialogueAssistant(QDialog):
 
     # ---------------------------------------------------------------- recettes
     def _maj_recettes(self):
+        from . import recettes as R
         self.recettes.clear()
-        rs = self.params.get("assistant_recettes") or []
+        rs = R.liste(self.params)                         # partagees avec les autres postes et les telephones
         self.recettes.addItem(_("— demandes enregistrées —") if rs else _("— aucune pour l'instant —"), None)
         for r in rs:
             self.recettes.addItem(r.get("nom", "?"), r)
@@ -129,11 +130,11 @@ class DialogueAssistant(QDialog):
             self.question.setPlainText(r.get("consigne", ""))
 
     def _supprimer_recette(self):
+        from . import recettes as R
         r = self.recettes.currentData()
         if not r:
             return
-        self.params["assistant_recettes"] = [x for x in (self.params.get("assistant_recettes") or []) if x != r]
-        self.params.enregistrer()
+        R.supprimer(self.params, r["nom"])
         self._maj_recettes()
 
     def enregistrer_recette(self, nom=None):
@@ -144,10 +145,8 @@ class DialogueAssistant(QDialog):
                                            _("Nom de la recette (ex. « Compte rendu Oxia ») :"))
             if not ok or not nom.strip():
                 return False
-        rs = [r for r in (self.params.get("assistant_recettes") or []) if r.get("nom") != nom.strip()]
-        rs.insert(0, {"nom": nom.strip(), "consigne": self.derniere_question})
-        self.params["assistant_recettes"] = rs[:30]
-        self.params.enregistrer()
+        from . import recettes as R
+        R.ajouter(self.params, nom.strip(), self.derniere_question)
         self._maj_recettes()
         return True
 

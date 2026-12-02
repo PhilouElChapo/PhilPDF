@@ -1461,8 +1461,17 @@ verif(not _oa.assistant_zones, "assistant : aperçu effacé après « Oui »")
 _oa.annuler()
 verif(not list(_oa.doc[0].annots()) and "VICTORIA" in _oa.doc[0].get_text(), "assistant : un seul Ctrl+Z annule tout")
 w.params["assistant_recettes"] = []
-verif(_dlg.enregistrer_recette("Compte rendu Oxia") and w.params["assistant_recettes"][0]["consigne"].startswith("Surligne"),
+w.params["assistant_recettes_etat"] = {"recettes": [], "supprimees": []}
+import app.recettes as _REC
+verif(_dlg.enregistrer_recette("Compte rendu Oxia") and _REC.liste(w.params)[0]["consigne"].startswith("Surligne"),
       "assistant : demande enregistrée comme recette")
+# recettes partagees : ce qu'un telephone a depose dans le dossier synchronise est fusionne (la plus recente gagne)
+_fe = _REC.fusionner({"recettes": [{"nom": "A", "consigne": "v1", "date": "2026-12-01T10:00:00+00:00"}]},
+                     {"recettes": [{"nom": "A", "consigne": "v2", "date": "2026-12-02T10:00:00+00:00"},
+                                   {"nom": "B", "consigne": "b", "date": "2026-12-01T09:00:00+00:00"}],
+                      "supprimees": [{"nom": "B", "date": "2026-12-02T08:00:00+00:00"}]})
+verif([(r["nom"], r["consigne"]) for r in _fe["recettes"]] == [("A", "v2")],
+      f"recettes : fusion entre appareils, suppression propagée ({_fe['recettes']})")
 _dlg.close()
 _IA2.confirmer_envoi = _conf0
 if _nouveau is not None:

@@ -10,6 +10,14 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.22
+- Assistant : il sait maintenant aussi remplacer un texte partout (« remplace LE VICTORIA par LES PINS »), avec le
+  moteur de « Modifier le texte » (police d'origine, gras et couleurs de chaque lettre gardés), tourner ou supprimer
+  des pages, poser un filigrane et numéroter les pages ; toujours montré d'abord, fait après « Oui », une étape
+  d'annulation par action.
+- Assistant : recettes partagées avec PhilPDF Windows et vos autres téléphones (dossier PhilPDF synchronisé) ; une
+  recette se supprime d'un toucher sur la croix, dans la liste.
+
 1.27.21
 - Le bouton de l'Assistant PhilPDF (barre du haut) a sa propre icône, comme sous Windows.
 
@@ -653,6 +661,11 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.120
+- Assistant : les recettes sont partagées avec tous vos postes et vos téléphones Android (fichier assistant/recettes.json
+  du dossier PhilPDF synchronisé). Une recette créée ou supprimée sur un appareil l'est partout ; pour un même nom,
+  la version la plus récente gagne.
 
 0.9.119
 - L'Assistant PhilPDF a sa propre icône (bulle de conversation avec une étincelle), différente de celle de

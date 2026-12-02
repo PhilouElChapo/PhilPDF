@@ -32,7 +32,8 @@ import java.math.BigDecimal
  *  outils du volet Modifier) ; elle explique et montre la ligne du menu, ou propose des actions d'une liste fermee que
  *  PhilPDF montre (pointilles violets) puis fait apres « Oui ». Les additions d'un releve sont faites par PhilPDF. */
 object AssistantIa {
-    val TYPES = setOf("surligner", "souligner", "barrer", "biffer", "note", "aller_page", "lire", "releve", "creer_document")
+    val TYPES = setOf("surligner", "souligner", "barrer", "biffer", "note", "aller_page", "lire", "releve", "creer_document",
+        "remplacer", "pivoter_pages", "supprimer_pages", "filigrane", "numeroter_pages")
     private val COULEURS = mapOf("jaune" to 0xFFE600, "vert" to 0x7EE36E, "bleu" to 0x6EC8FF, "rose" to 0xFF9DE0,
         "orange" to 0xFFA94D, "rouge" to 0xFF6B6B, "violet" to 0xC9A7FF, "gris" to 0xCFCFCF)
 
@@ -68,15 +69,18 @@ object AssistantIa {
 2. FAIRE : propose des "actions" UNIQUEMENT de cette liste (pages numérotées à partir de 1, "pages" facultatif) :
 - {"type": "surligner"|"souligner"|"barrer", "textes": ["<texte exact>"], "paragraphe_contenant": "<mot>",
    "couleur": "jaune|vert|bleu|rose|orange|rouge|violet ou #rrggbb", "pages": [..]}
+- {"type": "remplacer", "ancien": "<texte exact>", "nouveau": "<texte>"}  (toutes les occurrences, police gardée)
 - {"type": "biffer", "textes": [...], "categories": ["courriel","telephone","iban","carte","secu","date"]}
+- {"type": "pivoter_pages", "pages": [..], "angle": 90 | 180 | 270}
+- {"type": "supprimer_pages", "pages": [..]}
+- {"type": "filigrane", "texte": "<texte>"}
+- {"type": "numeroter_pages", "format": "Page {n} / {total}", "position": "bas_droite|bas_centre|haut_droite"}
 - {"type": "note", "page": n, "pres_de": "<texte exact>", "texte": "<contenu>"}
 - {"type": "aller_page", "page": n}
 - {"type": "lire", "page": n}
 - {"type": "releve", "titre": "...", "lignes": [{"groupe": "...", "categorie": "...", "libelle": "...",
    "montant": "<montant EXACT tel qu'écrit>", "page": n}]}  : ne calcule AUCUN total, PhilPDF additionne.
 - {"type": "creer_document", "titre": "...", "contenu": "<Markdown>", "avec_releve": true|false}
-Le remplacement de texte, la suppression ou la rotation de pages ne sont pas faisables par l'assistant sur Android :
-explique où le faire (menu Plus › Gestion › Organiser les pages...) ou dis-le dans "impossible".
 Si une partie de la demande n'existe pas dans PhilPDF : "impossible" (ce qui manque) et "idee" (une phrase).
 Réponds uniquement par un objet JSON :
 {"reponse": "<Markdown court>", "etapes": [...], "actions": [...], "impossible": "", "idee": ""}
@@ -296,6 +300,21 @@ suspend fun preparerActions(etat: EtatLecteur, plan: JSONObject, nPages: Int): L
                     a.zones = listOf(p to (z.firstOrNull()?.second?.take(1) ?: listOf(Rect(40f, 40f, 60f, 60f))))
                 }
             }
+            "remplacer" -> {
+                val z = etat.doc.zonesTexte(b.optString("ancien"), emptyList())
+                a.zones = z
+                val n = z.sumOf { it.second.size }
+                a.libelle = Textes.t(R.string.asi_remplacer, b.optString("ancien"), b.optString("nouveau"), n)
+                if (n == 0) { a.erreur = Textes.t(R.string.asi_rien); a.cochee = false }
+            }
+            "pivoter_pages", "supprimer_pages" -> {
+                val ps = pagesDe(b, nPages).ifEmpty { (0 until nPages).toList() }
+                val l = ps.take(12).joinToString(", ") { "${it + 1}" } + if (ps.size > 12) "…" else ""
+                a.libelle = if (a.type == "pivoter_pages") Textes.t(R.string.asi_pivoter, b.optInt("angle", 90), l) else Textes.t(R.string.asi_supprimer_pages, l)
+                if (a.type == "supprimer_pages" && ps.size >= nPages) { a.erreur = Textes.t(R.string.asi_toutes_pages); a.cochee = false }
+            }
+            "filigrane" -> a.libelle = Textes.t(R.string.asi_filigrane, b.optString("texte"))
+            "numeroter_pages" -> a.libelle = Textes.t(R.string.asi_numeroter, b.optString("format").ifBlank { "Page {n} / {total}" })
             "aller_page" -> a.libelle = Textes.t(R.string.asi_aller, b.optInt("page", 1))
             "lire" -> a.libelle = Textes.t(R.string.asi_lire, b.optInt("page", 1))
             "releve" -> {
@@ -333,6 +352,27 @@ suspend fun faireActions(ctx: Context, etat: EtatLecteur, actions: List<ActionAs
                     val r = rs.first()
                     if (etat.doc.note(p, com.artifex.mupdf.fitz.Point(r.x1 + 2f, r.y0), b.optString("texte"), floatArrayOf(1f, 0.85f, 0f)))
                         Textes.t(R.string.asi_fait) else Textes.t(R.string.asi_echec)
+                }
+                "remplacer" -> {
+                    val n = etat.doc.remplacerTout(b.optString("ancien"), b.optString("nouveau"))
+                    if (n > 0) Textes.t(R.string.asi_remplacements, n) else Textes.t(R.string.asi_echec)
+                }
+                "pivoter_pages" -> {
+                    val ps = pagesDe(b, etat.doc.nombrePages()).ifEmpty { (0 until etat.doc.nombrePages()).toList() }
+                    if (etat.doc.pivoter(ps, b.optInt("angle", 90))) Textes.t(R.string.asi_fait) else Textes.t(R.string.asi_echec)
+                }
+                "supprimer_pages" -> {
+                    val ps = pagesDe(b, etat.doc.nombrePages())
+                    if (ps.isNotEmpty() && etat.doc.supprimerPages(ps)) Textes.t(R.string.asi_fait) else Textes.t(R.string.asi_echec)
+                }
+                "filigrane" -> if (etat.doc.poserFiligrane((0 until etat.doc.nombrePages()).toList(),
+                        ReglagesFiligrane(b.optString("texte").ifBlank { "COPIE" }, 0x999999, 0.25f, 45f))) Textes.t(R.string.asi_fait) else Textes.t(R.string.asi_echec)
+                "numeroter_pages" -> {
+                    val f = b.optString("format").ifBlank { "Page {n} / {total}" }.replace("{n}", "{page}").replace("{total}", "{pages}")
+                    val pos = b.optString("position")
+                    val align = when { pos.endsWith("gauche") -> 0; pos.endsWith("centre") -> 1; else -> 2 }
+                    val r = if (pos.startsWith("haut")) ReglagesEntete(f, align, "", 1, 9f) else ReglagesEntete("", 1, f, align, 9f)
+                    if (etat.doc.poserEntete(r)) Textes.t(R.string.asi_fait) else Textes.t(R.string.asi_echec)
                 }
                 "aller_page" -> { val p = (b.optInt("page", 1) - 1).coerceAtLeast(0); portee.launch { etat.liste.scrollToItem(p) }; Textes.t(R.string.asi_fait) }
                 "lire" -> { val p = (b.optInt("page", 1) - 1).coerceAtLeast(0); lireAVoixHaute(ctx, etat, portee, p); Textes.t(R.string.asi_fait) }
@@ -372,8 +412,8 @@ fun AssistantUi(etat: EtatLecteur, nPages: Int, ouvrirFichier: (File) -> Unit, f
     var actions by remember { mutableStateOf<List<ActionAssistant>>(emptyList()) }
     var idee by remember { mutableStateOf("") }
     var derniere by remember { mutableStateOf("") }
-    val prefs = ctx.getSharedPreferences("assistant", Context.MODE_PRIVATE)
-    var recettes by remember { mutableStateOf(lireRecettes(prefs)) }
+    var recettes by remember { mutableStateOf(Recettes.local(ctx).recettes) }
+    LaunchedEffect(Unit) { recettes = Recettes.synchroniser(ctx).recettes }   // celles de Windows et des autres telephones
     var menuRecettes by remember { mutableStateOf(false) }
     val liste = rememberLazyListState()
     fun apercu() { etat.assistantZones = actions.filter { it.cochee && it.faisable }.flatMap { (it.zones) }.flatMap { (p, rs) -> rs.map { p to it } } }
@@ -416,7 +456,10 @@ fun AssistantUi(etat: EtatLecteur, nPages: Int, ouvrirFichier: (File) -> Unit, f
                     Box {
                         TextButton(onClick = { menuRecettes = true }, enabled = recettes.isNotEmpty()) { Text(stringResource(R.string.asi_recettes)) }
                         DropdownMenu(menuRecettes, { menuRecettes = false }) {
-                            recettes.forEach { (nom, c) -> DropdownMenuItem({ Text(nom) }, { question = c; menuRecettes = false }) }
+                            recettes.forEach { r -> DropdownMenuItem({ Text(r.nom) }, { question = r.consigne; menuRecettes = false },
+                                trailingIcon = { IconButton(onClick = { menuRecettes = false
+                                    portee.launch { recettes = Recettes.supprimer(ctx, r.nom).recettes } }) {
+                                    Icon(Icons.Filled.Close, stringResource(R.string.supprimer)) } }) }
                         }
                     }
                     IconButton(onClick = { etat.assistantZones = emptyList(); fermer() }) {
@@ -492,8 +535,7 @@ fun AssistantUi(etat: EtatLecteur, nPages: Int, ouvrirFichier: (File) -> Unit, f
                     if (derniere.isNotBlank() && !attente) item {
                         TextButton(onClick = {
                             val nom = derniere.take(40)
-                            recettes = (listOf(nom to derniere) + recettes.filter { it.first != nom }).take(30)
-                            ecrireRecettes(prefs, recettes)
+                            portee.launch { recettes = Recettes.ajouter(ctx, nom, derniere).recettes }
                             etat.message = ctx.getString(R.string.asi_recette_ok, nom)
                         }) { Text(stringResource(R.string.asi_recette)) }
                     }
@@ -509,13 +551,69 @@ fun AssistantUi(etat: EtatLecteur, nPages: Int, ouvrirFichier: (File) -> Unit, f
     }
 }
 
-private fun lireRecettes(p: android.content.SharedPreferences): List<Pair<String, String>> = try {
-    val a = JSONArray(p.getString("recettes", "[]"))
-    (0 until a.length()).map { a.getJSONObject(it).let { o -> o.getString("nom") to o.getString("consigne") } }
-} catch (_: Exception) { emptyList() }
+/** Recettes de l'assistant, partagees avec Windows et les autres telephones : PhilPDF/assistant/recettes.json du
+ *  compte de synchronisation (meme format et meme fusion que app/recettes.py : la plus recente gagne pour un nom,
+ *  une suppression plus recente l'emporte). Une copie reste sur le telephone (sans compte, ou hors ligne). */
+object Recettes {
+    data class Recette(val nom: String, val consigne: String, val date: String)
+    class Etat(val recettes: List<Recette>, val supprimees: Map<String, String>)
 
-private fun ecrireRecettes(p: android.content.SharedPreferences, l: List<Pair<String, String>>) {
-    val a = JSONArray()
-    l.forEach { (n, c) -> a.put(JSONObject().put("nom", n).put("consigne", c)) }
-    p.edit().putString("recettes", a.toString()).apply()
+    fun maintenant(): String = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC).withNano(0).toString()
+
+    fun depuisJson(t: String?): Etat = try {
+        val o = JSONObject(t ?: "{}")
+        val r = o.optJSONArray("recettes") ?: JSONArray()
+        val s = o.optJSONArray("supprimees") ?: JSONArray()
+        Etat((0 until r.length()).mapNotNull { r.optJSONObject(it) }.filter { it.optString("nom").isNotBlank() }
+            .map { Recette(it.optString("nom"), it.optString("consigne"), it.optString("date")) },
+            (0 until s.length()).mapNotNull { s.optJSONObject(it) }.associate { it.optString("nom") to it.optString("date") })
+    } catch (_: Exception) { Etat(emptyList(), emptyMap()) }
+
+    fun enJson(e: Etat): String = JSONObject()
+        .put("recettes", JSONArray().apply { e.recettes.forEach { put(JSONObject().put("nom", it.nom).put("consigne", it.consigne).put("date", it.date)) } })
+        .put("supprimees", JSONArray().apply { e.supprimees.forEach { (n, d) -> put(JSONObject().put("nom", n).put("date", d)) } })
+        .toString(1)
+
+    fun fusionner(vararg etats: Etat): Etat {
+        val rec = LinkedHashMap<String, Recette>(); val sup = HashMap<String, String>()
+        for (e in etats) {
+            e.recettes.forEach { r -> val x = rec[r.nom]; if (x == null || r.date > x.date) rec[r.nom] = r }
+            e.supprimees.forEach { (n, d) -> if (d > (sup[n] ?: "")) sup[n] = d }
+        }
+        val gardees = rec.values.filter { r -> sup[r.nom]?.let { r.date > it } ?: true }.sortedByDescending { it.date }.take(50)
+        return Etat(gardees, sup.filterKeys { n -> gardees.none { it.nom == n } })
+    }
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("assistant", Context.MODE_PRIVATE)
+
+    fun local(ctx: Context): Etat {
+        val p = prefs(ctx)
+        p.getString("recettes_etat", null)?.let { return depuisJson(it) }
+        // 1.27.20 et 1.27.21 : liste simple, sans date
+        val anciennes = try { JSONArray(p.getString("recettes", "[]")) } catch (_: Exception) { JSONArray() }
+        return Etat((0 until anciennes.length()).mapNotNull { anciennes.optJSONObject(it) }
+            .map { Recette(it.optString("nom"), it.optString("consigne"), "2026-12-02T00:00:00Z") }, emptyMap())
+    }
+
+    private fun garder(ctx: Context, e: Etat) = prefs(ctx).edit().putString("recettes_etat", enJson(e)).apply()
+
+    /** Lit le dossier synchronise, fusionne, garde la copie locale, et renvoie l'etat a jour. */
+    suspend fun synchroniser(ctx: Context, changement: Etat? = null): Etat {
+        var e = fusionner(local(ctx), *(listOfNotNull(changement).toTypedArray()))
+        garder(ctx, e)
+        val n = try { Nuage.synchro(ctx) } catch (_: Exception) { null } ?: return e
+        try {
+            val distant = n.lire(ctx, "assistant/recettes.json")?.let { depuisJson(String(it, Charsets.UTF_8)) }
+            val f = if (distant != null) fusionner(e, distant) else e
+            garder(ctx, f)
+            if (distant == null || enJson(f) != enJson(fusionner(distant))) n.deposer(ctx, "assistant", "recettes.json", enJson(f).toByteArray(Charsets.UTF_8))
+            e = f
+        } catch (ex: Exception) { Journal.ecrire("assistant", "recettes : dossier synchronisé injoignable ($ex)") }
+        return e
+    }
+
+    suspend fun ajouter(ctx: Context, nom: String, consigne: String) =
+        synchroniser(ctx, Etat(listOf(Recette(nom, consigne, maintenant())), emptyMap()))
+
+    suspend fun supprimer(ctx: Context, nom: String) = synchroniser(ctx, Etat(emptyList(), mapOf(nom to maintenant())))
 }

@@ -536,6 +536,21 @@ class TestsMoteur {
         assertTrue("document créé : $t", t.contains("Synthese") && t.contains("Pour Oxia") && t.contains("1 250,00"))
     }
 
+    /** Remplacer partout (assistant) : le mot change, la police d'origine et le gras du libelle restent ; un seul
+     *  « Annuler » remet tout. */
+    @Test fun remplacerToutGardeLaPolice() {
+        val d = ouvrir(pdfTexte("remplacer_tout.pdf"))
+        val n = runBlocking { d.remplacerTout("bancaire", "SEPA") }
+        assertTrue("remplacements : $n", n == 1)
+        val par = runBlocking { d.paragrapheA(0, Point(100f, 118f)) }!!
+        assertTrue("texte : ${par.texte}", par.texte.contains("Virement SEPA") && !par.texte.contains("bancaire"))
+        val styles = TexteModif.stylesDe(par)
+        assertTrue("libellé resté en gras : $styles", styles.first().first && !styles.last().first)
+        runBlocking { d.annuler() }
+        val apres = runBlocking { d.paragrapheA(0, Point(100f, 118f)) }!!
+        assertTrue("annulé : ${apres.texte}", apres.texte.contains("Virement bancaire"))
+    }
+
     @Test fun listeAPlusieursChoix() {
         val d = ouvrir(pdfTexte("plusieurs.pdf"))
         runBlocking {
