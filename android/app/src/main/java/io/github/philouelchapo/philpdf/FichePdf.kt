@@ -6,10 +6,7 @@ import com.artifex.mupdf.fitz.DrawDevice
 import com.artifex.mupdf.fitz.Matrix
 import com.artifex.mupdf.fitz.Page
 import com.artifex.mupdf.fitz.Pixmap
-import com.artifex.mupdf.fitz.Point
-import com.artifex.mupdf.fitz.Quad
 import com.artifex.mupdf.fitz.Rect
-import com.artifex.mupdf.fitz.StructuredTextWalker
 import java.io.File
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -85,21 +82,17 @@ object FichePdf {
             val m = Morceau(max(r.x0, b.x0), max(r.y0, b.y0), min(r.x1, b.x1), min(r.y1, b.y1), mutableSetOf(g))
             if (m.l > 0.5f && m.h > 0.5f && m.l * m.h < 0.8f * aire) morceaux += m
         }
-        val st = pg.toStructuredText("preserve-images,vectors")
+        // dessins et images : releves par un « device » qui recoit tout ce que la page trace
+        val dev = Releveur { r, g -> ajouter(r, g) }
+        try { pg.run(dev, Matrix(), null as Cookie?); dev.close() } catch (_: Exception) {} finally { dev.destroy() }
+        // texte (pour « pres de » et pour reconnaitre un tableau)
+        val st = pg.toStructuredText()
         try {
-            st.walk(object : StructuredTextWalker {
-                override fun onImageBlock(bbox: Rect?, transform: Matrix?, image: com.artifex.mupdf.fitz.Image?) { ajouter(bbox, "image") }
-                override fun beginTextBlock(bbox: Rect?, flags: Int) { blocs += Rect(bbox ?: Rect(0f, 0f, 0f, 0f)) to StringBuilder() }
-                override fun endTextBlock() {}
-                override fun beginLine(bbox: Rect?, wmode: Int, dir: Point?) {}
-                override fun endLine() { blocs.lastOrNull()?.second?.append(' ') }
-                override fun onChar(c: Int, origin: Point?, font: com.artifex.mupdf.fitz.Font?, size: Float, q: Quad?, argb: Int, flags: Int, bidi: Int) {
-                    blocs.lastOrNull()?.second?.appendCodePoint(c)
-                }
-                override fun beginStruct(standard: String?, raw: String?, index: Int) {}
-                override fun endStruct() {}
-                override fun onVector(bbox: Rect?, info: StructuredTextWalker.VectorInfo?, argb: Int) { ajouter(bbox, "dessin") }
-            })
+            for (bl in st.blocks ?: emptyArray()) {
+                val sb = StringBuilder()
+                for (l in bl.lines ?: emptyArray()) { for (c in l.chars ?: emptyArray()) sb.appendCodePoint(c.c); sb.append(' ') }
+                blocs += Rect(bl.bbox) to sb
+            }
         } finally { st.destroy() }
         // regroupement des morceaux proches
         var liste: List<Morceau> = morceaux
@@ -132,6 +125,43 @@ object FichePdf {
             out += Figure(Rect(m.x0, m.y0, m.x1, m.y1), genre, pres.take(80))
         }
         return out.sortedWith(compareBy({ Math.round(it.rect.y0 / 20f) }, { it.rect.x0 }))
+    }
+
+    /** Recoit le trace d'une page : contour de chaque chemin (rempli ou trace) et de chaque image. */
+    private class Releveur(val noter: (Rect, String) -> Unit) : com.artifex.mupdf.fitz.Device() {
+        private fun chemin(p: com.artifex.mupdf.fitz.Path?, s: com.artifex.mupdf.fitz.StrokeState?, m: Matrix?) {
+            try { p?.getBounds(s, m ?: Matrix())?.let { noter(it, "dessin") } } catch (_: Exception) {}
+        }
+        private fun image(m: Matrix?) { m?.let { noter(Rect(0f, 0f, 1f, 1f).transform(it), "image") } }
+        override fun close() {}
+        override fun fillPath(path: com.artifex.mupdf.fitz.Path?, evenOdd: Boolean, ctm: Matrix?, cs: ColorSpace?, color: FloatArray?, alpha: Float, cp: Int) = chemin(path, null, ctm)
+        override fun strokePath(path: com.artifex.mupdf.fitz.Path?, stroke: com.artifex.mupdf.fitz.StrokeState?, ctm: Matrix?, cs: ColorSpace?, color: FloatArray?, alpha: Float, cp: Int) = chemin(path, stroke, ctm)
+        override fun clipPath(path: com.artifex.mupdf.fitz.Path?, evenOdd: Boolean, ctm: Matrix?) {}
+        override fun clipStrokePath(path: com.artifex.mupdf.fitz.Path?, stroke: com.artifex.mupdf.fitz.StrokeState?, ctm: Matrix?) {}
+        override fun fillText(text: com.artifex.mupdf.fitz.Text?, ctm: Matrix?, cs: ColorSpace?, color: FloatArray?, alpha: Float, cp: Int) {}
+        override fun strokeText(text: com.artifex.mupdf.fitz.Text?, stroke: com.artifex.mupdf.fitz.StrokeState?, ctm: Matrix?, cs: ColorSpace?, color: FloatArray?, alpha: Float, cp: Int) {}
+        override fun clipText(text: com.artifex.mupdf.fitz.Text?, ctm: Matrix?) {}
+        override fun clipStrokeText(text: com.artifex.mupdf.fitz.Text?, stroke: com.artifex.mupdf.fitz.StrokeState?, ctm: Matrix?) {}
+        override fun ignoreText(text: com.artifex.mupdf.fitz.Text?, ctm: Matrix?) {}
+        override fun fillShade(shd: com.artifex.mupdf.fitz.Shade?, ctm: Matrix?, alpha: Float, cp: Int) {}
+        override fun fillImage(img: com.artifex.mupdf.fitz.Image?, ctm: Matrix?, alpha: Float, cp: Int) = image(ctm)
+        override fun fillImageMask(img: com.artifex.mupdf.fitz.Image?, ctm: Matrix?, cs: ColorSpace?, color: FloatArray?, alpha: Float, cp: Int) = image(ctm)
+        override fun clipImageMask(img: com.artifex.mupdf.fitz.Image?, ctm: Matrix?) {}
+        override fun popClip() {}
+        override fun beginMask(area: Rect?, luminosity: Boolean, cs: ColorSpace?, bc: FloatArray?, cp: Int) {}
+        override fun endMask() {}
+        override fun beginGroup(area: Rect?, cs: ColorSpace?, isolated: Boolean, knockout: Boolean, blendmode: Int, alpha: Float) {}
+        override fun endGroup() {}
+        override fun beginTile(area: Rect?, view: Rect?, xstep: Float, ystep: Float, ctm: Matrix?, id: Int, doc_id: Int): Int = 0
+        override fun endTile() {}
+        override fun renderFlags(set: Int, clear: Int) {}
+        override fun setDefaultColorSpaces(dcs: com.artifex.mupdf.fitz.DefaultColorSpaces?) {}
+        override fun beginLayer(name: String?) {}
+        override fun endLayer() {}
+        override fun beginStructure(standard: Int, raw: String?, idx: Int) {}
+        override fun endStructure() {}
+        override fun beginMetatext(meta: Int, text: String?) {}
+        override fun endMetatext() {}
     }
 
     fun ligneCatalogue(page: Int, k: Int, f: Figure): String {
