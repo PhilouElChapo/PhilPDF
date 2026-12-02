@@ -85,7 +85,7 @@ object FichePdf {
             val m = Morceau(max(r.x0, b.x0), max(r.y0, b.y0), min(r.x1, b.x1), min(r.y1, b.y1), mutableSetOf(g))
             if (m.l > 0.5f && m.h > 0.5f && m.l * m.h < 0.8f * aire) morceaux += m
         }
-        val st = pg.toStructuredText("preserve-images,collect-vectors")
+        val st = pg.toStructuredText("preserve-images,vectors")
         try {
             st.walk(object : StructuredTextWalker {
                 override fun onImageBlock(bbox: Rect?, transform: Matrix?, image: com.artifex.mupdf.fitz.Image?) { ajouter(bbox, "image") }
