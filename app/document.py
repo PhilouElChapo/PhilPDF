@@ -2616,7 +2616,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         for cle, ic, txt, aide in [("modifier", "modifier", _('Modifier'), "Cliquer : sélectionner et déplacer ; double-clic : corriger dans la page"),
                                    ("ajout_texte", "creer", _('Ajouter du texte'), _('Cliquez où écrire')),
                                    ("ajout_image", "exporter", _('Ajouter une image'), _('Choisissez une image puis cliquez où la placer')),
-                                   ("lien", "remplacer", _('Lien'), _('Tracez la zone du lien')),
+                                   ("lien", "lien", _('Lien'), _('Tracez la zone du lien, ou clic droit sur un texte sélectionné')),
                                    ("recadrer", "organiser", _('Recadrer les pages'), _('Tracez la zone à garder')),
                                    ("entete", "entete", _('En-tête et pied de page'), None),
                                    ("filigrane", "filigrane", _('Filigrane'), None),
@@ -4112,6 +4112,8 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
             texte = s["texte"].strip().split("\n")[0][:40]
             if texte:
                 m.addAction(icone("rechercher"), _('Rechercher « {t} »', t=texte), lambda: self.rechercher_texte(texte))
+            m.addAction(icone("lien"), _('Créer un lien...'),
+                        lambda: self.creer_lien(s["page"], [fitz.Rect(r) for r in s["lignes"]], s["texte"]))
             m.addAction(icone("biffer"), _('Biffer (effacer pour de vrai)'), self.biffer)
             m.exec(pos_globale)
             return
@@ -4630,21 +4632,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
             self._maj_biffer()
             return
         if self.mode == "lien":
-            choix = question(self, _('Lien'), _('Ce lien mène vers :'), [(_('Un site Internet'), QMessageBox.AcceptRole),
-                                                                  (_('Une page du document'), QMessageBox.AcceptRole),
-                                                                  (_('Annuler'), QMessageBox.RejectRole)])
-            if choix == 0:
-                url, ok = QInputDialog.getText(self, _('Lien'), _('Adresse :'), text="https://")
-                if ok and url:
-                    self.memoriser(_("Ajout d'un lien"))
-                    page.insert_link({"kind": fitz.LINK_URI, "from": r, "uri": url})
-                    self.apres_modif([_('Lien ajouté.')])
-            elif choix == 1:
-                num, ok = QInputDialog.getInt(self, _('Lien'), _('Page :'), 1, 1, len(self.doc))
-                if ok:
-                    self.memoriser(_("Ajout d'un lien"))
-                    page.insert_link({"kind": fitz.LINK_GOTO, "from": r, "page": num - 1, "to": fitz.Point(0, 0)})
-                    self.apres_modif([_('Lien ajouté.')])
+            self.creer_lien(n, [r])
         elif self.mode == "recadrer":
             choix = question(self, _('Recadrer'), _('Recadrer :'), [(_('Cette page'), QMessageBox.AcceptRole),
                                                             (_('Toutes les pages'), QMessageBox.AcceptRole),
@@ -4656,6 +4644,42 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
                     p.set_cropbox(zone)
                 self.apres_modif([_('Pages recadrées.')], reconstruire=True)
         self.changer_mode("modifier")
+
+    def creer_lien(self, n, rects, texte=""):
+        """Lien sur une zone tracee, ou sur le texte selectionne (une zone par ligne) : site Internet, adresse de
+        courriel ou page du document. Un texte selectionne qui est deja une adresse la propose d'emblee."""
+        import re
+        t = (texte or "").strip()
+        courriel = re.fullmatch(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", t)
+        site = re.fullmatch(r"(https?://|www\.)\S+|[\w-]+(\.[\w-]+)+(/\S*)?", t) if not courriel else None
+        choix = question(self, _('Lien'), _('Ce lien mène vers :'), [(_('Un site Internet'), QMessageBox.AcceptRole),
+                                                              (_('Une adresse de courriel'), QMessageBox.AcceptRole),
+                                                              (_('Une page du document'), QMessageBox.AcceptRole),
+                                                              (_('Annuler'), QMessageBox.RejectRole)])
+        page = self.doc[n]
+        lien = None
+        if choix == 0:
+            depart = t if t.startswith("http") else ("https://" + t if site else "https://")
+            url, ok = QInputDialog.getText(self, _('Lien'), _('Adresse du site :'), text=depart)
+            if ok and url.strip() and url.strip() != "https://":
+                lien = {"kind": fitz.LINK_URI, "uri": url.strip()}
+        elif choix == 1:
+            adr, ok = QInputDialog.getText(self, _('Lien'), _('Adresse de courriel :'), text=t if courriel else "")
+            if ok and adr.strip():
+                a = adr.strip()
+                lien = {"kind": fitz.LINK_URI, "uri": a if a.startswith("mailto:") else "mailto:" + a}
+        elif choix == 2:
+            num, ok = QInputDialog.getInt(self, _('Lien'), _('Page :'), 1, 1, len(self.doc))
+            if ok:
+                lien = {"kind": fitz.LINK_GOTO, "page": num - 1, "to": fitz.Point(0, 0)}
+        if lien is None:
+            return False
+        self.memoriser(_("Ajout d'un lien"))
+        for r in rects:
+            page.insert_link(dict(lien, **{"from": fitz.Rect(r)}))
+        self.selection = None
+        self.apres_modif([_('Lien ajouté.')])
+        return True
 
     # ---- formulaire : creer et remplir des champs
     def champ_sous(self, n, pt):

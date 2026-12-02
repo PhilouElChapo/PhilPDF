@@ -64,6 +64,12 @@ fun EcranAide(fermer: () -> Unit) {
                         Text("★ " + stringResource(R.string.noter_philpdf))
                     }
                     TextButton(onClick = { partagerPhilpdf(ctx) }) { Text(stringResource(R.string.partager_philpdf)) }
+                    // version Windows et Linux : la page de telechargement de la derniere version (fichiers pour
+                    // ordinateur seulement, aucun APK : conforme aux regles Google Play)
+                    TextButton(onClick = {
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(LIEN_ORDINATEUR))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }) { Text("💻 " + stringResource(R.string.philpdf_ordinateur)) }
                 }
                 FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
                     if (onglet == 1) {
@@ -87,6 +93,7 @@ fun EcranAide(fermer: () -> Unit) {
 
 private const val LIEN_PLAY = "https://play.google.com/store/apps/details?id=io.github.philouelchapo.philpdf"
 private const val LIEN_GITHUB = "https://github.com/PhilouElChapo/PhilPDF"
+private const val LIEN_ORDINATEUR = "https://github.com/PhilouElChapo/PhilPDF/releases/latest"
 
 /** Page de PhilPDF dans l'appli Play Store (navigateur si elle n'est pas la) : l'utilisateur y met sa note. */
 fun noterPhilpdf(ctx: android.content.Context) {

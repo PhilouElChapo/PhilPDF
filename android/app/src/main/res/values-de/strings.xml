@@ -1003,4 +1003,5 @@
     <string name="texte_dessine_titre">Text bearbeitbar machen</string>
     <string name="texte_dessine_explication">Dieser Text ist gezeichnet (jeder Buchstabe ist eine kleine Zeichnung), er ist nicht geschrieben: er kann so nicht bearbeitet werden.\n\nPhilPDF kann ihn erkennen und dann als echten Text in der ähnlichsten Standardschrift neu schreiben (Fettdruck inbegriffen). Das Aussehen der Seite ändert sich nicht; nur der Absatz, den Sie bearbeiten, wird neu geschrieben, der Rest (Tabellen, Linien, andere Absätze) bleibt, wie er ist.</string>
     <string name="texte_dessine_rendre">Bearbeitbar machen</string>
+    <string name="philpdf_ordinateur">PhilPDF für Windows und Linux</string>
 </resources>

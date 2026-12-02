@@ -10,6 +10,9 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.18
+- Aide : bouton « PhilPDF pour Windows et Linux », qui ouvre la page de téléchargement de la version pour ordinateur.
+
 1.27.17
 - Modifier le texte : la zone de saisie montre tout de suite la couleur, le gras et l'italique choisis (avant, il
   fallait taper une lettre pour les voir). La palette a une pastille blanche, et la pastille marquée est la couleur
@@ -630,6 +633,11 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.114
+- Clic droit sur un texte sélectionné : « Créer un lien... » met un lien sur ce texte (une zone par ligne), vers un
+  site Internet, une adresse de courriel ou une page du document. Une adresse sélectionnée (site ou courriel) est
+  proposée d'emblée. Le choix « adresse de courriel » existe aussi pour le lien tracé à la main (outil Lien).
 
 0.9.113
 - Correction : tourner un objet (tampon, image, dessin) avec sa poignée ronde affichait une erreur (« KeyError:

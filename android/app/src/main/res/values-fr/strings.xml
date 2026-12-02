@@ -1004,4 +1004,5 @@
     <string name="texte_dessine_titre">Rendre le texte modifiable</string>
     <string name="texte_dessine_explication">Ce texte est dessiné (chaque lettre est un petit dessin), il n\'est pas écrit : on ne peut pas le modifier tel quel.\n\nPhilPDF peut le reconnaître puis le réécrire en vrai texte, dans la police standard la plus proche (gras compris). L\'aspect de la page ne change pas ; seul le paragraphe que vous modifiez est réécrit, le reste (tableaux, filets, autres paragraphes) ne bouge pas.</string>
     <string name="texte_dessine_rendre">Rendre modifiable</string>
+    <string name="philpdf_ordinateur">PhilPDF pour Windows et Linux</string>
 </resources>

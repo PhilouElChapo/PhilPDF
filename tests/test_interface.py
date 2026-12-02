@@ -552,6 +552,18 @@ o.menu_contexte(o.page_widgets[0], fitz.Point(80, 90), QPoint(10, 10))
 D.QMenu = _menu
 verif(vus_menu and vus_menu[0][0] == "Copier" and "Surligner" in vus_menu[0] and any(x.startswith("Rechercher") for x in vus_menu[0]),
       f"clic droit sur une sélection : {vus_menu[0][:5] if vus_menu else None}")
+verif(vus_menu and "Créer un lien..." in vus_menu[0], "clic droit sur une sélection : « Créer un lien... » proposé")
+# lien sur le texte selectionne : une adresse de courriel selectionnee est proposee d'emblee
+o.selection = {"page": 0, "lignes": [fitz.Rect(72, 80, 200, 95)], "texte": "contact@exemple.fr"}
+_q0, _gt0 = reponse_question[0], QInputDialog.getText
+reponse_question[0] = 1
+vu_defaut_ = []
+QInputDialog.getText = staticmethod(lambda *a, **k: (vu_defaut_.append(k.get("text")) or (k.get("text"), True)))
+o.creer_lien(0, [fitz.Rect(72, 80, 200, 95)], "contact@exemple.fr")
+reponse_question[0], QInputDialog.getText = _q0, _gt0
+ln_ = [l for l in o.doc[0].get_links() if l.get("uri", "").startswith("mailto:")]
+verif(vu_defaut_ == ["contact@exemple.fr"] and ln_ and ln_[-1]["uri"] == "mailto:contact@exemple.fr",
+      f"lien sur la sélection : courriel ({vu_defaut_}, {[l.get('uri') for l in ln_]})")
 o.selection = None
 
 # --- alleger : fenetre d'options, apercu, application

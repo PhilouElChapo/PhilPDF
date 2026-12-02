@@ -1003,4 +1003,5 @@
     <string name="texte_dessine_titre">Hacer el texto editable</string>
     <string name="texte_dessine_explication">Este texto está dibujado (cada letra es un pequeño dibujo), no está escrito: no se puede editar tal cual.\n\nPhilPDF puede reconocerlo y reescribirlo como texto real, con la fuente estándar más parecida (negrita incluida). El aspecto de la página no cambia; solo se reescribe el párrafo que edite, el resto (tablas, filetes, otros párrafos) no se mueve.</string>
     <string name="texte_dessine_rendre">Hacer editable</string>
+    <string name="philpdf_ordinateur">PhilPDF para Windows y Linux</string>
 </resources>

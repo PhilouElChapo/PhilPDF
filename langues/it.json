@@ -3155,5 +3155,10 @@
  "Police la plus ressemblante parmi celles de cet ordinateur (gras compris). Choisissez-en une autre dans la liste si besoin.": "Carattere più simile tra quelli di questo computer (grassetto compreso). Scegline un altro dall'elenco se necessario.",
  "Après « Reconnaître le texte » : les pages scannées sont redressées et nettoyées, puis gardées en nuances de gris (fidèle) ou en noir et blanc (très léger). Les pages qui ne sont pas des scans restent toujours telles quelles.": "Dopo «Riconosci il testo»: le pagine scansionate vengono raddrizzate e ripulite, poi conservate in sfumature di grigio (fedele) o in bianco e nero (molto leggero). Le pagine che non sono scansioni restano sempre come sono.",
  "Pages scannées reconnues :": "Pagine scansionate riconosciute:",
- "Lecture de la police et du gras du texte reconnu...": "Lettura del carattere e del grassetto del testo riconosciuto..."
+ "Lecture de la police et du gras du texte reconnu...": "Lettura del carattere e del grassetto del testo riconosciuto...",
+ "Créer un lien...": "Crea un collegamento...",
+ "Une adresse de courriel": "Un indirizzo e-mail",
+ "Adresse du site :": "Indirizzo del sito:",
+ "Adresse de courriel :": "Indirizzo e-mail:",
+ "Tracez la zone du lien, ou clic droit sur un texte sélectionné": "Tracciate l'area del collegamento o fate clic destro su un testo selezionato"
 }
