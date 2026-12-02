@@ -4,6 +4,8 @@ from PySide6.QtGui import QIcon, QPixmap, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
 TRAITS = {
+    "assistant": '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/>'
+                 '<path d="M13 8.2l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z"/>',
     "haut_parleur": '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'
                     '<path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
     "lien": '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>'

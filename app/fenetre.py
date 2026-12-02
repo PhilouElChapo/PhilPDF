@@ -561,7 +561,7 @@ class Fenetre(MixinCoteACote, QMainWindow):
         self.menu_fen.aboutToShow.connect(self._remplir_fenetres)
 
         m = mb.addMenu(_('&Aide'))
-        act(m, _("Demander à l'assistant..."), lambda: self.lancer_outil("assistant"), "F2", "ia")
+        act(m, _("Demander à l'assistant..."), lambda: self.lancer_outil("assistant"), "F2", "assistant")
         act(m, _('Raccourcis clavier'), self.raccourcis, "F1", "clavier")
         act(m, _('Mes tampons...'), lambda: self.lancer_outil("tampons"), None, "tampon")
         act(m, _('Mes signatures...'), lambda: self.lancer_outil("remplir_signer"), None, "signer")

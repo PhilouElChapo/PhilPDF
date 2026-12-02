@@ -1712,6 +1712,6 @@ object Guide { var ligne by mutableStateOf<String?>(null) }
 @Composable
 fun BoutonAssistant(etat: EtatLecteur) {
     IconButton(onClick = { etat.assistant = true }) {
-        Icon(Icones.get("ia", Color(0xFF4338CA)), stringResource(R.string.ia_assistant_menu), tint = Color.Unspecified)
+        Icon(Icones.get("assistant", Color(0xFF4338CA)), stringResource(R.string.ia_assistant_menu), tint = Color.Unspecified)
     }
 }

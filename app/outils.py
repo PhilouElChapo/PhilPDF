@@ -79,7 +79,7 @@ OUTILS = [
     ("lot", "comparer", "lot", _('Traitement par lot'), _('Une action sur tout un dossier'),
      _("OCR, allègement, filigrane, numérotation Bates, PDF/A et renommage sur tout un dossier ; vous voyez les "
        "noms des fichiers produits avant de lancer, les originaux restent intacts."), True),
-    ("assistant", "ia", "ia", _("Assistant PhilPDF"), _("Dites ce que vous voulez faire"),
+    ("assistant", "ia", "assistant", _("Assistant PhilPDF"), _("Dites ce que vous voulez faire"),
      _("Une conversation avec l'IA qui connaît PhilPDF : elle vous montre le bon menu, ou fait pour vous (surligner, "
        "remplacer, biffer, relever des montants additionnés par PhilPDF, créer un document...) après votre « Oui »."), True),
     ("ia_resume", "ia", "ia", _("Résumer avec l'IA"), _('Résumé, points clefs, échéances'),

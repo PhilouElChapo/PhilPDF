@@ -10,6 +10,9 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.21
+- Le bouton de l'Assistant PhilPDF (barre du haut) a sa propre icône, comme sous Windows.
+
 1.27.20
 - Assistant PhilPDF (bouton ✦ violet dans la barre du haut du lecteur) : vous dites ce que vous voulez faire, avec vos
   mots ; l'assistant connaît le menu Plus et les outils. Pour une question, il répond et « Montre-moi » ouvre le menu
@@ -650,6 +653,10 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.119
+- L'Assistant PhilPDF a sa propre icône (bulle de conversation avec une étincelle), différente de celle de
+  « Résumer avec l'IA » : on ne les confond plus dans la barre d'outils.
 
 0.9.118
 - Assistant PhilPDF (Aide › Demander à l'assistant, F2, outil, ou « Demander à l'assistant » dans le cadre Assistant IA
