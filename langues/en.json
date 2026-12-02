@@ -3319,5 +3319,11 @@
  "page inexistante": "page does not exist",
  "Signet « {t} » vers la page {p}": "Bookmark “{t}” to page {p}",
  "{n} paragraphe(s) réécrit(s)": "{n} paragraph(s) rewritten",
- "Envoyer une copie sur le compte préféré...": "Send a copy to the preferred account..."
+ "Envoyer une copie sur le compte préféré...": "Send a copy to the preferred account...",
+ "Enregistrement : page {i} sur {n}...": "Saving: page {i} of {n}...",
+ "Enregistrement : allègement des polices...": "Saving: trimming fonts...",
+ "Enregistrement : écriture du fichier...": "Saving: writing the file...",
+ "{e} : {s} s": "{e}: {s} s",
+ "Page {p}": "Page {p}",
+ "Fichier écrit : {s} s": "File written: {s} s"
 }

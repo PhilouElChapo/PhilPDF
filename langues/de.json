@@ -3310,5 +3310,11 @@
  "page inexistante": "Seite existiert nicht",
  "Signet « {t} » vers la page {p}": "Lesezeichen „{t}“ zu Seite {p}",
  "{n} paragraphe(s) réécrit(s)": "{n} Absatz/Absätze neu geschrieben",
- "Envoyer une copie sur le compte préféré...": "Kopie an das bevorzugte Konto senden..."
+ "Envoyer une copie sur le compte préféré...": "Kopie an das bevorzugte Konto senden...",
+ "Enregistrement : page {i} sur {n}...": "Speichern: Seite {i} von {n}...",
+ "Enregistrement : allègement des polices...": "Speichern: Schriften verkleinern...",
+ "Enregistrement : écriture du fichier...": "Speichern: Datei wird geschrieben...",
+ "{e} : {s} s": "{e}: {s} s",
+ "Page {p}": "Seite {p}",
+ "Fichier écrit : {s} s": "Datei geschrieben: {s} s"
 }

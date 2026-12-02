@@ -673,6 +673,14 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.123
+- Reconnaissance du texte (OCR) : l'enregistrement avance page par page (« Enregistrement : page 5 sur 21... ») et
+  « Arrêter » est entendu à chaque page ; la durée de chaque étape est notée dans le journal de la tâche.
+- L'allègement des polices n'est plus lancé sur un document qui garde ses pages d'origine (manuel, notice) : il
+  pouvait bloquer l'enregistrement de longues minutes, pour un gain négligeable.
+- Assistant : les étapes affichent correctement les apostrophes (« l'outil » au lieu de « l&#x27;outil ») ;
+  après « Ouvrir l'outil », l'assistant revient au premier plan, inutile de le rouvrir.
+
 0.9.122
 - « Enregistrer vers un emplacement » s'ouvre toujours sur le compte préféré (★, Préférences › Comptes), même pour
   un document ouvert depuis un autre compte ; sans préféré, sur le compte d'où vient le document.

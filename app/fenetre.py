@@ -2485,10 +2485,7 @@ class Fenetre(MixinCoteACote, QMainWindow):
                     from .dialogue_allegement import alleger_scans
                     nb = alleger_scans(self, self.params, an) if an else None
                     if nb is not None:
-                        def ecrire(t):
-                            t.avancer(_("Enregistrement..."), 0, 1)
-                            scan.assembler(an, sortie, alleger=nb)
-                            return sortie
+                        ecrire = tache_ecriture_ocr(an, sortie, nb)
                         if executer_suivi(self, _('Reconnaître le texte'), ecrire):
                             doc = fitz.open("pdf", open(sortie, "rb").read())
                 except InterruptedError:
@@ -2641,10 +2638,7 @@ class Fenetre(MixinCoteACote, QMainWindow):
                 if nb is None:
                     return
 
-                def ecrire(t):
-                    t.avancer(_("Enregistrement..."), 0, 1)
-                    scan.assembler(an, sortie, alleger=nb)
-                    return sortie
+                ecrire = tache_ecriture_ocr(an, sortie, nb)
                 chemin = executer_suivi(self, _('Reconnaître le texte'), ecrire)
         except InterruptedError:
             return
@@ -3931,3 +3925,26 @@ class Fenetre(MixinCoteACote, QMainWindow):
                             "Police de remplacement fournie : Nunito (SIL Open Font License).", version=VERSION)
                           + "<br><br>" + _("<b>Moteurs embarqués</b> (mis à jour automatiquement à chaque nouvelle version) :")
                           + "<br>" + moteurs)
+
+
+def tache_ecriture_ocr(an, sortie, nb):
+    """Enregistrement du PDF reconnu, suivi page par page (« Arreter » entendu a chaque page) et minute dans le journal
+    de la tache (une etape anormalement longue se voit tout de suite)."""
+    from moteur import scan
+
+    def ecrire(t):
+        import time
+        debut = [time.time()]
+
+        def prog(i, n, etape):
+            if i:
+                t.noter(_("{e} : {s} s", e=_("Page {p}", p=i) if etape == "page" else _("Pages"),
+                          s=round(time.time() - debut[0], 1)))
+            debut[0] = time.time()
+            t.avancer({"page": _("Enregistrement : page {i} sur {n}...", i=min(i + 1, n), n=n),
+                       "polices": _("Enregistrement : allègement des polices..."),
+                       "ecriture": _("Enregistrement : écriture du fichier...")}[etape], i, n)
+        scan.assembler(an, sortie, alleger=nb, progression=prog)
+        t.noter(_("Fichier écrit : {s} s", s=round(time.time() - debut[0], 1)))
+        return sortie
+    return ecrire

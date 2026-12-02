@@ -211,7 +211,8 @@ class DialogueAssistant(QDialog):
 
     def _ligne_etape(self, k, e):
         h = QHBoxLayout()
-        l = QLabel(f"{k}. " + html.escape(str(e.get("texte") or "")))
+        l = QLabel(f"{k}. " + str(e.get("texte") or ""))
+        l.setTextFormat(Qt.PlainText)          # texte brut : une apostrophe reste une apostrophe
         l.setWordWrap(True)
         h.addWidget(l, 1)
         if A.etape_valide(self.fenetre, e):
@@ -220,11 +221,20 @@ class DialogueAssistant(QDialog):
                 b.clicked.connect(lambda _x=False, c=[str(x) for x in e["menu"]]: A.montrer_menu(self.fenetre, c))
             else:
                 b = QPushButton(_("Ouvrir l'outil"))
-                b.clicked.connect(lambda _x=False, i=str(e["outil"]): self.fenetre.lancer_outil(i))
+                b.clicked.connect(lambda _x=False, i=str(e["outil"]): self._ouvrir_outil(i))
             h.addWidget(b)
         w = QWidget()
         w.setLayout(h)
         self.vz.addWidget(w)
+
+    def _ouvrir_outil(self, ident):
+        """Ouvre l'outil puis ramene l'assistant au premier plan : la conversation continue sans le rouvrir."""
+        try:
+            self.fenetre.lancer_outil(ident)
+        finally:
+            if self.isVisible():
+                self.raise_()
+                self.activateWindow()
 
     # ---------------------------------------------------------------- plan : apercu, Oui / Non
     def _plan(self):
@@ -241,6 +251,7 @@ class DialogueAssistant(QDialog):
             self.cases.append(c)
             lib = QLabel(html.escape(a.libelle) + (f" — <span style='color:#b00020'>{html.escape(a.erreur)}</span>"
                                                     if a.erreur else ""))
+            lib.setTextFormat(Qt.RichText)
             lib.setWordWrap(True)
             lib.mousePressEvent = lambda _e, c=c: c.setChecked(not c.isChecked()) if c.isEnabled() else None
             h = QHBoxLayout()

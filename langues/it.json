@@ -3310,5 +3310,11 @@
  "page inexistante": "pagina inesistente",
  "Signet « {t} » vers la page {p}": "Segnalibro «{t}» alla pagina {p}",
  "{n} paragraphe(s) réécrit(s)": "{n} paragrafo/i riscritto/i",
- "Envoyer une copie sur le compte préféré...": "Invia una copia all'account preferito..."
+ "Envoyer une copie sur le compte préféré...": "Invia una copia all'account preferito...",
+ "Enregistrement : page {i} sur {n}...": "Salvataggio: pagina {i} di {n}...",
+ "Enregistrement : allègement des polices...": "Salvataggio: alleggerimento dei caratteri...",
+ "Enregistrement : écriture du fichier...": "Salvataggio: scrittura del file...",
+ "{e} : {s} s": "{e}: {s} s",
+ "Page {p}": "Pagina {p}",
+ "Fichier écrit : {s} s": "File scritto: {s} s"
 }

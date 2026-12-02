@@ -500,14 +500,17 @@ def tailles_allegement(analyse):
     return sum(len(pg["gris"]) for pg in pgs), sum(len(pg["tif"]) for pg in pgs)
 
 
-def assembler(analyse, sortie, alleger=False):
+def assembler(analyse, sortie, alleger=False, progression=None):
     """Ecrit le PDF reconnu. Page qui n'est pas un scan (texte dessine, bureautique, page mixte) : gardee telle quelle,
     avec le texte invisible. Scan en couleur : image d'origine gardee. Scan en noir et gris : redresse et nettoye, en
     nuances de gris (fidele) ; alleger=True : en noir et blanc pur (G4, tres leger, comme un fax)."""
     d = analyse["doc"]
     out = fitz.open()
     rapport = []
-    for pg in analyse["pages"]:
+    n = len(analyse["pages"])
+    for k, pg in enumerate(analyse["pages"]):
+        if progression:                                # page par page : « Arreter » est entendu a chaque page
+            progression(k, n, "page")
         if pg["garder"]:
             out.insert_pdf(d, from_page=pg["num"], to_page=pg["num"])
             rapport.append((pg["num"] + 1, 0.0, None))
@@ -523,10 +526,18 @@ def assembler(analyse, sortie, alleger=False):
             poser_couche_texte(page, pg["mots"], pg["dpi"], effacer=False)
         rapport.append((pg["num"] + 1, pg["angle"], pg["dpi"]))
     out.set_metadata({"producer": "PhilPDF", "title": os.path.basename(analyse["entree"])})
-    try:
-        out.subset_fonts()                             # seulement les lettres utilisees : fichier leger
-    except Exception:
-        pass
+    # seulement les lettres utilisees : fichier leger. Uniquement quand toutes les pages sont des scans refaits : avec
+    # des pages gardees (notice, bureautique), le document emporte ses propres polices, parfois tres nombreuses, et la
+    # reduction pouvait durer sans fin ; la police du texte invisible n'y est alors qu'une fois (environ 200 Ko).
+    if all(pg.get("scan", True) and not pg["garder"] and not pg.get("couleur") for pg in analyse["pages"]):
+        if progression:
+            progression(n, n, "polices")
+        try:
+            out.subset_fonts()
+        except Exception:
+            pass
+    if progression:
+        progression(n, n, "ecriture")
     out.save(sortie, garbage=3, deflate=True)
     return rapport
 
