@@ -643,6 +643,26 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.118
+- Assistant PhilPDF (Aide › Demander à l'assistant, F2, outil, ou « Demander à l'assistant » dans le cadre Assistant IA
+  du volet de droite) : vous dites ce que vous voulez faire, avec vos mots, à l'IA qui reçoit le mode d'emploi de
+  PhilPDF (les vrais menus de la fenêtre et les outils) et le texte du document.
+  - Pour une question (« comment changer la couleur du surlignage ? ») : la réponse, puis les étapes ; « Montre-moi »
+    ouvre le vrai menu et surligne la ligne, « Ouvrir l'outil » lance l'outil. Un menu inventé n'est jamais montré.
+  - Pour une demande (« surligne en vert le paragraphe qui contient gestion », « remplace X par Y », « biffe les
+    IBAN ») : l'assistant propose des actions choisies dans la liste de ce que PhilPDF sait faire, encadre en
+    pointillés violets ce qu'elles toucheront, et rien ne change avant « Oui, faire » ; chaque action se décoche ;
+    un seul Ctrl+Z annule tout.
+  - Relevé de montants (loyers, honoraires, assurances, travaux... par immeuble, par locataire) : l'IA relève les
+    montants, PhilPDF vérifie chacun dans la page et fait lui-même les additions ; un montant introuvable dans le
+    document est écarté des totaux et signalé.
+  - Créer un document : la synthèse (texte de l'IA, tableau du relevé et totaux de PhilPDF) devient un nouveau PDF
+    A4, paragraphes justifiés, ouvert dans un nouvel onglet.
+  - Recettes : une demande qui revient (compte rendu trimestriel...) s'enregistre et se relance d'un clic ; elle
+    suit vos réglages sur vos postes.
+  - Ce que PhilPDF ne sait pas faire est dit clairement, avec « Proposer cette idée au développeur... » (page GitHub
+    pré-remplie, que vous relisez et envoyez vous-même).
+
 0.9.117
 - IA : pour une longue réponse (résumé détaillé jusqu'à 16 000 jetons), PhilPDF attend jusqu'à 6 minutes et 40
   secondes au lieu de 3 minutes avant d'abandonner.

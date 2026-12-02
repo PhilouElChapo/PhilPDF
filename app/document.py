@@ -204,6 +204,12 @@ class PageWidget(QWidget):
                 p.drawEllipse(pr)
                 p.setPen(QPen(QColor("#1462c2"), 1.4))
                 p.drawArc(pr.adjusted(3, 3, -3, -3), 30 * 16, 270 * 16)
+        for (pg, r) in getattr(o, "assistant_zones", None) or []:   # apercu de l'assistant : ce qu'il va toucher
+            if pg == self.num:
+                pen = QPen(QColor("#7c3aed"), 1.6, Qt.DashLine)
+                p.setPen(pen)
+                p.setBrush(QColor(124, 58, 237, 30))
+                p.drawRect(self.vers_ecran(fitz.Rect(r) + (-1.5, -1.5, 1.5, 1.5)))
         lz = getattr(o, "lecture_zone", None)
         if lz and lz[0] == self.num and not lz[1].is_empty:   # paragraphe lu a voix haute
             p.setPen(QPen(QColor("#0b7a80"), 2))
@@ -2886,6 +2892,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         tous.clicked.connect(lambda: self.outil_demande.emit("__outils__"))
         l.addWidget(tous)
         ia = QLabel(_("✦ <b>Assistant IA</b><br><span style='font-size:12px'>"
+                      "<a href='assistant'>Demander à l'assistant</a> · "
                       "<a href='ia_resume'>Résumer</a> · <a href='ia_classer'>Renommer et classer</a> · "
                       "<a href='ia_comparer'>Comparer</a> · <a href='ia_traduire'>Traduire</a><br>Rien n'est envoyé sans votre clic.</span>"))
         ia.setWordWrap(True)

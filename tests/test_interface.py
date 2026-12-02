@@ -1396,5 +1396,79 @@ verif(_ob._lecteur is None and len(_ve.dits) >= 2 and not _ob.bandeau_lecture.is
 _LE.moteur_voix = _mv
 _ob.modifie = False
 w.fermer_document(_ob)
+# --- assistant PhilPDF (IA simulee) : expliquer avec « Montre-moi », faire apres « Oui », releve additionne par PhilPDF
+_ap = os.path.join(TRAVAIL, "Compte_rendu_gestion.pdf")
+_da = fitz.open()
+_pa = _da.new_page()
+for _i, _t in enumerate(["Immeuble LE VICTORIA", "M. Jean Martin loyer 115,72", "Honoraires de gestion 12,50",
+                         "Assurance 3,20", "Compte rendu de gestion du mandat", "Travaux 1 250,00", "Total 112,50"]):
+    _pa.insert_text((60, 90 + 22 * _i), _t, fontname="helv", fontsize=11)
+_da.save(_ap)
+_oa = w.ouvrir(_ap)
+import app.assistant as _AS, app.dialogue_assistant as _DAS2
+_plan = {"reponse": "Voici ce que je propose.",
+         "etapes": [{"texte": "Fichier, puis Supprimer les informations masquées", "menu": ["Fichier", "Supprimer les informations masquées..."]},
+                    {"texte": "Menu inventé", "menu": ["Fichier", "Envoyer par fax"]},
+                    {"texte": "L'outil Rechercher et biffer", "outil": "biffer_recherche"}],
+         "actions": [{"type": "surligner", "textes": ["12,50"], "couleur": "vert"},
+                     {"type": "surligner", "paragraphe_contenant": "mandat", "couleur": "jaune"},
+                     {"type": "remplacer", "ancien": "LE VICTORIA", "nouveau": "LES PINS"},
+                     {"type": "releve", "titre": "Relevé du trimestre", "lignes": [
+                         {"groupe": "Victoria / Jean Martin", "categorie": "Loyer", "montant": "115,72", "page": 1},
+                         {"groupe": "Victoria / Jean Martin", "categorie": "Honoraires", "montant": "12,50", "page": 1},
+                         {"groupe": "Victoria", "categorie": "Travaux", "montant": "1 250,00", "page": 1},
+                         {"groupe": "Victoria", "categorie": "Travaux", "montant": "2,50", "page": 1}]},
+                     {"type": "creer_document", "titre": "Synthèse du trimestre", "contenu": "## Pour Oxia\nAucun impayé.",
+                      "avec_releve": True},
+                     {"type": "envoyer_fax"}],
+         "impossible": "PhilPDF n'envoie pas de fax.", "idee": "Envoyer un PDF par fax"}
+_vu_demande = []
+_AS.demander = lambda params, fen, onglet, q, hist: (_vu_demande.append((q, _AS.consignes(fen, onglet))), _plan)[1]
+import app.ia as _IA2
+_conf0 = _IA2.confirmer_envoi
+_IA2.confirmer_envoi = lambda *a: True
+_dlg = _DAS2.ouvrir(w)
+_dlg.question.setPlainText("Surligne les honoraires, relève loyers et travaux et fais un document")
+_dlg.envoyer()
+_cons = _vu_demande[0][1] if _vu_demande else ""
+verif("Fichier › Supprimer les informations masquées..." in _cons and "[biffer_recherche]" in _cons,
+      "assistant : le mode d'emploi envoyé contient les vrais menus et les outils")
+from PySide6.QtWidgets import QPushButton as _QPB2
+_boutons = [b.text() for b in _dlg.zone.findChildren(_QPB2)]
+verif(_boutons.count("Montre-moi") + _boutons.count("Show me") == 1 and any("outil" in b or "tool" in b for b in _boutons),
+      f"assistant : « Montre-moi » seulement pour un menu qui existe ({_boutons[:4]})")
+verif(_AS.montrer_menu(w, ["Fichier", "Supprimer les informations masquées..."]), "assistant : le menu est ouvert et la ligne surlignée")
+w.menuBar().setActiveAction(None)
+_libs = [(a.type, a.faisable) for a in _dlg.actions]
+verif(_libs == [("surligner", True), ("surligner", True), ("remplacer", True), ("releve", True), ("creer_document", True),
+                ("envoyer_fax", False)], f"assistant : plan préparé, action inconnue refusée ({_libs})")
+verif(len(_oa.assistant_zones) >= 5, f"assistant : aperçu en pointillés avant tout changement ({len(_oa.assistant_zones)} zones)")
+verif(not list(_oa.doc[0].annots()), "assistant : rien n'est modifié avant « Oui »")
+_rel = _dlg.actions[3].releve
+verif(str(_rel["totaux"].get("Travaux")) == "1250.00" and _rel["non_verifies"] == 1,
+      f"assistant : totaux faits par PhilPDF, montant introuvable écarté ({_rel['totaux']}, {_rel['non_verifies']})")
+_n_onglets = w.onglets.count()
+_res = _dlg.accepter()
+_ann = list(_oa.doc[0].annots())
+verif(any(tuple(round(c, 2) for c in a_.colors["stroke"]) == (0.49, 0.89, 0.43) for a_ in _ann) and len(_ann) == 2,
+      f"assistant : surlignage vert et paragraphe surligné après « Oui » ({len(_ann)} annotations)")
+verif("LES PINS" in _oa.doc[0].get_text() and "VICTORIA" not in _oa.doc[0].get_text(), "assistant : remplacement fait")
+_nouveau = next((x for x in w.documents() if x.nom.startswith("Synthèse du trimestre")), None)
+_txt_doc = _nouveau.doc[0].get_text().replace("\u202f", " ") if _nouveau is not None else ""
+verif("Synthèse du trimestre" in _txt_doc and "1 250,00" in _txt_doc and "Pour Oxia" in _txt_doc,
+      "assistant : document créé avec le relevé et ses totaux, ouvert dans un onglet")
+verif(not _oa.assistant_zones, "assistant : aperçu effacé après « Oui »")
+_oa.annuler()
+verif(not list(_oa.doc[0].annots()) and "VICTORIA" in _oa.doc[0].get_text(), "assistant : un seul Ctrl+Z annule tout")
+w.params["assistant_recettes"] = []
+verif(_dlg.enregistrer_recette("Compte rendu Oxia") and w.params["assistant_recettes"][0]["consigne"].startswith("Surligne"),
+      "assistant : demande enregistrée comme recette")
+_dlg.close()
+_IA2.confirmer_envoi = _conf0
+if _nouveau is not None:
+    _nouveau.modifie = False
+    w.fermer_document(_nouveau)
+_oa.modifie = False
+w.fermer_document(_oa)
 print(f"\n{sum(c for c, _ in ok)}/{len(ok)} vérifications réussies")
 sys.exit(0 if all(c for c, _ in ok) else 1)
