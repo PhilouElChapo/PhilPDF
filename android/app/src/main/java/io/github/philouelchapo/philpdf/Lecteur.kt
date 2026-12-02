@@ -116,6 +116,10 @@ class EtatLecteur(val doc: DocumentPdf, val liste: LazyListState) {
     /** Biffer : zones marquees (page, rectangle en points), supprimees seulement a « Biffer ». */
     val biffage = androidx.compose.runtime.mutableStateListOf<Pair<Int, com.artifex.mupdf.fitz.Rect>>()
     var confirmerBiffage by mutableStateOf(false)
+    var rechercheBiffage by mutableStateOf(false)            // « Rechercher et biffer »
+    var assainir by mutableStateOf(false)                    // « Supprimer les informations masquees »
+    var lecture by mutableStateOf<LectureVoix?>(null)        // lecture a voix haute en cours
+    var lectureZone by mutableStateOf<Pair<Int, com.artifex.mupdf.fitz.Rect>?>(null)
     var filigrane by mutableStateOf(false)                  // « Filigrane, en-tete et pied de page »
     var nettoyer by mutableStateOf<Int?>(null)              // « Nettoyer un scan » : page choisie
     var traduire by mutableStateOf(false)                   // « Traduire le document »
@@ -292,6 +296,9 @@ fun Lecteur(doc: DocumentPdf, ouvrirFichier: (java.io.File) -> Unit = {}, fermer
     if (etat.reglagesIa) ReglagesIa { etat.reglagesIa = false }
     etat.redresser?.let { n -> RedresserPage(etat, n) { etat.redresser = null } }
     if (etat.filigrane) FiligraneEnteteUi(etat) { etat.filigrane = false }
+    if (etat.rechercheBiffage) RechercheBiffageUi(etat) { etat.rechercheBiffage = false }
+    if (etat.assainir) AssainirUi(etat) { etat.assainir = false }
+    DisposableEffect(etat) { onDispose { etat.lecture?.arreter(); etat.lecture = null } }
     etat.nettoyer?.let { n -> NettoyerScanUi(etat, n) { etat.nettoyer = null } }
     if (etat.traduire) TraduireUi(etat, ouvrirFichier) { etat.traduire = false }
     if (etat.expliquer) ExpliquerIa(etat) { etat.expliquer = false }
@@ -496,6 +503,7 @@ private fun DispositionTablette(etat: EtatLecteur, tailles: List<Pair<Float, Flo
                 Pages(etat, tailles, Modifier.fillMaxSize())
                 IndicateurPage(etat, tailles.size, Modifier.align(Alignment.BottomEnd))
                 if (etat.annot.outil == Outil.BIFFER) BarreBiffer(etat, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+                etat.lecture?.let { BarreLecture(etat, it, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)) }
             }
             droite?.let { v ->
                 VerticalDivider(color = Color(0xFFE2E2E2))
@@ -579,6 +587,7 @@ private fun DispositionTelephone(etat: EtatLecteur, tailles: List<Pair<Float, Fl
             }
         }
         // outil en cours (dessin, surlignage...) : petite barre en haut, toujours visible, pour finir
+        etat.lecture?.let { BarreLecture(etat, it, Modifier.align(Alignment.BottomCenter).padding(bottom = if (barres) hBas + 6.dp else 8.dp)) }
         if (etat.annot.outil == Outil.BIFFER) BarreBiffer(etat, Modifier.align(Alignment.TopCenter).padding(top = if (barres) hHaut + 4.dp else 8.dp))
         else if (etat.annot.outil != Outil.MAIN) {
             Row(Modifier.align(Alignment.TopCenter).padding(top = if (barres) 56.dp else 8.dp)
@@ -643,6 +652,7 @@ private fun ContenuVolet(v: Volet, etat: EtatLecteur, tailles: List<Pair<Float, 
                     val m = etat.doc.modifiable
                     Rubrique("oeil", stringResource(R.string.grp_lire), etat, "lire") {
                         LigneAction("oeil", stringResource(R.string.lecture_fluide)) { etat.lectureFluide = true }
+                        LigneAction("haut_parleur", stringResource(R.string.lv_menu)) { lireAVoixHaute(ctx, etat, portee) }
                         LigneAction("suivante", stringResource(R.string.aller_page)) { allerA = true }
                         LigneAction("liste_fichiers", stringResource(R.string.signets)) { signets = true }
                         LigneAction("commentaire", stringResource(R.string.commentaires)) { comms = true }
@@ -664,6 +674,7 @@ private fun ContenuVolet(v: Volet, etat: EtatLecteur, tailles: List<Pair<Float, 
                         LigneAction("pivoter", stringResource(R.string.redresser_menu)) { etat.redresser = etat.page }
                         LigneAction("filigrane", stringResource(R.string.fil_menu)) { etat.filigrane = true }
                         LigneAction("nettoyer", stringResource(R.string.net_menu)) { etat.nettoyer = etat.page }
+                        LigneAction("biffer", stringResource(R.string.rb_menu)) { etat.rechercheBiffage = true }
                         LigneAction("ocr", stringResource(R.string.ocr_titre_menu)) { etat.ocr = etat.page }
                         Box { LigneAction("annuler", stringResource(R.string.historique_menu)) { historique = true }
                             if (historique) MenuHistorique(etat) { historique = false } }
@@ -672,6 +683,7 @@ private fun ContenuVolet(v: Volet, etat: EtatLecteur, tailles: List<Pair<Float, 
                         LigneAction("enregistrer", stringResource(R.string.enregistrer)) { etat.demandeEnregistrer = true }
                         LigneAction("courriel", stringResource(R.string.partager)) { etat.choixPartage = true }
                         LigneAction("imprimer", stringResource(R.string.imprimer)) { portee.launch { imprimer(ctx, etat.doc) } }
+                        if (m) LigneAction("nettoyer", stringResource(R.string.as_menu)) { etat.assainir = true }
                         LigneAction("certificat", stringResource(R.string.sig_verifier)) { etat.verifierSignatures = true }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -1170,6 +1182,15 @@ private fun ImagePage(etat: EtatLecteur, n: Int, largeurPx: Int, w: Float, h: Fl
                 drawRect(Color(0xFFD32F2F), o, t, style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
             }
         }
+        etat.lectureZone?.takeIf { it.first == n }?.let { (_, z) ->
+            Canvas(Modifier.fillMaxSize()) {                // paragraphe lu a voix haute
+                val k = size.width / w
+                val o = Offset((z.x0 - 3) * k, (z.y0 - 2) * k); val t = Size((z.x1 - z.x0 + 6) * k, (z.y1 - z.y0 + 4) * k)
+                drawRoundRect(Color(0x1C0B7A80), o, t, androidx.compose.ui.geometry.CornerRadius(6f, 6f))
+                drawRoundRect(Color(0xFF0B7A80), o, t, androidx.compose.ui.geometry.CornerRadius(6f, 6f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f))
+            }
+        }
         val zones = if (marques) etat.trouves.firstOrNull { it.page == n }?.zones else null
         if (!zones.isNullOrEmpty()) {
             Canvas(Modifier.fillMaxSize()) {           // resultats de la recherche surlignes
@@ -1607,6 +1628,9 @@ fun BarreBiffer(etat: EtatLecteur, modifier: Modifier) {
             Icon(Icones.get("biffer", Color.White), null, tint = Color.Unspecified)
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.biffer_zones, n), color = Color.White, fontSize = 13.sp)
+        }
+        TextButton(onClick = { etat.rechercheBiffage = true }) {
+            Text(stringResource(R.string.rb_rechercher), color = Color(0xFFFFE082))
         }
         TextButton(onClick = { etat.confirmerBiffage = true }, enabled = n > 0) {
             Text(stringResource(R.string.biffer_appliquer), color = if (n > 0) Color(0xFFFF8A80) else Color.Gray, fontWeight = FontWeight.SemiBold)

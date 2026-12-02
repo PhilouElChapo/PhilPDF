@@ -1739,6 +1739,26 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
 
     private fun compter(l: List<NoeudSignet>): Int = l.sumOf { 1 + compter(it.enfants) }
 
+    /** Biffer par recherche et par categorie : occurrences dans tout le document (rien n'est efface ici). */
+    suspend fun trouverABiffer(texte: String, categories: Collection<String>, casse: Boolean, accents: Boolean,
+                               motsEntiers: Boolean): List<TrouveBiffage> = verrou.withLock {
+        withContext(Dispatchers.IO) { Biffage.trouver(doc, texte, categories, casse, accents, motsEntiers) }
+    }
+
+    /** Informations masquees : ce que le fichier transporte (cle -> nombre) et les proprietes lues. */
+    suspend fun informationsMasquees(): Pair<Map<String, Int>, List<String>> = verrou.withLock {
+        withContext(Dispatchers.IO) { pdf?.let { Assainir.analyser(it) } ?: (emptyMap<String, Int>() to emptyList()) }
+    }
+
+    /** Retire les informations masquees choisies (une etape d'annulation). */
+    suspend fun supprimerInformationsMasquees(choix: Set<String>): Boolean =
+        operation("Informations masquées") { p -> Assainir.nettoyer(p, choix) }
+
+    /** Paragraphes a lire a voix haute, a partir de la page donnee. */
+    suspend fun blocsALire(depuis: Int): List<BlocsLecture.Bloc> = verrou.withLock {
+        withContext(Dispatchers.IO) { BlocsLecture.blocs(doc, depuis) }
+    }
+
     /** Recherche dans tout le document : zones trouvees (en points) par page. */
     suspend fun rechercher(texte: String): List<Trouve> = verrou.withLock {
         withContext(Dispatchers.IO) {

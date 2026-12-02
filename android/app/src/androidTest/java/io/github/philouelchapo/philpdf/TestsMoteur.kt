@@ -453,6 +453,43 @@ class TestsMoteur {
         assertTrue("le reste noir : $vu", p2.texte.indices.filter { it !in k2 until k2 + 9 && p2.texte[it] != ' ' }.all { t2[it] == 0 })
     }
 
+    /** Rechercher et biffer (mot entier, courriel, telephone, IBAN verifie), puis informations masquees retirees. */
+    @Test fun biffageParRechercheEtInformationsMasquees() {
+        val pdf = PDFDocument()
+        val res = pdf.newDictionary()
+        val fonts = pdf.newDictionary()
+        fonts.put("F2", police(pdf, "Helvetica"))
+        res.put("Font", fonts)
+        val contenu = "BT /F2 11 Tf 60 760 Td (Votre gestionnaire : jean.martin@exemple.fr) Tj ET\n" +
+            "BT /F2 11 Tf 60 738 Td (Tel. 06 12 34 56 78) Tj ET\n" +
+            "BT /F2 11 Tf 60 716 Td (IBAN FR76 3000 6000 0112 3456 7890 189, faux FR76 3000 6000 0112 3456 7890 188) Tj ET\n" +
+            "BT /F2 11 Tf 60 694 Td (Compte rendu de gestion) Tj ET"
+        pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, 595f, 842f), 0, res, contenu))
+        val info = pdf.newDictionary()
+        info.put("Author", pdf.newString("Jean Martin"))
+        pdf.trailer.put("Info", pdf.addObject(info))
+        val f = File(dossier, "biffer_recherche.pdf")
+        pdf.save(f.absolutePath, "")
+        pdf.destroy()
+        val d = ouvrir(f)
+        val t = runBlocking { d.trouverABiffer("gestion", listOf("courriel", "telephone", "iban"), false, false, true) }
+        val vu = t.map { it.categorie to it.texte }
+        assertTrue("trouvés : $vu", vu.containsAll(listOf("courriel" to "jean.martin@exemple.fr", "telephone" to "06 12 34 56 78",
+            "iban" to "FR76 3000 6000 0112 3456 7890 189", "texte" to "gestion")) && vu.size == 4)
+        assertTrue("biffé", runBlocking { d.biffer(t.filter { it.categorie != "courriel" }.map { it.page to it.rect }) })
+        val (avant, details) = runBlocking { d.informationsMasquees() }
+        assertTrue("propriétés vues : $avant $details", "metadonnees" in avant && details.any { "Jean Martin" in it })
+        assertTrue("retirées", runBlocking { d.supprimerInformationsMasquees(setOf("metadonnees")) })
+        val g = enregistrer(d, "biffer_recherche_modifie.pdf")
+        val relu = ouvrir(g)
+        val (apres, _) = runBlocking { relu.informationsMasquees() }
+        val texte = runBlocking { relu.trouverABiffer("jean.martin@exemple.fr;06 12;gestion", emptyList(), false, false, true) }
+        assertTrue("après : $apres", "metadonnees" !in apres)
+        assertTrue("seul le courriel reste : ${texte.map { it.texte }}", texte.map { it.texte } == listOf("jean.martin@exemple.fr"))
+        val blocs = runBlocking { relu.blocsALire(0) }
+        assertTrue("paragraphes à lire : ${blocs.map { it.texte }}", blocs.isNotEmpty() && blocs[0].texte.contains("gestionnaire"))
+    }
+
     @Test fun listeAPlusieursChoix() {
         val d = ouvrir(pdfTexte("plusieurs.pdf"))
         runBlocking {

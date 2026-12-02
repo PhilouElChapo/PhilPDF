@@ -10,6 +10,15 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.19
+- Rechercher et biffer (menu Plus › Gestion, ou bouton « Rechercher » de la barre Biffer) : un mot, une phrase, et les
+  données personnelles choisies (courriels, téléphones, IBAN et cartes vérifiés par leur clef, n° de sécurité
+  sociale, dates) dans tout le document ; vous cochez, puis « Biffer » les efface pour de vrai, comme sous Windows.
+- Supprimer les informations masquées (menu Plus › Fichier) : propriétés (auteur, logiciel, dates), pièces jointes,
+  scripts, commentaires, données privées d'autres logiciels, vignettes ; liens et signets en option.
+- Lire à voix haute (menu Plus › Lire) : le document est lu à partir de la page affichée, avec la voix du téléphone ;
+  le paragraphe lu est encadré et la page suit. Barre : précédent, pause, suivant, vitesse, arrêter.
+
 1.27.18
 - Aide : bouton « PhilPDF pour Windows et Linux », qui ouvre la page de téléchargement de la version pour ordinateur.
 
