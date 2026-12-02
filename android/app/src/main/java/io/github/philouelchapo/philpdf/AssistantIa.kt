@@ -38,7 +38,7 @@ object AssistantIa {
     fun menuPlus(ctx: Context): List<Triple<String, String, List<String>>> = listOf(
         Triple("lire", ctx.getString(R.string.grp_lire), listOf(R.string.lecture_fluide, R.string.lv_menu, R.string.aller_page,
             R.string.signets, R.string.commentaires, R.string.ajuster).map { ctx.getString(it) }),
-        Triple("ia", ctx.getString(R.string.grp_ia), listOf(R.string.ia_assistant_menu, R.string.ia_resumer, R.string.expl_menu,
+        Triple("ia", ctx.getString(R.string.grp_ia), listOf(R.string.ia_resumer, R.string.expl_menu,
             R.string.trad_menu, R.string.cls_menu, R.string.don_menu, R.string.rempl_menu, R.string.ia_reglages,
             R.string.sig_menu).map { ctx.getString(it) }),
         Triple("gestion", ctx.getString(R.string.grp_gestion), listOf(R.string.organiser_pages, R.string.sgn_menu,
@@ -49,6 +49,7 @@ object AssistantIa {
     )
 
     fun manuel(ctx: Context): String = buildString {
+        appendLine("# Barre du haut : retour, nom du document, ✦ (cet assistant), annuler, rétablir")
         appendLine("# Barre du bas : Pages, Rechercher, Modifier (outils d'annotation), Signer, Plus")
         appendLine("# Menu Plus (rubrique › ligne, exactes)")
         for ((cle, titre, lignes) in menuPlus(ctx)) for (l in lignes) appendLine("[$cle] $titre › $l")

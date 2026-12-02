@@ -484,6 +484,7 @@ private fun DispositionTablette(etat: EtatLecteur, tailles: List<Pair<Float, Flo
             IconButton(onClick = fermer) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.retour)) }
             Text(etat.doc.nom, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.End) {
+                BoutonAssistant(etat)
                 BoutonsEdition(etat)
                 Bouton("rechercher", stringResource(R.string.rechercher)) { droite = if (droite == Volet.RECHERCHE) null else Volet.RECHERCHE }
                 Bouton("zoom_moins", stringResource(R.string.zoom_moins)) { etat.echelle = (etat.echelle / 1.25f).coerceAtLeast(1f); if (etat.echelle == 1f) etat.decalage = Offset.Zero }
@@ -572,7 +573,7 @@ private fun DispositionTelephone(etat: EtatLecteur, tailles: List<Pair<Float, Fl
     LaunchedEffect(etat.ouvrirVolet) { etat.ouvrirVolet?.let { tiroir = it; etat.ouvrirVolet = null } }
     // un ecran ouvert depuis le menu Plus (filigrane, nettoyer, IA...) : le menu se ferme, rien ne reste par-dessus
     val ecranOuvert = etat.filigrane || etat.nettoyer != null || etat.traduire || etat.expliquer || etat.remplirIa ||
-        etat.classer || etat.extraire || etat.editerSignets || etat.signalerIa || etat.redresser != null || etat.resumeIa || etat.lectureFluide || etat.organiser
+        etat.classer || etat.extraire || etat.editerSignets || etat.signalerIa || etat.redresser != null || etat.resumeIa || etat.lectureFluide || etat.organiser || etat.assistant
     LaunchedEffect(ecranOuvert) { if (ecranOuvert) tiroir = null }
     val portee = rememberCoroutineScope()
     // en faisant defiler vers le bas, les barres se cachent ; vers le haut, elles reviennent
@@ -593,6 +594,7 @@ private fun DispositionTelephone(etat: EtatLecteur, tailles: List<Pair<Float, Fl
                 verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = fermer) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.retour)) }
                 Text(etat.doc.nom, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                BoutonAssistant(etat)
                 BoutonsEdition(etat)
             }
         }
@@ -669,7 +671,6 @@ private fun ContenuVolet(v: Volet, etat: EtatLecteur, tailles: List<Pair<Float, 
                         LigneAction("largeur", stringResource(R.string.ajuster)) { etat.echelle = 1f; etat.decalage = Offset.Zero }
                     }
                     Rubrique("ia", stringResource(R.string.grp_ia), etat, "ia") {
-                        LigneAction("ia", stringResource(R.string.ia_assistant_menu)) { etat.assistant = true }
                         LigneAction("ia", stringResource(R.string.ia_resumer)) { etat.resumeIa = true }
                         LigneAction("aide", stringResource(R.string.expl_menu)) { etat.expliquer = true }
                         LigneAction("langue", stringResource(R.string.trad_menu)) { etat.traduire = true }
@@ -1706,3 +1707,11 @@ internal fun creerDansDocuments(ctx: android.content.Context, nom: String): andr
 
 /** Ligne du menu Plus a montrer (« Montre-moi » de l'assistant). */
 object Guide { var ligne by mutableStateOf<String?>(null) }
+
+/** Assistant PhilPDF, toujours a portee dans la barre du haut (« ✦ »). */
+@Composable
+fun BoutonAssistant(etat: EtatLecteur) {
+    IconButton(onClick = { etat.assistant = true }) {
+        Icon(Icones.get("ia", Color(0xFF4338CA)), stringResource(R.string.ia_assistant_menu), tint = Color.Unspecified)
+    }
+}

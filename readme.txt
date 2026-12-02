@@ -11,7 +11,7 @@ ANDROID
 -------
 
 1.27.20
-- Assistant PhilPDF (menu Plus › Assistant IA › Assistant PhilPDF) : vous dites ce que vous voulez faire, avec vos
+- Assistant PhilPDF (bouton ✦ violet dans la barre du haut du lecteur) : vous dites ce que vous voulez faire, avec vos
   mots ; l'assistant connaît le menu Plus et les outils. Pour une question, il répond et « Montre-moi » ouvre le menu
   Plus sur la bonne rubrique, la ligne à toucher clignote. Pour une demande (surligner, souligner, barrer, biffer,
   note, aller à une page, lire à voix haute, relevé de montants additionnés par PhilPDF, créer un document), il
