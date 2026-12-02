@@ -22,10 +22,10 @@ object Biffage {
     class Categorie(val cle: String, val libelle: Int, val rx: Regex)
 
     val CATEGORIES = listOf(
-        Categorie("courriel", R.string.cat_courriel, Regex("(?U)[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+", RegexOption.IGNORE_CASE)),
+        Categorie("courriel", R.string.cat_courriel, Regex("[\\p{L}\\p{N}_.+-]+@[\\p{L}\\p{N}_-]+(?:\\.[\\p{L}\\p{N}_-]+)+", RegexOption.IGNORE_CASE)),
         Categorie("telephone", R.string.cat_telephone, Regex(
-            "(?U)(?<![\\w+])(?:(?:\\+|00)33[\\s.-]?[1-9]|0[1-9])(?:[\\s.-]?\\d{2}){4}(?!\\d)" +
-            "|(?<![\\w+])(?:\\+|00)(?!33)\\d{2,3}(?:[\\s.-]?\\d{1,4}){3,5}(?!\\d)")),
+            "(?<![\\p{L}\\p{N}_+])(?:(?:\\+|00)33[\\s.-]?[1-9]|0[1-9])(?:[\\s.-]?\\d{2}){4}(?!\\d)" +
+            "|(?<![\\p{L}\\p{N}_+])(?:\\+|00)(?!33)\\d{2,3}(?:[\\s.-]?\\d{1,4}){3,5}(?!\\d)")),
         Categorie("iban", R.string.cat_iban, Regex("\\b[A-Z]{2}\\d{2}(?:\\s?[A-Z0-9]{4}){2,7}(?:\\s?[A-Z0-9]{1,4})?\\b")),
         Categorie("carte", R.string.cat_carte, Regex("(?<!\\d)(?:\\d{4}[\\s-]?){3}\\d{4}(?!\\d)")),
         Categorie("secu", R.string.cat_secu, Regex(
