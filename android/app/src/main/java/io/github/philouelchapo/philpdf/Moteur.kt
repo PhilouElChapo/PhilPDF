@@ -1759,6 +1759,71 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
         withContext(Dispatchers.IO) { BlocsLecture.blocs(doc, depuis) }
     }
 
+    // ---------------------------------------------------------------- assistant
+    /** Zones d'un texte exact, page par page (pages : indices, vide = toutes). */
+    suspend fun zonesTexte(texte: String, pages: List<Int>): List<Pair<Int, List<Rect>>> = verrou.withLock {
+        withContext(Dispatchers.IO) {
+            val out = ArrayList<Pair<Int, List<Rect>>>()
+            if (texte.isBlank()) return@withContext out
+            for (n in pages.ifEmpty { (0 until doc.countPages()).toList() }) {
+                val p = doc.loadPage(n)
+                try {
+                    val q = p.search(texte) ?: emptyArray()
+                    if (q.isNotEmpty()) out += n to q.map { morceaux ->
+                        val r = Rect(morceaux[0].toRect()); for (k in 1 until morceaux.size) r.union(morceaux[k].toRect()); r }
+                } finally { p.destroy() }
+            }
+            out
+        }
+    }
+
+    /** Lignes de chaque paragraphe (bloc) qui contient le mot (sans accents ni majuscules). */
+    suspend fun zonesParagraphe(mot: String, pages: List<Int>): List<Pair<Int, List<Rect>>> = verrou.withLock {
+        withContext(Dispatchers.IO) {
+            val out = ArrayList<Pair<Int, List<Rect>>>()
+            val m = Biffage.sansAccents(mot).lowercase().trim()
+            if (m.isEmpty()) return@withContext out
+            for (n in pages.ifEmpty { (0 until doc.countPages()).toList() }) {
+                val page = doc.loadPage(n)
+                try {
+                    val st = page.toStructuredText()
+                    try {
+                        for (b in st.blocks ?: emptyArray()) {
+                            val lignes = b.lines ?: continue
+                            val t = lignes.joinToString(" ") { l -> l.chars?.joinToString("") { String(Character.toChars(it.c)) } ?: "" }
+                            if (Biffage.sansAccents(t).lowercase().contains(m))
+                                out += n to lignes.filter { it.chars?.isNotEmpty() == true }.map { Rect(it.bbox) }
+                        }
+                    } finally { st.destroy() }
+                } finally { page.destroy() }
+            }
+            out
+        }
+    }
+
+    /** Texte de chaque page (verifier un montant releve par l'IA). */
+    suspend fun textesPages(): List<String> = verrou.withLock {
+        withContext(Dispatchers.IO) {
+            (0 until doc.countPages()).map { i ->
+                val pg = doc.loadPage(i)
+                try { val st = pg.toStructuredText(); try { st.asText() } finally { st.destroy() } } catch (_: Exception) { "" } finally { pg.destroy() }
+            }
+        }
+    }
+
+    /** Surligner / souligner / barrer des zones (une seule etape d'annulation). */
+    suspend fun annoterZones(genre: Int, zones: List<Pair<Int, List<Rect>>>, couleur: FloatArray, opacite: Float): Boolean =
+        if (zones.isEmpty()) false else operation("Assistant") { p ->
+            for ((n, rs) in zones) surPage(p, n) { page ->
+                val an = page.createAnnotation(genre)
+                an.setQuadPoints(rs.map { Quad(it) }.toTypedArray())
+                an.setColor(couleur)
+                an.setOpacity(opacite)
+                an.update()
+            }
+            true
+        }
+
     /** Recherche dans tout le document : zones trouvees (en points) par page. */
     suspend fun rechercher(texte: String): List<Trouve> = verrou.withLock {
         withContext(Dispatchers.IO) {

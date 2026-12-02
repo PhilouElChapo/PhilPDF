@@ -490,6 +490,52 @@ class TestsMoteur {
         assertTrue("paragraphes à lire : ${blocs.map { it.texte }}", blocs.isNotEmpty() && blocs[0].texte.contains("gestionnaire"))
     }
 
+    /** Assistant : un plan de l'IA (simule) est prepare (zones montrees), puis fait : surlignage vert, releve additionne
+     *  par PhilPDF (montant introuvable ecarte), document cree par le moteur HTML de MuPDF. */
+    @Test fun assistantPrepareEtFait() {
+        val pdf = PDFDocument()
+        val res = pdf.newDictionary()
+        val fonts = pdf.newDictionary()
+        fonts.put("F2", police(pdf, "Helvetica"))
+        res.put("Font", fonts)
+        val contenu = "BT /F2 11 Tf 60 760 Td (Immeuble LE VICTORIA) Tj ET\n" +
+            "BT /F2 11 Tf 60 738 Td (M. Jean Martin loyer 115,72) Tj ET\n" +
+            "BT /F2 11 Tf 60 716 Td (Honoraires de gestion 12,50) Tj ET\n" +
+            "BT /F2 11 Tf 60 694 Td (Travaux 1 250,00) Tj ET"
+        pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, 595f, 842f), 0, res, contenu))
+        val f = File(dossier, "assistant.pdf")
+        pdf.save(f.absolutePath, "")
+        pdf.destroy()
+        val d = ouvrir(f)
+        val etat = EtatLecteur(d, androidx.compose.foundation.lazy.LazyListState())
+        val plan = org.json.JSONObject("""{"actions": [
+            {"type": "surligner", "textes": ["12,50"], "couleur": "vert"},
+            {"type": "surligner", "paragraphe_contenant": "Travaux", "couleur": "jaune"},
+            {"type": "releve", "titre": "Releve", "lignes": [
+              {"groupe": "Victoria", "categorie": "Loyer", "montant": "115,72", "page": 1},
+              {"groupe": "Victoria", "categorie": "Travaux", "montant": "1 250,00", "page": 1},
+              {"groupe": "Victoria", "categorie": "Travaux", "montant": "2,50", "page": 1}]},
+            {"type": "creer_document", "titre": "Synthese", "contenu": "## Pour Oxia\nAucun impayé.", "avec_releve": true},
+            {"type": "remplacer", "ancien": "a", "nouveau": "b"}]}""")
+        val actions = runBlocking { preparerActions(etat, plan, 1) }
+        assertTrue("préparées : ${actions.map { it.type to it.faisable }}",
+            actions.map { it.faisable } == listOf(true, true, true, true, false))
+        assertTrue("zones : ${actions[0].zones}", actions[0].zones.sumOf { it.second.size } == 1 && actions[1].zones.isNotEmpty())
+        val r = actions[2].releve!!
+        assertTrue("totaux : ${r.total(null, "Travaux")} ${r.nonVerifies}",
+            r.total(null, "Travaux")!!.compareTo(java.math.BigDecimal("1250.00")) == 0 && r.nonVerifies == 1)
+        var cree: File? = null
+        val res2 = runBlocking { faireActions(ctx, etat, actions.filter { it.faisable }, this, { cree = it }) }
+        assertTrue("faites : $res2", res2.size == 4)
+        val g = enregistrer(d, "assistant_modifie.pdf")
+        val relu = PDFDocument.openDocument(g.absolutePath) as PDFDocument
+        val annots = (relu.loadPage(0) as com.artifex.mupdf.fitz.PDFPage).annotations ?: emptyArray()
+        assertTrue("surlignages : ${annots.size}", annots.size == 2 && annots.any { kotlin.math.abs(it.color[1] - 0.89f) < 0.02f })
+        val doc2 = com.artifex.mupdf.fitz.Document.openDocument(cree!!.absolutePath)
+        val t = doc2.loadPage(0).toStructuredText().asText().replace('\u202f', ' ')
+        assertTrue("document créé : $t", t.contains("Synthese") && t.contains("Pour Oxia") && t.contains("1 250,00"))
+    }
+
     @Test fun listeAPlusieursChoix() {
         val d = ouvrir(pdfTexte("plusieurs.pdf"))
         runBlocking {

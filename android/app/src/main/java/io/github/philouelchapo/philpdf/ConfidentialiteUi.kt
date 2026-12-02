@@ -219,11 +219,11 @@ class LectureVoix(ctx: Context, val blocs: List<BlocsLecture.Bloc>, private val 
 }
 
 /** Lance la lecture a partir de la page affichee. */
-fun lireAVoixHaute(ctx: Context, etat: EtatLecteur, portee: kotlinx.coroutines.CoroutineScope) {
+fun lireAVoixHaute(ctx: Context, etat: EtatLecteur, portee: kotlinx.coroutines.CoroutineScope, depuis: Int = etat.page) {
     etat.lecture?.arreter()
     etat.lecture = null
     portee.launch {
-        val blocs = etat.doc.blocsALire(etat.page)
+        val blocs = etat.doc.blocsALire(depuis)
         if (blocs.isEmpty()) { etat.message = ctx.getString(R.string.lv_rien); return@launch }
         etat.lecture = LectureVoix(ctx, blocs, surBloc = { k ->
             val b = blocs[k]

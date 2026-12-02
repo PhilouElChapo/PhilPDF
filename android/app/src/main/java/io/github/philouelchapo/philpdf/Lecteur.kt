@@ -120,6 +120,13 @@ class EtatLecteur(val doc: DocumentPdf, val liste: LazyListState) {
     var assainir by mutableStateOf(false)                    // « Supprimer les informations masquees »
     var lecture by mutableStateOf<LectureVoix?>(null)        // lecture a voix haute en cours
     var lectureZone by mutableStateOf<Pair<Int, com.artifex.mupdf.fitz.Rect>?>(null)
+    var assistant by mutableStateOf(false)                   // « Assistant PhilPDF »
+    val assistantMessages = androidx.compose.runtime.mutableStateListOf<MessageAssistant>()
+    var assistantZones by mutableStateOf<List<Pair<Int, com.artifex.mupdf.fitz.Rect>>>(emptyList())   // apercu (pointilles)
+    var ouvrirVolet by mutableStateOf<Volet?>(null)          // « Montre-moi » : ouvrir le menu Plus...
+    var surligneLigne: String?
+        get() = Guide.ligne
+        set(v) { Guide.ligne = v }
     var filigrane by mutableStateOf(false)                  // « Filigrane, en-tete et pied de page »
     var nettoyer by mutableStateOf<Int?>(null)              // « Nettoyer un scan » : page choisie
     var traduire by mutableStateOf(false)                   // « Traduire le document »
@@ -298,6 +305,7 @@ fun Lecteur(doc: DocumentPdf, ouvrirFichier: (java.io.File) -> Unit = {}, fermer
     if (etat.filigrane) FiligraneEnteteUi(etat) { etat.filigrane = false }
     if (etat.rechercheBiffage) RechercheBiffageUi(etat) { etat.rechercheBiffage = false }
     if (etat.assainir) AssainirUi(etat) { etat.assainir = false }
+    if (etat.assistant) AssistantUi(etat, tailles?.size ?: 1, ouvrirFichier) { etat.assistant = false }
     DisposableEffect(etat) { onDispose { etat.lecture?.arreter(); etat.lecture = null } }
     etat.nettoyer?.let { n -> NettoyerScanUi(etat, n) { etat.nettoyer = null } }
     if (etat.traduire) TraduireUi(etat, ouvrirFichier) { etat.traduire = false }
@@ -465,6 +473,7 @@ private fun DispositionTablette(etat: EtatLecteur, tailles: List<Pair<Float, Flo
     val ctx = LocalContext.current
     var gauche by remember { mutableStateOf<Volet?>(Volet.VIGNETTES) }
     var droite by remember { mutableStateOf<Volet?>(null) }
+    LaunchedEffect(etat.ouvrirVolet) { etat.ouvrirVolet?.let { droite = it; etat.ouvrirVolet = null } }
     LaunchedEffect(etat.ouvrirSigner) { if (etat.ouvrirSigner) { droite = Volet.SIGNER; etat.ouvrirSigner = false } }
     var allerA by remember { mutableStateOf(false) }
     val portee = rememberCoroutineScope()
@@ -560,6 +569,7 @@ private fun DispositionTelephone(etat: EtatLecteur, tailles: List<Pair<Float, Fl
     var hHaut by remember { mutableStateOf(56.dp) }
     var hBas by remember { mutableStateOf(80.dp) }
     LaunchedEffect(etat.ouvrirSigner) { if (etat.ouvrirSigner) { tiroir = Volet.SIGNER; etat.ouvrirSigner = false } }
+    LaunchedEffect(etat.ouvrirVolet) { etat.ouvrirVolet?.let { tiroir = it; etat.ouvrirVolet = null } }
     // un ecran ouvert depuis le menu Plus (filigrane, nettoyer, IA...) : le menu se ferme, rien ne reste par-dessus
     val ecranOuvert = etat.filigrane || etat.nettoyer != null || etat.traduire || etat.expliquer || etat.remplirIa ||
         etat.classer || etat.extraire || etat.editerSignets || etat.signalerIa || etat.redresser != null || etat.resumeIa || etat.lectureFluide || etat.organiser
@@ -659,6 +669,7 @@ private fun ContenuVolet(v: Volet, etat: EtatLecteur, tailles: List<Pair<Float, 
                         LigneAction("largeur", stringResource(R.string.ajuster)) { etat.echelle = 1f; etat.decalage = Offset.Zero }
                     }
                     Rubrique("ia", stringResource(R.string.grp_ia), etat, "ia") {
+                        LigneAction("ia", stringResource(R.string.ia_assistant_menu)) { etat.assistant = true }
                         LigneAction("ia", stringResource(R.string.ia_resumer)) { etat.resumeIa = true }
                         LigneAction("aide", stringResource(R.string.expl_menu)) { etat.expliquer = true }
                         LigneAction("langue", stringResource(R.string.trad_menu)) { etat.traduire = true }
@@ -716,7 +727,14 @@ private fun Rubrique(icone: String, titre: String, etat: EtatLecteur, cle: Strin
 
 @Composable
 private fun LigneAction(icone: String, texte: String, action: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = action).padding(horizontal = 12.dp, vertical = 12.dp),
+    // « Montre-moi » de l'assistant : la ligne voulue clignote quelques secondes
+    val montree = Guide.ligne == texte
+    var allume by remember { mutableStateOf(false) }
+    LaunchedEffect(montree) {
+        if (montree) { repeat(6) { allume = !allume; kotlinx.coroutines.delay(450) }; allume = false; Guide.ligne = null }
+    }
+    Row(Modifier.fillMaxWidth().background(if (montree && allume) Color(0xFFFFE082) else if (montree) Color(0xFFFFF4CC) else Color.Transparent)
+        .clickable(onClick = action).padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Icon(Icones.get(icone), null)
         Spacer(Modifier.width(14.dp))
@@ -1180,6 +1198,16 @@ private fun ImagePage(etat: EtatLecteur, n: Int, largeurPx: Int, w: Float, h: Fl
                 val o = Offset(z.x0 * k, z.y0 * k); val t = Size((z.x1 - z.x0) * k, (z.y1 - z.y0) * k)
                 drawRect(Color(0xAA000000), o, t)
                 drawRect(Color(0xFFD32F2F), o, t, style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
+            }
+        }
+        val aMontrer = etat.assistantZones.filter { it.first == n }
+        if (aMontrer.isNotEmpty()) Canvas(Modifier.fillMaxSize()) {   // apercu de l'assistant : ce qu'il va toucher
+            val k = size.width / w
+            aMontrer.forEach { (_, z) ->
+                val o = Offset((z.x0 - 1.5f) * k, (z.y0 - 1.5f) * k); val t = Size((z.x1 - z.x0 + 3f) * k, (z.y1 - z.y0 + 3f) * k)
+                drawRect(Color(0x1E7C3AED), o, t)
+                drawRect(Color(0xFF7C3AED), o, t, style = androidx.compose.ui.graphics.drawscope.Stroke(2f,
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 5f))))
             }
         }
         etat.lectureZone?.takeIf { it.first == n }?.let { (_, z) ->
@@ -1674,3 +1702,7 @@ internal fun creerDansDocuments(ctx: android.content.Context, nom: String): andr
     Journal.ecrire("enregistrement", "Documents › PhilPDF impossible ($e)")
     null
 }
+
+
+/** Ligne du menu Plus a montrer (« Montre-moi » de l'assistant). */
+object Guide { var ligne by mutableStateOf<String?>(null) }
