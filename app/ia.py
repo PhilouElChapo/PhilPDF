@@ -268,7 +268,8 @@ def _claude(clef, params, consignes, texte, images, max_jetons):
         modele = _modele_claude(clef, params, forcer=forcer)
         rapporter(_("→ Envoi à Claude, modèle {m}, attente de la réponse...", m=modele))
         try:
-            d = _http(f"{CLAUDE_API}/messages", corps(modele), _entetes_claude(clef, autre_entete))
+            d = _http(f"{CLAUDE_API}/messages", corps(modele), _entetes_claude(clef, autre_entete),
+                      delai=max(DELAI, max_jetons // 40))      # une longue reponse met plus de temps a s'ecrire
             if autre_entete:                           # cette clef veut l'autre en-tete : on s'en souvient
                 _entete_claude[clef] = "bearer" if _entete_claude.get(clef) != "bearer" else "x-api-key"
             dernier["coupe"] = d.get("stop_reason") == "max_tokens"      # 0.9.116 : réponse coupée faute de place
@@ -303,7 +304,7 @@ def _gemini(clef, params, consignes, texte, images, max_jetons, json_attendu):
         rapporter(_("→ Envoi à Gemini, modèle {m}{i}, attente de la réponse...", m=modele,
                     i=_(" ({n} image(s))", n=len(images)) if images else ""))
         try:
-            d = _http(f"{GEMINI_API}/models/{modele}:generateContent?key={clef}", corps)
+            d = _http(f"{GEMINI_API}/models/{modele}:generateContent?key={clef}", corps, delai=max(DELAI, max_jetons // 40))
             cands = d.get("candidates") or []
             if not cands:
                 raise ErreurIA(_("Gemini n'a pas répondu ({raison}).", raison=(d.get("promptFeedback") or {}).get("blockReason", "?")))

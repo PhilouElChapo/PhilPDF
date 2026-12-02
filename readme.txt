@@ -643,6 +643,10 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.117
+- IA : pour une longue réponse (résumé détaillé jusqu'à 16 000 jetons), PhilPDF attend jusqu'à 6 minutes et 40
+  secondes au lieu de 3 minutes avant d'abandonner.
+
 0.9.116
 - Résumé par l'IA avec une consigne détaillée (par exemple un relevé de gérance résumé immeuble par immeuble) : la
   réponse n'est plus perdue avec « Réponse de l'IA illisible ». L'IA dispose de quatre fois plus de place pour
