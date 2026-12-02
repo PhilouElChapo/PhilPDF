@@ -1472,6 +1472,42 @@ _fe = _REC.fusionner({"recettes": [{"nom": "A", "consigne": "v1", "date": "2026-
                       "supprimees": [{"nom": "B", "date": "2026-12-02T08:00:00+00:00"}]})
 verif([(r["nom"], r["consigne"]) for r in _fe["recettes"]] == [("A", "v2")],
       f"recettes : fusion entre appareils, suppression propagée ({_fe['recettes']})")
+# creer_document : fiche en couleur, image reprise du document, une page, pas de fond fantome
+import app.fiche_pdf as _FP
+_src = fitz.open()
+_ps = _src.new_page()
+_ps.insert_text((60, 80), "Nettoyage du filtre de vidange", fontsize=12)
+_ps.draw_rect(fitz.Rect(60, 100, 260, 220), color=(0, 0, 0), fill=(0.8, 0.9, 1), width=2)
+_ps.draw_circle(fitz.Point(160, 160), 40, color=(1, 0, 0), width=3)
+verif(len(_FP.figures_page(_ps)) == 1 and "filtre" in _FP.catalogue(_src),
+      f"fiche : figure repérée dans le document ({_FP.catalogue(_src)})")
+_md = ("# Titre en double\n## 1. Programmes\n| Programme | Durée | Vide |\n|---|---|---|\n| Mix | 1 h 20 | |\n\n"
+       "> [!astuce] Couleurs\n> Lavez à 30 °C.\n\n![Le filtre](page:1#1)\n\n> [!attention]\n> - Débranchez.\n")
+_act = _AS.Action({"type": "creer_document", "titre": "Fiche", "contenu": _md, "une_page": True}, _src)
+verif(_act.faisable and "1 image" in _act.libelle and _act.zones and _act.zones[0][0] == 0,
+      f"fiche : l'aperçu montre l'image reprise ({_act.libelle}, {_act.zones})")
+_fd, _fi = _FP.creer("Fiche", _md, _src, une_page=True)
+_t = _fd[0].get_text()
+verif(len(_fd) == 1 and _fi["images"] == 1 and _fd[0].get_images() and "Titre en double" not in _t and "Vide" not in _t
+      and "Astuce" in _t and "Attention" in _t, f"fiche : une page, image, encadrés, titre unique, colonne vide retirée ({_fi})")
+_acc = (0x15 / 255, 0x65 / 255, 0xc0 / 255)
+verif(any(d_.get("fill") and all(abs(x - y) < 0.02 for x, y in zip(d_["fill"], _acc)) for d_ in _fd[0].get_drawings()),
+      "fiche : bandeau et en-têtes en couleur")
+_long = "\n\n".join(f"Paragraphe {k} de remplissage assez long pour occuper la page." for k in range(70))
+_fd2, _fi2 = _FP.creer("Long", "| Programme | Durée |\n|---|---|\n| Mix | 1 h |\n\n" + _long, theme="fiche")
+_fonds2 = [fitz.Rect(d_["rect"]) for d_ in _fd2[1].get_drawings() if d_.get("fill") and
+           all(abs(x - y) < 0.02 for x, y in zip(d_["fill"], _acc))]
+verif(len(_fd2) >= 2 and not _fonds2, f"fiche : aucun fond fantôme sur la page 2 ({len(_fonds2)})")
+_fd3, _fi3 = _FP.creer("Imprimable", _md, _src, theme="imprimable")
+verif(not any(d_.get("fill") and all(abs(x - y) < 0.02 for x, y in zip(d_["fill"], _acc)) for d_ in _fd3[0].get_drawings()),
+      "fiche : thème imprimable sans couleur")
+import app.dialogues_ia as _DIA
+_dr = _DIA.DialogueResume(w, w.params, _oa, {"resume": "## 1. Points clefs\n- Premier point\n\n> [!retenir]\n> Rien à payer."})
+_dr._pdf()
+_dr.close()
+_res_doc = next((x for x in w.documents() if x.nom.startswith("Résumé — ")), None)
+verif(_res_doc is not None and "Points clefs" in _res_doc.doc[0].get_text() and "A retenir" in _res_doc.doc[0].get_text(),
+      "résumé IA : « Créer un PDF de ce résumé » ouvre la fiche dans un onglet")
 # mettre en forme (couleur des lettres, gras), lien, texte ajoute, signet
 _plan2 = {"actions": [{"type": "mettre_en_forme", "textes": ["Immeuble"], "couleur_texte": "rouge", "gras": True},
                       {"type": "lien", "textes": ["Assurance"], "vers": "page:1"},

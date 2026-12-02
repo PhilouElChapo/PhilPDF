@@ -1113,4 +1113,17 @@
     <string name="partage_copie_compte">Envoyer une copie sur %1$s</string>
     <string name="partage_copie_compte_aide">Votre compte préféré (%1$s) : vous choisissez le dossier, le PDF y est déposé tel quel, sans lien public. Un autre compte se choisit en haut de l\'écran suivant ; votre document garde son emplacement.</string>
     <string name="empl_copie_envoyee">Copie envoyée sur %1$s : %2$s</string>
+    <string name="fiche_pratique">Fiche pratique</string>
+    <string name="fiche_sobre">Sobre</string>
+    <string name="fiche_imprimable">Imprimable noir et blanc</string>
+    <string name="fiche_astuce">Astuce</string>
+    <string name="fiche_attention">Attention</string>
+    <string name="fiche_retenir">A retenir</string>
+    <string name="fiche_info">Info</string>
+    <string name="fiche_une_page">sur une page</string>
+    <string name="fiche_images_reprises">%1$d image(s) reprise(s) du document</string>
+    <string name="fiche_images_introuvables">%1$d image(s) introuvable(s), ignorée(s)</string>
+    <string name="fiche_trop_long">trop de contenu pour une seule page, même en petit et sur deux colonnes</string>
+    <string name="fiche_pdf_resume">Créer un PDF de ce résumé</string>
+    <string name="fiche_pied">Document créé par PhilPDF le %1$s</string>
 </resources>

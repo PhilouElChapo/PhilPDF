@@ -3316,5 +3316,19 @@
  "Enregistrement : écriture du fichier...": "Salvataggio: scrittura del file...",
  "{e} : {s} s": "{e}: {s} s",
  "Page {p}": "Pagina {p}",
- "Fichier écrit : {s} s": "File scritto: {s} s"
+ "Fichier écrit : {s} s": "File scritto: {s} s",
+ "Astuce": "Suggerimento",
+ "Attention": "Attenzione",
+ "A retenir": "Da ricordare",
+ "Info": "Info",
+ "Fiche pratique": "Scheda pratica",
+ "Sobre": "Sobrio",
+ "Imprimable noir et blanc": "Stampabile in bianco e nero",
+ "sur une page": "su una pagina",
+ "{n} image(s) reprise(s) du document": "{n} immagine/i riprese dal documento",
+ "{n} image(s) introuvable(s), ignorée(s)": "{n} immagine/i non trovate, ignorate",
+ "trop de contenu pour une seule page, même en petit et sur deux colonnes": "troppo contenuto per una sola pagina, anche in piccolo e su due colonne",
+ "Créer un PDF de ce résumé": "Crea un PDF di questo riassunto",
+ "Fiche claire et en couleur (même mise en page que l'assistant), ouverte dans un nouvel onglet.": "Scheda chiara e a colori (stessa impaginazione dell'assistente), aperta in una nuova scheda.",
+ "Document créé par PhilPDF le {d}": "Documento creato da PhilPDF il {d}"
 }

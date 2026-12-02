@@ -3325,5 +3325,19 @@
  "Enregistrement : écriture du fichier...": "Saving: writing the file...",
  "{e} : {s} s": "{e}: {s} s",
  "Page {p}": "Page {p}",
- "Fichier écrit : {s} s": "File written: {s} s"
+ "Fichier écrit : {s} s": "File written: {s} s",
+ "Astuce": "Tip",
+ "Attention": "Caution",
+ "A retenir": "Key points",
+ "Info": "Info",
+ "Fiche pratique": "Practical sheet",
+ "Sobre": "Plain",
+ "Imprimable noir et blanc": "Printable black and white",
+ "sur une page": "on one page",
+ "{n} image(s) reprise(s) du document": "{n} image(s) taken from the document",
+ "{n} image(s) introuvable(s), ignorée(s)": "{n} image(s) not found, skipped",
+ "trop de contenu pour une seule page, même en petit et sur deux colonnes": "too much content for a single page, even small and in two columns",
+ "Créer un PDF de ce résumé": "Create a PDF of this summary",
+ "Fiche claire et en couleur (même mise en page que l'assistant), ouverte dans un nouvel onglet.": "Clear, colourful sheet (same layout as the assistant), opened in a new tab.",
+ "Document créé par PhilPDF le {d}": "Document created by PhilPDF on {d}"
 }

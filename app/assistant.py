@@ -211,9 +211,21 @@ Actions possibles (pages numérotées à partir de 1 ; "pages" facultatif = tout
    "categorie": "<loyer, honoraires, assurance, travaux...>", "libelle": "<court>", "montant": "<montant EXACT tel
    qu'écrit dans le document, ex. 1 234,56>", "page": n}}]}}  : relevé de montants. Ne calcule AUCUN total toi-même :
    PhilPDF vérifie chaque montant dans la page et fait les additions (par groupe et par catégorie).
-- {{"type": "creer_document", "titre": "<titre>", "contenu": "<texte en Markdown : titres #, listes, tableaux |>",
-   "avec_releve": true|false}}  : nouveau PDF ; avec_releve ajoute le tableau du relevé et les totaux calculés par
-   PhilPDF ; ne recopie pas de totaux dans le contenu, écris seulement le texte (analyse, consignes, remarques).
+- {{"type": "creer_document", "titre": "<titre>", "contenu": "<Markdown>", "theme": "fiche|sobre|imprimable",
+   "couleur": "<couleur d'accent, seulement si demandée>", "une_page": true|false, "avec_releve": true|false}}
+  : nouveau PDF mis en page et en couleur par PhilPDF (bandeau de titre, titres numérotés, tableaux zébrés).
+  "fiche" par défaut (coloré, vivant) ; "sobre" ; "imprimable" (noir et blanc). une_page : true si l'utilisateur
+  veut tout sur une page (PhilPDF réduit le texte et passe en deux colonnes). Dans le contenu (Markdown) :
+  * pas de titre « # » au début (le titre est dans "titre") ; sections « ## 1. ... », sous-titres « ### » ;
+  * listes, **gras**, tableaux | courts, SANS colonne vide ni colonne inutile ;
+  * encadrés : une ligne « > [!astuce] <titre facultatif> », « > [!attention] » ou « > [!retenir] », puis le texte
+    sur les lignes suivantes commençant par « > » (listes « > - ... » possibles) ;
+  * images reprises du document : « ![légende](page:17#2) » = figure 2 de la page 17 de la liste IMAGES DU
+    DOCUMENT ci-dessous ; plusieurs images sur la même ligne = côte à côte (étapes 1, 2, 3) ; pour une page
+    scannée sans figure repérée, zone en % de la page : « ![légende](page:5@10,20,60,50) » (gauche, haut, droite,
+    bas). Ne mets une image que si elle aide vraiment à comprendre.
+  avec_releve ajoute le tableau du relevé et les totaux calculés par PhilPDF ; ne recopie pas de totaux dans le
+  contenu, écris seulement le texte (analyse, consignes, remarques).
 
 Si une partie de la demande n'existe pas dans PhilPDF, ne fais pas semblant : dis-le dans "impossible", propose ce qui
 s'en approche le plus, et décris la fonction manquante en une phrase dans "idee".
@@ -242,6 +254,13 @@ def texte_demande(question, historique, onglet):
     if onglet is not None:
         from . import ia
         morceaux.append("TEXTE DU DOCUMENT (pages numérotées)\n" + ia.texte_document(onglet.doc, max_car=MAX_TEXTE))
+        try:
+            from . import fiche_pdf
+            cat = fiche_pdf.catalogue(onglet.doc)
+        except Exception:                                         # noqa: BLE001
+            cat = ""
+        if cat:
+            morceaux.append("IMAGES DU DOCUMENT (figures repérées par PhilPDF, pour creer_document)\n" + cat)
     morceaux.append("DEMANDE DE L'UTILISATEUR\n" + question)
     return "\n\n".join(morceaux)
 
@@ -508,7 +527,19 @@ class Action:
                     " — " + _("{k} introuvable(s) dans le document, écarté(s) des totaux", k=nv) if nv
                     else " — " + _("tous retrouvés dans le document"))
         elif t == "creer_document":
-            self.libelle = _("Créer le document « {t} »", t=a.get("titre") or _("Document"))
+            from . import fiche_pdf
+            trouvees, manquantes = fiche_pdf.images_du_markdown(doc, str(a.get("contenu") or ""))
+            for n, r in trouvees:
+                self.zones.append((n, [r]))
+            theme = a.get("theme") if a.get("theme") in fiche_pdf.THEMES else "fiche"
+            details = [fiche_pdf.nom_theme(theme)]
+            if a.get("une_page"):
+                details.append(_("sur une page"))
+            if trouvees:
+                details.append(_("{n} image(s) reprise(s) du document", n=len(trouvees)))
+            if manquantes:
+                details.append(_("{n} image(s) introuvable(s), ignorée(s)", n=manquantes))
+            self.libelle = _("Créer le document « {t} »", t=a.get("titre") or _("Document")) + " — " + ", ".join(details)
 
     @staticmethod
     def _page(doc, p):
@@ -651,12 +682,18 @@ def faire(actions, onglet, fenetre):
                 if b.get("avec_releve") and (dernier_releve or _releve_du_plan(actions)):
                     md += "\n\n" + releve_markdown(dernier_releve or _releve_du_plan(actions))
                 titre = str(b.get("titre") or _("Document"))
-                nouveau = pdf_depuis_markdown(titre, md)
+                from . import fiche_pdf
+                nouveau, infos = fiche_pdf.creer(titre, md, doc, theme=b.get("theme") or "fiche",
+                                                 couleur=b.get("couleur"), une_page=bool(b.get("une_page")),
+                                                 auteur=(getattr(fenetre, "params", None) or {}).get("auteur") or "PhilPDF")
                 if fenetre is not None:
                     from .document import OngletDocument
                     fenetre.ajouter_onglet(OngletDocument(fenetre.params, biblio=fenetre.biblio, doc=nouveau,
                                                           nom=re.sub(r'[\\/:*?"<>|]+', " ", titre).strip()[:80] + ".pdf"))
-                out.append((a, _("document créé ({n} page(s)), ouvert dans un nouvel onglet", n=len(nouveau))))
+                msg = _("document créé ({n} page(s)), ouvert dans un nouvel onglet", n=len(nouveau))
+                if b.get("une_page") and not infos["une_page_ok"]:
+                    msg += " — " + _("trop de contenu pour une seule page, même en petit et sur deux colonnes")
+                out.append((a, msg))
         except Exception as e:                                   # noqa: BLE001
             out.append((a, _("échec : {e}", e=e)))
     if a_modifier and onglet is not None:
@@ -731,109 +768,10 @@ def _releve_du_plan(actions):
 
 
 # ------------------------------------------------------------------ creer un document (Markdown -> PDF)
-def _inline(t):
-    t = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
-    t = re.sub(r"(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)", r"<i>\1</i>", t)
-    return t
-
-
-def markdown_html(md):
-    """Markdown simple (titres, listes, tableaux, gras, italique, paragraphes) en HTML pour la mise en page PDF."""
-    out, para, liste, table = [], [], None, []
-
-    def fin_para():
-        if para:
-            out.append("<p>" + _inline(" ".join(para)) + "</p>")
-            para.clear()
-
-    def fin_liste():
-        nonlocal liste
-        if liste:
-            balise = "ol" if liste[0] == "ol" else "ul"
-            out.append(f"<{balise}>" + "".join(f"<li>{_inline(x)}</li>" for x in liste[1]) + f"</{balise}>")
-        liste = None
-
-    def fin_table():
-        if table:
-            lignes = [l for l in table if not re.fullmatch(r"\|?[\s:|-]+\|?", l)]
-            html = ["<table>"]
-            for k, l in enumerate(lignes):
-                cases = [c.strip() for c in l.strip().strip("|").split("|")]
-                bal = "th" if k == 0 else "td"
-                html.append("<tr>" + "".join(
-                    f'<{bal}{" class=n" if re.fullmatch(r"[*\s]*-?[\d\s .,]+\s*€?[*\s]*", c) and c.strip("* ") else ""}>'
-                    f"{_inline(c)}</{bal}>" for c in cases) + "</tr>")
-            html.append("</table>")
-            out.append("".join(html))
-            table.clear()
-    for brut in (md or "").replace("\r", "").split("\n"):
-        l = brut.rstrip()
-        if l.strip().startswith("|"):
-            fin_para(), fin_liste()
-            table.append(l.strip())
-            continue
-        fin_table()
-        m = re.match(r"^(#{1,4})\s+(.*)", l)
-        if m:
-            fin_para(), fin_liste()
-            k = len(m.group(1))
-            out.append(f"<h{k}>{_inline(m.group(2))}</h{k}>")
-            continue
-        m = re.match(r"^\s*([-*•]|\d+[.)])\s+(.*)", l)
-        if m:
-            fin_para()
-            genre = "ol" if m.group(1)[0].isdigit() else "ul"
-            nonlocal_liste = liste
-            if nonlocal_liste is None or nonlocal_liste[0] != genre:
-                fin_liste()
-                liste = (genre, [])
-            liste[1].append(m.group(2))
-            continue
-        if re.fullmatch(r"\s*-{3,}\s*", l):
-            fin_para(), fin_liste()
-            out.append("<hr/>")
-            continue
-        if not l.strip():
-            fin_para(), fin_liste()
-            continue
-        fin_liste()
-        para.append(l.strip())
-    fin_para(), fin_liste(), fin_table()
-    return "\n".join(out)
-
-
-CSS = """body {font-family: sans-serif; font-size: 10pt; color: #1f1f1f}
-h1 {font-size: 18pt; color: #c9252d; margin: 0 0 8pt 0}
-h2 {font-size: 13pt; color: #333; margin: 12pt 0 4pt 0}
-h3 {font-size: 11pt; margin: 10pt 0 3pt 0}
-p {text-align: justify; margin: 0 0 6pt 0}
-li {text-align: justify}
-table {border-collapse: collapse; width: 100%; margin: 4pt 0 8pt 0}
-th {background-color: #eeeeee; border: 0.5pt solid #999; padding: 3pt; font-size: 9pt; text-align: left}
-td {border: 0.5pt solid #bbb; padding: 3pt; font-size: 9pt}
-td.n, th.n {text-align: right}
-.pied {font-size: 8pt; color: #777}"""
-
-
-def pdf_depuis_markdown(titre, md):
-    """Nouveau document PDF A4 (paragraphes justifies) a partir du titre et du Markdown."""
-    import datetime
-    html = (f"<h1>{_inline(titre)}</h1>" + markdown_html(md) +
-            f'<p class="pied">{_inline(_("Document créé par l’assistant PhilPDF le {d}", d=datetime.date.today().strftime("%d/%m/%Y")))}</p>')
-    story = fitz.Story(html=html, user_css=CSS)
-    tampon = io.BytesIO()
-    w = fitz.DocumentWriter(tampon)
-    a4 = fitz.paper_rect("a4")
-    cadre = a4 + (50, 50, -50, -55)
-    plus = 1
-    while plus:
-        dev = w.begin_page(a4)
-        plus, _f = story.place(cadre)
-        story.draw(dev)
-        w.end_page()
-    w.close()
-    return fitz.open("pdf", tampon.getvalue())
+def pdf_depuis_markdown(titre, md, doc_source=None, theme="fiche"):
+    """Nouveau document PDF A4 a partir du titre et du Markdown (mise en page : fiche_pdf)."""
+    from . import fiche_pdf
+    return fiche_pdf.creer(titre, md, doc_source, theme=theme)[0]
 
 
 # ------------------------------------------------------------------ appel

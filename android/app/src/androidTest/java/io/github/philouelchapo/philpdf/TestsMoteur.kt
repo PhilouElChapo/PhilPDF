@@ -536,6 +536,50 @@ class TestsMoteur {
         assertTrue("document créé : $t", t.contains("Synthese") && t.contains("Pour Oxia") && t.contains("1 250,00"))
     }
 
+    /** Fiche (assistant creer_document) : figure reperee dans le document, reprise en image, encadres, une page,
+     *  titre unique, colonne vide retiree. */
+    @Test fun ficheEnCouleurAvecImage() {
+        val pdf = PDFDocument()
+        val res = pdf.newDictionary()
+        val fonts = pdf.newDictionary()
+        val f1 = pdf.newDictionary()
+        f1.put("Type", pdf.newName("Font")); f1.put("Subtype", pdf.newName("Type1")); f1.put("BaseFont", pdf.newName("Helvetica"))
+        fonts.put("F1", f1); res.put("Font", fonts)
+        val contenu = "BT /F1 12 Tf 60 760 Td (Nettoyage du filtre de vidange) Tj ET\n" +
+            "0.8 0.9 1 rg 0 0 0 RG 2 w 60 620 200 120 re B\n1 0 0 RG 3 w 120 680 m 200 680 l S"
+        pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, 595f, 842f), 0, res, contenu))
+        val f = File(dossier, "fiche_source.pdf")
+        pdf.save(f.absolutePath, "")
+        pdf.destroy()
+        val d = ouvrir(f)
+        val cat = runBlocking { d.catalogueFigures() }
+        assertTrue("catalogue : $cat", cat.contains("page 1 #1") && cat.contains("filtre"))
+        val md = "# Titre en double\n## 1. Programmes\n| Programme | Durée | Vide |\n|---|---|---|\n| Mix | 1 h 20 | |\n\n" +
+            "> [!astuce] Couleurs\n> Lavez à 30 °C.\n\n![Le filtre](page:1#1)\n\n> [!attention]\n> - Débranchez.\n"
+        val (zones, images, manquantes) = runBlocking { d.imagesDuMarkdown(md, true) }
+        assertTrue("images : $zones $manquantes", zones.size == 1 && images.size == 1 && manquantes == 0)
+        val dest = File(dossier, "fiche.pdf")
+        val infos = FichePdf.creer("Fiche", md, images, "fiche", null, true, dest)
+        val doc = com.artifex.mupdf.fitz.Document.openDocument(dest.absolutePath)
+        val t = doc.loadPage(0).toStructuredText().asText()
+        assertTrue("fiche : $infos / $t", infos.pages == 1 && doc.countPages() == 1 && t.contains("Fiche") &&
+            !t.contains("Titre en double") && !t.contains("Vide") && t.contains("Programmes") && t.contains("Débranchez"))
+        var nImages = 0
+        val st = doc.loadPage(0).toStructuredText("preserve-images")
+        st.walk(object : com.artifex.mupdf.fitz.StructuredTextWalker {
+            override fun onImageBlock(bbox: Rect?, transform: com.artifex.mupdf.fitz.Matrix?, image: com.artifex.mupdf.fitz.Image?) { nImages++ }
+            override fun beginTextBlock(bbox: Rect?, flags: Int) {}
+            override fun endTextBlock() {}
+            override fun beginLine(bbox: Rect?, wmode: Int, dir: Point?) {}
+            override fun endLine() {}
+            override fun onChar(c: Int, origin: Point?, font: com.artifex.mupdf.fitz.Font?, size: Float, q: com.artifex.mupdf.fitz.Quad?, argb: Int, flags: Int, bidi: Int) {}
+            override fun beginStruct(standard: String?, raw: String?, index: Int) {}
+            override fun endStruct() {}
+            override fun onVector(bbox: Rect?, info: com.artifex.mupdf.fitz.StructuredTextWalker.VectorInfo?, argb: Int) {}
+        })
+        assertTrue("image dans la fiche : $nImages", nImages == 1)
+    }
+
     /** Remplacer partout (assistant) : le mot change, la police d'origine et le gras du libelle restent ; un seul
      *  « Annuler » remet tout. */
     @Test fun remplacerToutGardeLaPolice() {

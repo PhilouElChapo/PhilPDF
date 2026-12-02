@@ -305,7 +305,7 @@ fun Lecteur(doc: DocumentPdf, ouvrirFichier: (java.io.File) -> Unit = {}, fermer
             }) { Text(stringResource(R.string.texte_dessine_rendre)) } },
             dismissButton = { TextButton(onClick = { etat.dessine = null }) { Text(stringResource(R.string.annuler)) } })
     }
-    if (etat.resumeIa) ResumeIa(etat) { etat.resumeIa = false }
+    if (etat.resumeIa) ResumeIa(etat, ouvrirFichier) { etat.resumeIa = false }
     if (etat.reglagesIa) ReglagesIa { etat.reglagesIa = false }
     etat.redresser?.let { n -> RedresserPage(etat, n) { etat.redresser = null } }
     if (etat.filigrane) FiligraneEnteteUi(etat) { etat.filigrane = false }

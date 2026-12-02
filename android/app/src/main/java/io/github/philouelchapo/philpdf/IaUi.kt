@@ -292,7 +292,7 @@ fun lireResume(j: JSONObject): ResultatResume {
 
 /** Resumer avec l'IA : consigne (facultative), envoi, puis le resume, ses dates (agenda), copier, partager, note. */
 @Composable
-fun ResumeIa(etat: EtatLecteur, fermer: () -> Unit) {
+fun ResumeIa(etat: EtatLecteur, ouvrirFichier: (java.io.File) -> Unit = {}, fermer: () -> Unit) {
     val ctx = LocalContext.current
     val texte by produceState<String?>(null, etat.doc) { value = try { etat.doc.texteDocument() } catch (_: Exception) { "" } }
     var demande by remember { mutableStateOf<Pair<String, String?>?>(null) }
@@ -304,7 +304,7 @@ fun ResumeIa(etat: EtatLecteur, fermer: () -> Unit) {
             text = { Text(stringResource(R.string.ia_sans_texte)) },
             confirmButton = { if (etat.doc.modifiable) TextButton(onClick = { fermer(); etat.ocr = 0 }) { Text(stringResource(R.string.ocr_titre_menu)) } },
             dismissButton = { TextButton(onClick = fermer) { Text(stringResource(R.string.fermer)) } })
-        resultat != null -> EcranResume(etat, resultat!!, fermer)
+        resultat != null -> EcranResume(etat, resultat!!, fermer, ouvrirFichier = ouvrirFichier)
         demande == null -> ConsigneIa(stringResource(R.string.ia_resumer), "resume", consignesResume(), false, fermer) { c, m -> demande = c to m }
         else -> {
             val (perso, m) = demande!!
@@ -317,7 +317,8 @@ fun ResumeIa(etat: EtatLecteur, fermer: () -> Unit) {
 }
 
 @Composable
-private fun EcranResume(etat: EtatLecteur, r: ResultatResume, fermer: () -> Unit, titre: Int = R.string.ia_resume_titre) {
+private fun EcranResume(etat: EtatLecteur, r: ResultatResume, fermer: () -> Unit, titre: Int = R.string.ia_resume_titre,
+                        ouvrirFichier: ((java.io.File) -> Unit)? = null) {
     val ctx = LocalContext.current
     val portee = rememberCoroutineScope()
     val brut = remember(r) { texteSimple(r.texte) }
@@ -374,6 +375,22 @@ private fun EcranResume(etat: EtatLecteur, r: ResultatResume, fermer: () -> Unit
                             android.widget.Toast.makeText(ctx, ctx.getString(if (ok) R.string.ia_note_ajoutee else R.string.action_impossible), android.widget.Toast.LENGTH_LONG).show()
                         }
                     }) { Text(stringResource(R.string.ia_note_page1)) }
+                    if (ouvrirFichier != null) OutlinedButton(onClick = {
+                        portee.launch {
+                            try {
+                                val nom = etat.doc.nom.replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), "")
+                                val t = ctx.getString(R.string.ia_resume_de, nom)
+                                val dest = java.io.File(ctx.cacheDir, "ouverts/assistant/" + t.replace(Regex("[\\\\/:*?\"<>|]+"), " ").trim().take(80) + ".pdf")
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    FichePdf.creer(t, r.texte, emptyMap(), "fiche", null, false, dest)
+                                }
+                                fermer(); ouvrirFichier(dest)
+                            } catch (e: Exception) {
+                                Journal.ecrire("ia", "PDF du résumé : $e")
+                                android.widget.Toast.makeText(ctx, ctx.getString(R.string.action_impossible), android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }) { Text(stringResource(R.string.fiche_pdf_resume)) }
                     Button(onClick = fermer, colors = ButtonDefaults.buttonColors(containerColor = ROUGE)) { Text(stringResource(R.string.fermer)) }
                 }
             }

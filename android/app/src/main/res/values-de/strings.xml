@@ -1112,4 +1112,17 @@
     <string name="partage_copie_compte">Kopie an %1$s senden</string>
     <string name="partage_copie_compte_aide">Ihr bevorzugtes Konto (%1$s): Sie wählen den Ordner, das PDF wird dort unverändert abgelegt, ohne öffentlichen Link. Ein anderes Konto wählen Sie oben im nächsten Bildschirm; Ihr Dokument behält seinen Speicherort.</string>
     <string name="empl_copie_envoyee">Kopie an %1$s gesendet: %2$s</string>
+    <string name="fiche_pratique">Praxisblatt</string>
+    <string name="fiche_sobre">Schlicht</string>
+    <string name="fiche_imprimable">Druckbar schwarz-weiß</string>
+    <string name="fiche_astuce">Tipp</string>
+    <string name="fiche_attention">Achtung</string>
+    <string name="fiche_retenir">Merken</string>
+    <string name="fiche_info">Info</string>
+    <string name="fiche_une_page">auf einer Seite</string>
+    <string name="fiche_images_reprises">%1$d Bild(er) aus dem Dokument</string>
+    <string name="fiche_images_introuvables">%1$d Bild(er) nicht gefunden, übergangen</string>
+    <string name="fiche_trop_long">zu viel Inhalt für eine Seite, selbst klein und zweispaltig</string>
+    <string name="fiche_pdf_resume">PDF aus dieser Zusammenfassung erstellen</string>
+    <string name="fiche_pied">Dokument erstellt von PhilPDF am %1$s</string>
 </resources>

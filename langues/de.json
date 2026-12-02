@@ -3316,5 +3316,19 @@
  "Enregistrement : écriture du fichier...": "Speichern: Datei wird geschrieben...",
  "{e} : {s} s": "{e}: {s} s",
  "Page {p}": "Seite {p}",
- "Fichier écrit : {s} s": "Datei geschrieben: {s} s"
+ "Fichier écrit : {s} s": "Datei geschrieben: {s} s",
+ "Astuce": "Tipp",
+ "Attention": "Achtung",
+ "A retenir": "Merken",
+ "Info": "Info",
+ "Fiche pratique": "Praxisblatt",
+ "Sobre": "Schlicht",
+ "Imprimable noir et blanc": "Druckbar schwarz-weiß",
+ "sur une page": "auf einer Seite",
+ "{n} image(s) reprise(s) du document": "{n} Bild(er) aus dem Dokument",
+ "{n} image(s) introuvable(s), ignorée(s)": "{n} Bild(er) nicht gefunden, übergangen",
+ "trop de contenu pour une seule page, même en petit et sur deux colonnes": "zu viel Inhalt für eine Seite, selbst klein und zweispaltig",
+ "Créer un PDF de ce résumé": "PDF aus dieser Zusammenfassung erstellen",
+ "Fiche claire et en couleur (même mise en page que l'assistant), ouverte dans un nouvel onglet.": "Übersichtliches, farbiges Blatt (gleiches Layout wie der Assistent), in einem neuen Tab geöffnet.",
+ "Document créé par PhilPDF le {d}": "Dokument erstellt von PhilPDF am {d}"
 }

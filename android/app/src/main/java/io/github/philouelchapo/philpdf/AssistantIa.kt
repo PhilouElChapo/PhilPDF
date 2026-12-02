@@ -97,7 +97,20 @@ object AssistantIa {
 - {"type": "lire", "page": n}
 - {"type": "releve", "titre": "...", "lignes": [{"groupe": "...", "categorie": "...", "libelle": "...",
    "montant": "<montant EXACT tel qu'écrit>", "page": n}]}  : ne calcule AUCUN total, PhilPDF additionne.
-- {"type": "creer_document", "titre": "...", "contenu": "<Markdown>", "avec_releve": true|false}
+- {"type": "creer_document", "titre": "...", "contenu": "<Markdown>", "theme": "fiche|sobre|imprimable",
+   "couleur": "<couleur d'accent, seulement si demandée>", "une_page": true|false, "avec_releve": true|false}
+  : nouveau PDF mis en page et en couleur par PhilPDF (bandeau de titre, titres numérotés, tableaux zébrés).
+  "fiche" par défaut (coloré, vivant) ; "sobre" ; "imprimable" (noir et blanc). une_page : true si l'utilisateur
+  veut tout sur une page (PhilPDF réduit le texte et passe en deux colonnes). Dans le contenu (Markdown) :
+  * pas de titre « # » au début (le titre est dans "titre") ; sections « ## 1. ... », sous-titres « ### » ;
+  * listes, **gras**, tableaux | courts, SANS colonne vide ni colonne inutile ;
+  * encadrés : une ligne « > [!astuce] <titre facultatif> », « > [!attention] » ou « > [!retenir] », puis le texte
+    sur les lignes suivantes commençant par « > » (listes « > - ... » possibles) ;
+  * images reprises du document : « ![légende](page:17#2) » = figure 2 de la page 17 de la liste IMAGES DU
+    DOCUMENT ; plusieurs images sur la même ligne = côte à côte (étapes 1, 2, 3) ; pour une page scannée sans
+    figure repérée, zone en % de la page : « ![légende](page:5@10,20,60,50) » (gauche, haut, droite, bas).
+    Ne mets une image que si elle aide vraiment à comprendre.
+  avec_releve ajoute le tableau du relevé et les totaux calculés par PhilPDF (ne recopie pas de totaux).
 Si une partie de la demande n'existe pas dans PhilPDF : "impossible" (ce qui manque) et "idee" (une phrase).
 Réponds uniquement par un objet JSON :
 {"reponse": "<Markdown court>", "etapes": [...], "actions": [...], "impossible": "", "idee": ""}
@@ -180,86 +193,7 @@ ETAT"""
         }
     }
 
-    // ---------------------------------------------------------------- Markdown -> HTML -> PDF (moteur HTML de MuPDF)
-    private fun enLigne(t0: String): String {
-        var t = t0.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        t = t.replace(Regex("\\*\\*(.+?)\\*\\*"), "<b>$1</b>")
-        t = t.replace(Regex("(?<!\\*)\\*(?!\\s)(.+?)(?<!\\s)\\*(?!\\*)"), "<i>$1</i>")
-        return t
-    }
-
-    fun markdownHtml(md: String): String {
-        val out = StringBuilder(); val para = ArrayList<String>(); var liste: Pair<String, MutableList<String>>? = null
-        val table = ArrayList<String>()
-        fun finPara() { if (para.isNotEmpty()) { out.append("<p>").append(enLigne(para.joinToString(" "))).append("</p>\n"); para.clear() } }
-        fun finListe() { liste?.let { (g, l) -> out.append("<$g>").append(l.joinToString("") { "<li>${enLigne(it)}</li>" }).append("</$g>\n") }; liste = null }
-        fun finTable() {
-            if (table.isEmpty()) return
-            out.append("<table>")
-            table.filter { !Regex("\\|?[\\s:|-]+\\|?").matches(it) }.forEachIndexed { k, l ->
-                val b = if (k == 0) "th" else "td"
-                out.append("<tr>")
-                l.trim().trim('|').split('|').map { it.trim() }.forEach { c ->
-                    val num = Regex("[*\\s]*-?[\\d\\s .,]+\\s*€?[*\\s]*").matches(c) && c.trim('*', ' ').isNotEmpty()
-                    out.append("<$b${if (num) " class=\"n\"" else ""}>${enLigne(c)}</$b>")
-                }
-                out.append("</tr>")
-            }
-            out.append("</table>\n"); table.clear()
-        }
-        for (brut in md.replace("\r", "").split("\n")) {
-            val l = brut.trimEnd()
-            if (l.trim().startsWith("|")) { finPara(); finListe(); table += l.trim(); continue }
-            finTable()
-            val titre = Regex("^(#{1,4})\\s+(.*)").find(l)
-            if (titre != null) {
-                finPara(); finListe(); val k = titre.groupValues[1].length
-                out.append("<h$k>${enLigne(titre.groupValues[2])}</h$k>\n")
-            } else {
-                val li = Regex("^\\s*([-*•]|\\d+[.)])\\s+(.*)").find(l)
-                when {
-                    li != null -> { finPara(); val g = if (li.groupValues[1][0].isDigit()) "ol" else "ul"
-                        if (liste?.first != g) { finListe(); liste = g to ArrayList() }; liste!!.second += li.groupValues[2] }
-                    Regex("\\s*-{3,}\\s*").matches(l) -> { finPara(); finListe(); out.append("<hr/>\n") }
-                    l.isBlank() -> { finPara(); finListe() }
-                    else -> { finListe(); para += l.trim() }
-                }
-            }
-        }
-        finPara(); finListe(); finTable()
-        return out.toString()
-    }
-
-    private const val CSS = """@page { margin: 50pt 50pt 55pt 50pt }
-body { font-family: sans-serif; font-size: 10pt; color: #1f1f1f }
-h1 { font-size: 18pt; color: #c9252d } h2 { font-size: 13pt; color: #333 } h3 { font-size: 11pt }
-p, li { text-align: justify }
-table { border-collapse: collapse; width: 100% }
-th { background-color: #eeeeee; border: 0.5pt solid #999; padding: 3pt; font-size: 9pt; text-align: left }
-td { border: 0.5pt solid #bbb; padding: 3pt; font-size: 9pt }
-td.n, th.n { text-align: right }
-.pied { font-size: 8pt; color: #777 }"""
-
-    fun creerPdf(titre: String, md: String, dest: File) {
-        val jour = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.FRANCE).format(java.util.Date())
-        val html = "<html><head><style>$CSS</style></head><body><h1>${enLigne(titre)}</h1>" + markdownHtml(md) +
-            "<p class=\"pied\">${enLigne(Textes.t(R.string.asi_pied, jour))}</p></body></html>"
-        val d = com.artifex.mupdf.fitz.Document.openDocument(html.toByteArray(Charsets.UTF_8), "text/html")
-        try {
-            d.layout(595f, 842f, 10f)
-            val w = com.artifex.mupdf.fitz.DocumentWriter(dest.absolutePath, "pdf", "")
-            try {
-                for (i in 0 until d.countPages()) {
-                    val pg = d.loadPage(i)
-                    try {
-                        val dev = w.beginPage(pg.bounds)
-                        pg.run(dev, com.artifex.mupdf.fitz.Matrix.Identity(), null)
-                        w.endPage()
-                    } finally { pg.destroy() }
-                }
-            } finally { w.close() }
-        } finally { d.destroy() }
-    }
+    // Markdown -> PDF : FichePdf (themes, encadres, images du document, une page)
 }
 
 /** Une action proposee par l'IA, preparee (zones a montrer) avant tout changement. */
@@ -383,7 +317,16 @@ suspend fun preparerActions(etat: EtatLecteur, plan: JSONObject, nPages: Int): L
                 a.libelle = Textes.t(R.string.asi_libelle_releve, r.titre, r.lignes.size) + " — " +
                     if (r.nonVerifies > 0) Textes.t(R.string.asi_ecartes_n, r.nonVerifies) else Textes.t(R.string.asi_tous)
             }
-            "creer_document" -> a.libelle = Textes.t(R.string.asi_creer, b.optString("titre").ifBlank { "Document" })
+            "creer_document" -> {
+                val (zones, _, manquantes) = etat.doc.imagesDuMarkdown(b.optString("contenu"), false)
+                a.zones = zones.map { it.first to listOf(it.second) }
+                val theme = b.optString("theme").let { if (it in FichePdf.THEMES) it else "fiche" }
+                val details = arrayListOf(FichePdf.nomTheme(theme))
+                if (b.optBoolean("une_page")) details += Textes.t(R.string.fiche_une_page)
+                if (zones.isNotEmpty()) details += Textes.t(R.string.fiche_images_reprises, zones.size)
+                if (manquantes > 0) details += Textes.t(R.string.fiche_images_introuvables, manquantes)
+                a.libelle = Textes.t(R.string.asi_creer, b.optString("titre").ifBlank { "Document" }) + " — " + details.joinToString(", ")
+            }
         }
         out += a
     }
@@ -466,9 +409,14 @@ suspend fun faireActions(ctx: Context, etat: EtatLecteur, actions: List<ActionAs
                     val titre = b.optString("titre").ifBlank { "Document" }
                     val dest = File(ctx.cacheDir, "ouverts/assistant/" + titre.replace(Regex("[\\\\/:*?\"<>|]+"), " ").trim().take(80) + ".pdf")
                     dest.parentFile?.mkdirs()
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AssistantIa.creerPdf(titre, md, dest) }
+                    val images = etat.doc.imagesDuMarkdown(md, true).second
+                    val infos = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        FichePdf.creer(titre, md, images, b.optString("theme"), b.optString("couleur").ifBlank { null },
+                            b.optBoolean("une_page"), dest)
+                    }
                     ouvrirFichier(dest)
-                    Textes.t(R.string.asi_document_cree)
+                    Textes.t(R.string.asi_document_cree) +
+                        if (b.optBoolean("une_page") && !infos.unePageOk) " — " + Textes.t(R.string.fiche_trop_long) else ""
                 }
                 else -> Textes.t(R.string.asi_inconnue)
             }
@@ -509,9 +457,11 @@ fun AssistantUi(etat: EtatLecteur, nPages: Int, ouvrirFichier: (File) -> Unit, f
         portee.launch {
             try {
                 val texte = etat.doc.texteDocument(90_000)
+                val figures = try { etat.doc.catalogueFigures() } catch (_: Exception) { "" }
+                val blocFigures = if (figures.isNotBlank()) "\n\nIMAGES DU DOCUMENT (figures repérées par PhilPDF, pour creer_document)\n$figures" else ""
                 val hist = messages.dropLast(1).takeLast(8).joinToString("\n") { (if (it.deVous) "Utilisateur : " else "Assistant : ") + it.texte.take(1200) }
                 val r = Ia.lireJson(Ia.demander(ctx, AssistantIa.consignes(ctx, etat),
-                    (if (hist.isNotBlank()) "$hist\n\n" else "") + "TEXTE DU DOCUMENT (pages numérotées)\n$texte\n\nDEMANDE DE L'UTILISATEUR\n$q",
+                    (if (hist.isNotBlank()) "$hist\n\n" else "") + "TEXTE DU DOCUMENT (pages numérotées)\n$texte$blocFigures\n\nDEMANDE DE L'UTILISATEUR\n$q",
                     json = true, maxJetons = 12000))
                 var rep = r.optString("reponse")
                 if (r.optString("impossible").isNotBlank()) rep += "\n\n" + ctx.getString(R.string.asi_impossible) + " " + r.optString("impossible")

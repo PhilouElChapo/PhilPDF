@@ -10,6 +10,16 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.25
+- Assistant, « Créer un document » : le PDF créé est une vraie fiche, claire et en couleur. Il a un bandeau de
+  titre, des titres numérotés en pastille, des tableaux zébrés et des encadrés « Astuce » (vert), « Attention »
+  (orange) et « A retenir ». Trois thèmes : Fiche pratique (par défaut), Sobre, Imprimable noir et blanc ; une
+  couleur d'accent au choix (« en vert »).
+- Les images du document sont reprises : l'assistant choisit les illustrations utiles (photo de l'appareil, étapes
+  de nettoyage...), entourées en pointillés violets dans l'aperçu avant « Oui » ; plusieurs étapes côte à côte.
+- « Sur une page » : le texte est réduit puis passe sur deux colonnes jusqu'à ce que tout tienne.
+- Résumé IA : nouveau bouton « Créer un PDF de ce résumé », même mise en page.
+
 1.27.24
 - Partager : nouvelle ligne « Envoyer une copie sur <compte préféré> » (pCloud, NAS, Drive...) : vous choisissez le
   dossier, le PDF y est déposé tel quel, sans lien public ; un autre compte se choisit en haut de l'écran ; le
@@ -672,6 +682,18 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.124
+- Assistant, « Créer un document » : le PDF créé est une vraie fiche, claire et en couleur. Il a un bandeau de
+  titre, des titres numérotés en pastille, des tableaux zébrés et des encadrés « Astuce » (vert), « Attention »
+  (orange) et « A retenir ». Trois thèmes : Fiche pratique (par défaut), Sobre, Imprimable noir et blanc ; une
+  couleur d'accent au choix (« en bleu »).
+- Les images du document sont reprises : l'assistant choisit les illustrations utiles (photo de l'appareil, étapes
+  de nettoyage...), entourées en pointillés violets dans l'aperçu avant « Oui » ; plusieurs étapes côte à côte.
+- « Sur une page » : le texte est réduit puis passe sur deux colonnes jusqu'à ce que tout tienne.
+- Corrigé : le titre n'apparaît plus deux fois, les fonds gris des tableaux ne se répètent plus en fantôme sur
+  les pages suivantes, les colonnes vides sont retirées et un tableau trop long est coupé avec son en-tête répété.
+- Résumé IA : nouveau bouton « Créer un PDF de ce résumé », même mise en page.
 
 0.9.123
 - Reconnaissance du texte (OCR) : l'enregistrement avance page par page (« Enregistrement : page 5 sur 21... ») et

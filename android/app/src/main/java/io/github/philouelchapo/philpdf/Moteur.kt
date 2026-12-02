@@ -1930,6 +1930,51 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
     }
 
     /** Texte de chaque page (verifier un montant releve par l'IA). */
+    // ------------------------------------------------------------ figures (assistant : creer_document, comme sous Windows)
+    private val cacheFigures = HashMap<Pair<Int, Int>, List<FichePdf.Figure>>()
+
+    private fun figuresSansVerrou(n: Int): List<FichePdf.Figure> = cacheFigures.getOrPut(n to pagesVersion) {
+        val pg = doc.loadPage(n)
+        try { FichePdf.figuresPage(pg) } catch (e: Exception) { Journal.ecrire("assistant", "figures page ${n + 1} : $e"); emptyList() }
+        finally { pg.destroy() }
+    }
+
+    private fun bornesSansVerrou(n: Int): Rect { val pg = doc.loadPage(n); try { return Rect(pg.bounds) } finally { pg.destroy() } }
+
+    /** Liste des figures pour l'IA : « page 17 #2 : dessin 346×110 pt, près de « ... » ». */
+    suspend fun catalogueFigures(maxPages: Int = 60, maxFigures: Int = 90): String = verrou.withLock {
+        withContext(Dispatchers.IO) {
+            val l = ArrayList<String>()
+            loop@ for (n in 0 until minOf(doc.countPages(), maxPages)) {
+                figuresSansVerrou(n).forEachIndexed { k, f ->
+                    l += FichePdf.ligneCatalogue(n + 1, k + 1, f)
+                    if (l.size >= maxFigures) return@withContext l.joinToString("\n")
+                }
+            }
+            l.joinToString("\n")
+        }
+    }
+
+    /** Images citees dans le Markdown : zones (apercu), images pretes et nombre de references introuvables. */
+    suspend fun imagesDuMarkdown(md: String, rendre: Boolean): Triple<List<Pair<Int, Rect>>, Map<String, FichePdf.ImageFiche>, Int> =
+        verrou.withLock {
+            withContext(Dispatchers.IO) {
+                val zones = ArrayList<Pair<Int, Rect>>(); val images = HashMap<String, FichePdf.ImageFiche>(); var manquantes = 0
+                val n = doc.countPages()
+                for (m in FichePdf.RE_IMAGE.findAll(md)) {
+                    val r = try { FichePdf.resoudre(m, n, ::bornesSansVerrou, ::figuresSansVerrou) } catch (_: Exception) { null }
+                    if (r == null) { manquantes++; continue }
+                    zones += r
+                    if (rendre && m.value !in images) {
+                        val pg = doc.loadPage(r.first)
+                        try { images[m.value] = FichePdf.rendre(pg, r.second) } catch (e: Exception) { Journal.ecrire("assistant", "image : $e") }
+                        finally { pg.destroy() }
+                    }
+                }
+                Triple(zones, images, manquantes)
+            }
+        }
+
     suspend fun textesPages(): List<String> = verrou.withLock {
         withContext(Dispatchers.IO) {
             (0 until doc.countPages()).map { i ->
