@@ -921,7 +921,7 @@
     <string name="autres_comptes_aide">Jedes verbundene Konto kann durchsucht werden, Dateien empfangen, per Link teilen und Dokumente ablegen. Ein neues Konto entfernt nie die anderen.</string>
     <string name="compte_synchro">Einstellungs-Sync</string>
     <string name="compte_prefere">bevorzugt zum Senden und Lesen</string>
-    <string name="prefere_aide">★ Bevorzugt zum Senden und Lesen in der Cloud: Dieses Konto steht an erster Stelle, um Ihre PDFs zu öffnen, zu senden, per Link zu teilen und abzulegen (sonst das Sync-Konto).</string>
+    <string name="prefere_aide">★ Bevorzugt für Senden und Lesen in der Cloud: Dieses Konto kommt zuerst, um PDFs zu öffnen, eine Kopie zu senden, in der Cloud zu speichern und abzulegen (sonst das Sync-Konto). Freigabelinks bleiben auf dem Sync-Drive, damit alle Ihre Geräte sie sehen.</string>
     <string name="pcloud_dav_aide">Ihre pCloud-E-Mail-Adresse und Ihr Passwort (WebDAV-Zugang von pCloud, in den kostenpflichtigen Tarifen enthalten). Der Server in Europa oder den USA wird automatisch gefunden. Das Passwort bleibt verschlüsselt auf diesem Telefon. Mit Zwei-Faktor-Bestätigung die E-Mail „New login attempt“ von pCloud bestätigen.</string>
     <string name="pcloud_email">pCloud-E-Mail-Adresse</string>
     <string name="pcloud_mdp">pCloud-Passwort</string>
@@ -1109,4 +1109,7 @@
     <string name="asi_ecrire">„%1$s“ auf Seite %2$d schreiben</string>
     <string name="asi_signet">Lesezeichen „%1$s“ zu Seite %2$d</string>
     <string name="asi_paragraphes">%1$d Absatz/Absätze neu geschrieben</string>
+    <string name="partage_copie_compte">Kopie an %1$s senden</string>
+    <string name="partage_copie_compte_aide">Ihr bevorzugtes Konto (%1$s): Sie wählen den Ordner, das PDF wird dort unverändert abgelegt, ohne öffentlichen Link. Ein anderes Konto wählen Sie oben im nächsten Bildschirm; Ihr Dokument behält seinen Speicherort.</string>
+    <string name="empl_copie_envoyee">Kopie an %1$s gesendet: %2$s</string>
 </resources>

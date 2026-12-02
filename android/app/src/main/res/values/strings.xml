@@ -922,7 +922,7 @@
     <string name="autres_comptes_aide">Each linked account can be browsed, receive files, share by link and file documents. Adding an account never removes the others.</string>
     <string name="compte_synchro">settings sync</string>
     <string name="compte_prefere">preferred for sending and reading</string>
-    <string name="prefere_aide">★ Preferred for sending and reading in the cloud: this account comes first to open your PDFs, send them, share by link and file them (otherwise the sync account).</string>
+    <string name="prefere_aide">★ Preferred for sending and reading in the cloud: this account comes first to open your PDFs, send a copy, save them to the cloud and file them (otherwise the sync account). Share links stay on the sync Drive, so all your devices see them.</string>
     <string name="pcloud_dav_aide">Your pCloud e-mail address and password (pCloud WebDAV access, included in paid pCloud plans). The server, in Europe or the United States, is found automatically. The password stays encrypted on this phone. With two-step verification, accept pCloud\'s \"New login attempt\" e-mail.</string>
     <string name="pcloud_email">pCloud e-mail address</string>
     <string name="pcloud_mdp">pCloud password</string>
@@ -1110,4 +1110,7 @@
     <string name="asi_ecrire">Write “%1$s” on page %2$d</string>
     <string name="asi_signet">Bookmark “%1$s” to page %2$d</string>
     <string name="asi_paragraphes">%1$d paragraph(s) rewritten</string>
+    <string name="partage_copie_compte">Send a copy to %1$s</string>
+    <string name="partage_copie_compte_aide">Your preferred account (%1$s): you choose the folder, the PDF is placed there as is, without a public link. Another account can be picked at the top of the next screen; your document keeps its location.</string>
+    <string name="empl_copie_envoyee">Copy sent to %1$s: %2$s</string>
 </resources>

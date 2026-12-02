@@ -921,7 +921,7 @@
     <string name="autres_comptes_aide">Ogni account collegato si può sfogliare, ricevere file, condividere tramite link e archiviare. Aggiungere un account non rimuove mai gli altri.</string>
     <string name="compte_synchro">sincronizzazione impostazioni</string>
     <string name="compte_prefere">preferito per invii e lettura</string>
-    <string name="prefere_aide">★ Preferito per invii e lettura nel cloud: questo account viene per primo per aprire i PDF, inviarli, condividerli tramite link e archiviarli (altrimenti quello di sincronizzazione).</string>
+    <string name="prefere_aide">★ Preferito per invii e lettura nel cloud: questo account viene prima per aprire i PDF, inviarne una copia, salvarli nel cloud e classificarli (altrimenti quello di sincronizzazione). I link di condivisione restano sul Drive di sincronizzazione, così tutti i dispositivi li vedono.</string>
     <string name="pcloud_dav_aide">Il tuo indirizzo e-mail e la password di pCloud (accesso WebDAV di pCloud, incluso nei piani a pagamento). Il server, in Europa o negli Stati Uniti, viene trovato da solo. La password resta cifrata su questo telefono. Con la verifica in due passaggi, accetta l\'e-mail «New login attempt» di pCloud.</string>
     <string name="pcloud_email">E-mail pCloud</string>
     <string name="pcloud_mdp">Password pCloud</string>
@@ -1109,4 +1109,7 @@
     <string name="asi_ecrire">Scrivere «%1$s» a pagina %2$d</string>
     <string name="asi_signet">Segnalibro «%1$s» alla pagina %2$d</string>
     <string name="asi_paragraphes">%1$d paragrafo/i riscritto/i</string>
+    <string name="partage_copie_compte">Invia una copia su %1$s</string>
+    <string name="partage_copie_compte_aide">Il vostro account preferito (%1$s): scegliete la cartella, il PDF vi viene depositato così com\'è, senza link pubblico. Un altro account si sceglie in alto nella schermata successiva; il documento resta dov\'è.</string>
+    <string name="empl_copie_envoyee">Copia inviata su %1$s: %2$s</string>
 </resources>

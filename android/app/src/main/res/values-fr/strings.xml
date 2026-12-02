@@ -922,7 +922,7 @@
     <string name="autres_comptes_aide">Chaque compte relié peut être parcouru, recevoir des fichiers, partager par lien et classer. Ajouter un compte ne retire jamais les autres.</string>
     <string name="compte_synchro">synchro des réglages</string>
     <string name="compte_prefere">préféré pour les envois et la lecture</string>
-    <string name="prefere_aide">★ Préféré pour les envois et la lecture dans le cloud : ce compte vient en premier pour ouvrir vos PDF, les envoyer, les partager par lien et les classer (sinon celui de la synchro).</string>
+    <string name="prefere_aide">★ Préféré pour les envois et la lecture dans le cloud : ce compte vient en premier pour ouvrir vos PDF, en envoyer une copie, les enregistrer dans le cloud et les classer (sinon celui de la synchro). Les liens de partage, eux, restent sur le Drive de synchronisation, pour que tous vos appareils les voient.</string>
     <string name="pcloud_dav_aide">Votre adresse e-mail et votre mot de passe pCloud (accès WebDAV de pCloud, compris dans les offres payantes). Le serveur, en Europe ou aux Etats-Unis, est trouvé seul. Le mot de passe reste chiffré sur ce téléphone. Avec la validation en deux étapes, acceptez l\'e-mail « New login attempt » de pCloud.</string>
     <string name="pcloud_email">Adresse e-mail pCloud</string>
     <string name="pcloud_mdp">Mot de passe pCloud</string>
@@ -1110,4 +1110,7 @@
     <string name="asi_ecrire">Écrire « %1$s » page %2$d</string>
     <string name="asi_signet">Signet « %1$s » vers la page %2$d</string>
     <string name="asi_paragraphes">%1$d paragraphe(s) réécrit(s)</string>
+    <string name="partage_copie_compte">Envoyer une copie sur %1$s</string>
+    <string name="partage_copie_compte_aide">Votre compte préféré (%1$s) : vous choisissez le dossier, le PDF y est déposé tel quel, sans lien public. Un autre compte se choisit en haut de l\'écran suivant ; votre document garde son emplacement.</string>
+    <string name="empl_copie_envoyee">Copie envoyée sur %1$s : %2$s</string>
 </resources>

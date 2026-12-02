@@ -121,6 +121,7 @@ class EtatLecteur(val doc: DocumentPdf, val liste: LazyListState) {
     var lecture by mutableStateOf<LectureVoix?>(null)        // lecture a voix haute en cours
     var lectureZone by mutableStateOf<Pair<Int, com.artifex.mupdf.fitz.Rect>?>(null)
     var assistant by mutableStateOf(false)                   // « Assistant PhilPDF »
+    var envoyerCopie by mutableStateOf<Nuage?>(null)         // « Partager › Envoyer une copie sur ce compte »
     val assistantMessages = androidx.compose.runtime.mutableStateListOf<MessageAssistant>()
     var assistantZones by mutableStateOf<List<Pair<Int, com.artifex.mupdf.fitz.Rect>>>(emptyList())   // apercu (pointilles)
     var ouvrirVolet by mutableStateOf<Volet?>(null)          // « Montre-moi » : ouvrir le menu Plus...
@@ -208,15 +209,20 @@ fun Lecteur(doc: DocumentPdf, ouvrirFichier: (java.io.File) -> Unit = {}, fermer
     // cloud » ouvre le compte prefere (pCloud, kDrive, WebDAV...), on peut y changer de compte
     var sousCompte by remember { mutableStateOf<Pair<String, Nuage>?>(null) }
     val parcourables = remember { comptesParcourables(ctx) }
+    // « Partager › Envoyer une copie sur un compte » : meme ecran, mais le document garde son emplacement
+    var copieSeule by remember { mutableStateOf(false) }
+    LaunchedEffect(etat.envoyerCopie) {
+        etat.envoyerCopie?.let { c -> etat.envoyerCopie = null; copieSeule = true; sousCompte = doc.nom to c }
+    }
     LaunchedEffect(etat.enregistrerSous) { etat.enregistrerSous?.let { n -> etat.enregistrerSous = null; autreNom.launch(n) } }
     fun envoyerAuCompte(c: Nuage, dossier: String, nom: String) {
             portee.launch {
                 try {
                     val octets = doc.copieAJour(ctx).readBytes()
                     val chemin = c.envoyerChemin(ctx, dossier, nom, octets)
-                    doc.cibleCompte = Triple(c, dossier, nom); doc.cible = null; doc.modifie = false
+                    if (!copieSeule) { doc.cibleCompte = Triple(c, dossier, nom); doc.cible = null; doc.modifie = false }
                     Journal.ecrire("enregistrement", "${doc.nom} : copie sur ${c.fournisseur(ctx).nom} ($chemin)")
-                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.empl_enregistre, c.fournisseur(ctx).nom, chemin),
+                    android.widget.Toast.makeText(ctx, ctx.getString(if (copieSeule) R.string.empl_copie_envoyee else R.string.empl_enregistre, c.fournisseur(ctx).nom, chemin),
                         android.widget.Toast.LENGTH_LONG).show()
                     Avis.apresEnregistrement(ctx)
                     if (fermerApres) fermer()
@@ -227,7 +233,7 @@ fun Lecteur(doc: DocumentPdf, ouvrirFichier: (java.io.File) -> Unit = {}, fermer
             }
     }
     sousCompte?.let { (n, c0) ->
-        EcranFichiers(c0, fermer = { sousCompte = null }, ouvrir = {}, nomDefaut = n, enregistrer = { c, dossier, nom ->
+        EcranFichiers(c0, fermer = { sousCompte = null; copieSeule = false }, ouvrir = {}, nomDefaut = n, enregistrer = { c, dossier, nom ->
             envoyerAuCompte(c, dossier, nom)
         })
     }

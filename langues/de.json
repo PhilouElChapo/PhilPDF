@@ -3309,5 +3309,6 @@
  "Écrire « {t} » page {p}": "„{t}“ auf Seite {p} schreiben",
  "page inexistante": "Seite existiert nicht",
  "Signet « {t} » vers la page {p}": "Lesezeichen „{t}“ zu Seite {p}",
- "{n} paragraphe(s) réécrit(s)": "{n} Absatz/Absätze neu geschrieben"
+ "{n} paragraphe(s) réécrit(s)": "{n} Absatz/Absätze neu geschrieben",
+ "Envoyer une copie sur le compte préféré...": "Kopie an das bevorzugte Konto senden..."
 }

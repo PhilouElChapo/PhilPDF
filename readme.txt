@@ -10,6 +10,11 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.24
+- Partager : nouvelle ligne « Envoyer une copie sur <compte préféré> » (pCloud, NAS, Drive...) : vous choisissez le
+  dossier, le PDF y est déposé tel quel, sans lien public ; un autre compte se choisit en haut de l'écran ; le
+  document garde son emplacement. Le partage par lien reste sur le Drive de synchronisation.
+
 1.27.23
 - Assistant : nouvelles actions. « Mettre en forme » change les lettres elles-mêmes (couleur du texte, gras,
   italique) en gardant la police d'origine : « mets VESTA'S IMMOBILIER en rouge et en gras » (avant, le rouge ne
@@ -667,6 +672,14 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.122
+- « Enregistrer vers un emplacement » s'ouvre toujours sur le compte préféré (★, Préférences › Comptes), même pour
+  un document ouvert depuis un autre compte ; sans préféré, sur le compte d'où vient le document.
+- Fichier : « Envoyer une copie sur le compte préféré... », à côté de l'e-mail et du lien (une copie dans le dossier
+  choisi, sans lien public ; le document garde son emplacement).
+- Rappel : le partage par lien reste toujours sur le Drive de synchronisation, pour que tous vos appareils voient et
+  puissent couper tous vos liens.
 
 0.9.121
 - Assistant : nouvelles actions. « Mettre en forme » change les lettres elles-mêmes (couleur du texte, gras,

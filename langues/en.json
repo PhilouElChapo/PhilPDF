@@ -3318,5 +3318,6 @@
  "Écrire « {t} » page {p}": "Write “{t}” on page {p}",
  "page inexistante": "page does not exist",
  "Signet « {t} » vers la page {p}": "Bookmark “{t}” to page {p}",
- "{n} paragraphe(s) réécrit(s)": "{n} paragraph(s) rewritten"
+ "{n} paragraphe(s) réécrit(s)": "{n} paragraph(s) rewritten",
+ "Envoyer une copie sur le compte préféré...": "Send a copy to the preferred account..."
 }

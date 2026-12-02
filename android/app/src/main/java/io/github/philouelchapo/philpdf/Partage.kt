@@ -58,6 +58,15 @@ fun ChoixPartage(etat: EtatLecteur, fermer: () -> Unit) {
                 Ligne("courriel", stringResource(R.string.partage_fichier), stringResource(R.string.partage_fichier_aide), libre) {
                     fermer(); portee.launch { partager(ctx, etat.doc) }
                 }
+                // une copie du PDF sur le compte prefere (pCloud, NAS, Drive...), dans le dossier choisi, sans lien public
+                val versCompte = remember { comptesParcourables(ctx) }
+                versCompte.firstOrNull()?.let { c ->
+                    Spacer(Modifier.height(6.dp))
+                    Ligne("nuage", stringResource(R.string.partage_copie_compte, c.fournisseur(ctx).nom),
+                        stringResource(R.string.partage_copie_compte_aide, c.fournisseur(ctx).nom + " · " + c.libelle(ctx)), libre) {
+                        etat.envoyerCopie = c; fermer()
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 if (drive != null) Ligne("lien", stringResource(R.string.lien_synchro, drive.fournisseur(ctx).nom),
                     stringResource(R.string.partage_lien_aide, drive.fournisseur(ctx).nom + " · " + drive.libelle(ctx)), libre) { lien(drive) }

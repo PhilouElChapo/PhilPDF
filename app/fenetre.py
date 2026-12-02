@@ -494,6 +494,7 @@ class Fenetre(MixinCoteACote, QMainWindow):
         act(m, _('Imprimer plusieurs documents...'), self.imprimer_plusieurs, None, "lot")
         act(m, _('Envoyer par e-mail...'), lambda: self.lancer_outil("courriel"), "Ctrl+Shift+E", "courriel")
         act(m, _('Partager par lien (Google Drive)...'), lambda: self.partager_lien(), None, "courriel")
+        act(m, _('Envoyer une copie sur le compte préféré...'), lambda: self.envoyer_copie(), None, "archiver")
         act(m, _("Comptes d'envoi d'e-mails..."), self.comptes_mail, None, "courriel")
         m.addSeparator()
         act(m, _("Protéger à l'aide d'un mot de passe..."), lambda: self.lancer_outil("motdepasse"), None, "motdepasse")
@@ -1744,8 +1745,12 @@ class Fenetre(MixinCoteACote, QMainWindow):
         if not self.params.get("comptes"):
             self.preferences(onglet="comptes")
             return False
+        # le compte prefere (Preferences > Comptes > ★) d'abord, meme pour un document ouvert depuis un autre compte ;
+        # sans prefere, le compte d'ou vient le document
+        pref = distant.prefere(self.params)
         d = DialogueParcourir(self, self.params, "enregistrer", nom=o.nom,
-                              compte_id=(o.distant or {}).get("compte") if getattr(o, "distant", None) else None)
+                              compte_id=pref["id"] if pref else
+                              ((o.distant or {}).get("compte") if getattr(o, "distant", None) else None))
         if d.exec() != QDialog.Accepted or not d.choisi:
             return False
         c = d.compte()
