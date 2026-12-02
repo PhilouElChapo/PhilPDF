@@ -18,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import com.artifex.mupdf.fitz.PDFAnnotation
 import com.artifex.mupdf.fitz.Rect
 import kotlinx.coroutines.launch
@@ -410,14 +412,16 @@ fun AssistantUi(etat: EtatLecteur, nPages: Int, ouvrirFichier: (File) -> Unit, f
         Surface(Modifier.fillMaxWidth().fillMaxHeight(0.6f), shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)) {
             Column(Modifier.padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("✦ " + stringResource(R.string.ia_assistant_menu), Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                    Box(Modifier.weight(1f)) { TexteAjuste("✦ " + stringResource(R.string.ia_assistant_menu), 17.sp) }
                     Box {
                         TextButton(onClick = { menuRecettes = true }, enabled = recettes.isNotEmpty()) { Text(stringResource(R.string.asi_recettes)) }
                         DropdownMenu(menuRecettes, { menuRecettes = false }) {
                             recettes.forEach { (nom, c) -> DropdownMenuItem({ Text(nom) }, { question = c; menuRecettes = false }) }
                         }
                     }
-                    TextButton(onClick = { etat.assistantZones = emptyList(); fermer() }) { Text("✕", fontSize = 18.sp) }
+                    IconButton(onClick = { etat.assistantZones = emptyList(); fermer() }) {
+                        Icon(Icons.Filled.Close, stringResource(R.string.fermer))
+                    }
                 }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = liste) {
                     if (messages.isEmpty()) item { Text(stringResource(R.string.asi_exemple), color = Color.Gray, fontSize = 13.sp) }
