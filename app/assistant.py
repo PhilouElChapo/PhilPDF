@@ -21,11 +21,15 @@ import pymupdf as fitz
 
 from .langue import _
 
+# couleurs des LETTRES (mettre en forme, texte ajoute) : franches et lisibles, pas les teintes pales du surlignage
+COULEURS_TEXTE = {"rouge": "#d32f2f", "bleu": "#0f6cbd", "vert": "#2e7d32", "orange": "#e67e00", "violet": "#7b1fa2",
+                  "jaune": "#c9a000", "rose": "#c2185b", "noir": "#000000", "gris": "#666666", "blanc": "#ffffff"}
 COULEURS = {"jaune": "#ffe600", "vert": "#7ee36e", "bleu": "#6ec8ff", "bleu clair": "#6ec8ff", "rose": "#ff9de0",
             "orange": "#ffa94d", "rouge": "#ff6b6b", "violet": "#c9a7ff", "gris": "#cfcfcf"}
 GENRES_TEXTE = ("surligner", "souligner", "barrer")
-TYPES = GENRES_TEXTE + ("remplacer", "biffer", "note", "pivoter_pages", "supprimer_pages", "filigrane",
-                        "numeroter_pages", "aller_page", "lire", "releve", "creer_document")
+TYPES = GENRES_TEXTE + ("mettre_en_forme", "remplacer", "biffer", "note", "lien", "ajouter_texte", "signet",
+                        "pivoter_pages", "supprimer_pages", "filigrane", "numeroter_pages", "aller_page", "lire", "releve",
+                        "creer_document")
 MAX_TEXTE = 90000                   # caracteres du document envoyes au plus
 
 
@@ -186,7 +190,15 @@ Actions possibles (pages numérotées à partir de 1 ; "pages" facultatif = tout
 - {{"type": "surligner" | "souligner" | "barrer", "textes": ["<texte exact tel qu'écrit dans le document>", ...],
    "paragraphe_contenant": "<mot>" (à la place de textes : tout le paragraphe qui contient ce mot),
    "couleur": "jaune|vert|bleu|rose|orange|rouge|violet ou #rrggbb", "pages": [..]}}
+  (surligner/souligner/barrer posent une annotation PAR-DESSUS le texte, sans changer ses lettres)
+- {{"type": "mettre_en_forme", "textes": [...] ou "paragraphe_contenant": "<mot>", "couleur_texte": "<couleur>",
+   "gras": true|false, "italique": true|false, "pages": [..]}}  : change les LETTRES elles-mêmes (couleur de la
+   police, gras, italique), police d'origine gardée ; ne mets que les clefs demandées
 - {{"type": "remplacer", "ancien": "<texte exact>", "nouveau": "<texte>"}}  (toutes les occurrences, police gardée)
+- {{"type": "lien", "textes": [...], "vers": "https://... | mailto:adresse | page:n"}}  : rend ce texte cliquable
+- {{"type": "ajouter_texte", "page": n, "pres_de": "<texte exact>", "position": "dessous|dessus|droite",
+   "texte": "<texte à écrire>", "taille": 10, "couleur": "<couleur>"}}
+- {{"type": "signet", "titre": "<titre>", "page": n}}
 - {{"type": "biffer", "textes": [...], "categories": ["courriel","telephone","iban","carte","secu","date"]}}  (effacé pour de vrai)
 - {{"type": "note", "page": n, "pres_de": "<texte exact>", "texte": "<contenu de la note>"}}
 - {{"type": "pivoter_pages", "pages": [..], "angle": 90 | 180 | 270}}
@@ -250,11 +262,24 @@ def _pages(a, doc):
     return list(range(len(doc)))
 
 
-def couleur(c):
+def couleur(c, texte=False):
     c = str(c or "").strip().lower()
     if re.fullmatch(r"#[0-9a-f]{6}", c):
         return c
+    if texte:
+        return COULEURS_TEXTE.get(c, "#1f1f1f")
     return COULEURS.get(c, "#ffe600")
+
+
+def variante_span(sp, gras, italique):
+    """Police de la meme famille en gras / italique (comme la fenetre « Modifier le texte »)."""
+    from . import polices
+    fam = polices._famille_pdf((sp or {}).get("font", ""))
+    for f in [fam] + polices.EQUIVALENTS.get(fam, []):
+        for p in polices.liste():
+            if polices._norme(p["famille"]) == f and p["gras"] == gras and p["italique"] == italique:
+                return p["fichier"]
+    return None
 
 
 def _rgb(h):
@@ -400,6 +425,43 @@ class Action:
                              p=len({p for p, _r in self.zones}))
             if not n and not self.erreur:
                 self.erreur = _("rien trouvé dans le document")
+        elif t == "mettre_en_forme":
+            if doc is not None:
+                self.zones = zones_texte(doc, a)
+            n = sum(len(r) for _p, r in self.zones)
+            quoi = (_("le paragraphe contenant « {m} »", m=a["paragraphe_contenant"]) if a.get("paragraphe_contenant")
+                    else ", ".join(f"« {x} »" for x in (a.get("textes") or [])[:4]))
+            effets = [x for x in ((_("couleur {c}", c=a["couleur_texte"]) if a.get("couleur_texte") else ""),
+                                  (_("gras") if a.get("gras") is True else _("sans gras") if a.get("gras") is False else ""),
+                                  (_("italique") if a.get("italique") is True else _("sans italique") if a.get("italique") is False else ""))
+                      if x]
+            self.libelle = _("Mettre en forme {q} ({e}) — {n} endroit(s)", q=quoi, e=", ".join(effets) or "?", n=n)
+            if not n and not self.erreur:
+                self.erreur = _("rien trouvé dans le document")
+            elif not effets and not self.erreur:
+                self.erreur = _("aucune mise en forme demandée")
+        elif t == "lien":
+            if doc is not None:
+                self.zones = zones_texte(doc, a)
+            n = sum(len(r) for _p, r in self.zones)
+            self.libelle = _("Lien vers {v} sur {q} — {n} endroit(s)", v=a.get("vers") or "?",
+                             q=", ".join(f"« {x} »" for x in (a.get("textes") or [])[:3]), n=n)
+            if not a.get("vers") and not self.erreur:
+                self.erreur = _("destination du lien manquante")
+            elif not n and not self.erreur:
+                self.erreur = _("rien trouvé dans le document")
+        elif t == "ajouter_texte":
+            self.libelle = _("Écrire « {t} » page {p}", t=str(a.get("texte") or "")[:60], p=a.get("page") or 1)
+            if doc is not None:
+                n = self._page(doc, a.get("page") or 1)
+                if n is None:
+                    self.erreur = _("page inexistante")
+                else:
+                    self.zones = [(n, [_cadre_ajout(doc[n], a)])]
+        elif t == "signet":
+            self.libelle = _("Signet « {t} » vers la page {p}", t=a.get("titre") or "?", p=a.get("page") or 1)
+            if doc is not None and self._page(doc, a.get("page") or 1) is None:
+                self.erreur = _("page inexistante")
         elif t == "remplacer":
             n = 0
             if doc is not None and a.get("ancien"):
@@ -515,6 +577,31 @@ def faire(actions, onglet, fenetre):
                     doc[p].apply_redactions(images=fitz.PDF_REDACT_IMAGE_PIXELS,
                                             graphics=getattr(fitz, "PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED", 2))
                 out.append((a, _("{n} zone(s) biffée(s)", n=sum(len(r) for _p, r in a.zones))))
+            elif t == "mettre_en_forme":
+                n = mettre_en_forme(doc, a.zones, b)
+                out.append((a, _("{n} paragraphe(s) réécrit(s)", n=n)))
+            elif t == "lien":
+                v = str(b.get("vers") or "").strip()
+                m = re.fullmatch(r"page\s*:?\s*(\d+)", v, re.I)
+                lien = ({"kind": fitz.LINK_GOTO, "page": int(m.group(1)) - 1, "to": fitz.Point(0, 0)} if m else
+                        {"kind": fitz.LINK_URI, "uri": v if re.match(r"(https?|mailto):", v) else
+                         ("mailto:" + v if "@" in v else "https://" + v)})
+                for p, rs in a.zones:
+                    for r in rs:
+                        doc[p].insert_link(dict(lien, **{"from": fitz.Rect(r)}))
+                out.append((a, _("{n} endroit(s)", n=sum(len(r) for _p, r in a.zones))))
+            elif t == "ajouter_texte":
+                p, rs = a.zones[0]
+                r = rs[0]
+                taille = float(b.get("taille") or 10)
+                doc[p].insert_text(fitz.Point(r.x0, r.y0 + taille), str(b.get("texte") or ""), fontname="helv",
+                                   fontsize=taille, color=_rgb(couleur(b.get("couleur"), texte=True) if b.get("couleur") else "#1f1f1f"))
+                out.append((a, _("fait")))
+            elif t == "signet":
+                toc = doc.get_toc(simple=True)
+                toc.append([1, str(b.get("titre") or "?"), int(b.get("page") or 1)])
+                doc.set_toc(toc)
+                out.append((a, _("fait")))
             elif t == "remplacer":
                 from moteur.modifier import Editeur
                 ed = Editeur(doc)
@@ -576,6 +663,64 @@ def faire(actions, onglet, fenetre):
         onglet.apres_modif([_("Assistant : {l}", l="; ".join(f"{a.libelle} ({m})" for a, m in out if a in a_modifier))],
                            reconstruire=reconstruire)
     return out
+
+
+def _cadre_ajout(page, a):
+    """Ou ecrire le texte ajoute : sous / au-dessus / a droite du texte de repere, sinon en haut a gauche."""
+    taille = float(a.get("taille") or 10)
+    rs = page.search_for(str(a["pres_de"])) if a.get("pres_de") else []
+    if not rs:
+        return fitz.Rect(50, 50, 300, 50 + taille * 1.4)
+    r = rs[0]
+    pos = str(a.get("position") or "dessous")
+    if pos == "dessus":
+        return fitz.Rect(r.x0, r.y0 - taille * 1.5, r.x0 + 250, r.y0 - 2)
+    if pos == "droite":
+        return fitz.Rect(r.x1 + 6, r.y0, r.x1 + 256, r.y1)
+    return fitz.Rect(r.x0, r.y1 + 2, r.x0 + 250, r.y1 + taille * 1.5)
+
+
+def mettre_en_forme(doc, zones, b):
+    """Couleur des lettres, gras, italique : chaque paragraphe touche est reecrit (police d'origine gardee), seules
+    les lettres visees changent. Renvoie le nombre de paragraphes reecrits."""
+    from moteur.modifier import Editeur
+    ed = Editeur(doc)
+    coul = _rgb(couleur(b["couleur_texte"], texte=True)) if b.get("couleur_texte") else None
+    faits = 0
+    for p in sorted({p for p, _r in zones}):
+        cibles = [fitz.Rect(r) for q, rs in zones if q == p for r in rs]
+        vus = []
+        for r in cibles:
+            c = fitz.Point((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)
+            if any(v.contains(c) for v in vus):
+                continue
+            para = ed.paragraphe_a(p, c)
+            if not para:
+                continue
+            para = dict(para, num=p)
+            vus.append(fitz.Rect(para["rect"]) + (-2, -2, 2, 2))
+            texte, infos = ed.caracteres_paragraphe(para)
+            teintes = ed.couleurs_paragraphe(para) or [None] * len(texte)
+            dans = [r2 for r2 in cibles if fitz.Rect(para["rect"]).intersects(r2)]
+            formats = []
+            for k, (g, i_, boite) in enumerate(infos):
+                touche = boite is not None and any(fitz.Rect(boite).intersects(z) and
+                                                   (fitz.Rect(boite) & z).get_area() > 0.3 * fitz.Rect(boite).get_area()
+                                                   for z in dans)
+                if not touche:
+                    formats.append(None)
+                    continue
+                f = {"gras": g if b.get("gras") is None else bool(b["gras"]),
+                     "italique": i_ if b.get("italique") is None else bool(b["italique"]),
+                     "souligne": False, "barre": False}
+                c2 = coul or (teintes[k] if k < len(teintes) else None)
+                if c2:
+                    f["couleur"] = tuple(c2)
+                formats.append(f)
+            if any(formats):
+                ed.modifier_paragraphe(p, para, texte, formats=formats, variante=variante_span)
+                faits += 1
+    return faits
 
 
 def _releve_du_plan(actions):

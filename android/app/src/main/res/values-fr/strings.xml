@@ -1101,4 +1101,13 @@
     <string name="asi_toutes_pages">un document ne peut pas perdre toutes ses pages</string>
     <string name="asi_filigrane">Filigrane « %1$s » sur toutes les pages</string>
     <string name="asi_numeroter">Numéroter les pages : « %1$s »</string>
+    <string name="asi_forme">Mettre en forme %1$s (%2$s) — %3$d endroit(s)</string>
+    <string name="asi_gras">gras</string>
+    <string name="asi_sans_gras">sans gras</string>
+    <string name="asi_italique">italique</string>
+    <string name="asi_sans_italique">sans italique</string>
+    <string name="asi_lien">Lien vers %1$s sur %2$s — %3$d endroit(s)</string>
+    <string name="asi_ecrire">Écrire « %1$s » page %2$d</string>
+    <string name="asi_signet">Signet « %1$s » vers la page %2$d</string>
+    <string name="asi_paragraphes">%1$d paragraphe(s) réécrit(s)</string>
 </resources>

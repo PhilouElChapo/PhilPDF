@@ -1100,4 +1100,13 @@
     <string name="asi_toutes_pages">ein Dokument kann nicht alle Seiten verlieren</string>
     <string name="asi_filigrane">Wasserzeichen „%1$s“ auf allen Seiten</string>
     <string name="asi_numeroter">Seiten nummerieren: „%1$s“</string>
+    <string name="asi_forme">%1$s formatieren (%2$s) — %3$d Stelle(n)</string>
+    <string name="asi_gras">fett</string>
+    <string name="asi_sans_gras">nicht fett</string>
+    <string name="asi_italique">kursiv</string>
+    <string name="asi_sans_italique">nicht kursiv</string>
+    <string name="asi_lien">Link zu %1$s auf %2$s — %3$d Stelle(n)</string>
+    <string name="asi_ecrire">„%1$s“ auf Seite %2$d schreiben</string>
+    <string name="asi_signet">Lesezeichen „%1$s“ zu Seite %2$d</string>
+    <string name="asi_paragraphes">%1$d Absatz/Absätze neu geschrieben</string>
 </resources>

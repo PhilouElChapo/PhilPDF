@@ -649,6 +649,67 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
         return total
     }
 
+    /** Mettre en forme (assistant) : couleur des lettres, gras, italique, seulement pour les lettres dans les zones ;
+     *  chaque paragraphe touche est reecrit par le moteur de « Modifier le texte » (police d'origine gardee).
+     *  Une seule etape d'annulation. Renvoie le nombre de paragraphes reecrits. */
+    suspend fun mettreEnForme(zones: List<Pair<Int, List<Rect>>>, couleur: Int?, gras: Boolean?, italique: Boolean?): Int {
+        val p = pdf ?: return 0
+        var faits = 0
+        val r = verrou.withLock {
+            withContext(Dispatchers.IO) {
+                p.beginOperation("Mettre en forme")
+                try {
+                    for ((n, rs0) in zones.groupBy({ it.first }, { it.second }).mapValues { it.value.flatten() }) {
+                        val vus = ArrayList<Rect>()
+                        for (z in rs0) {
+                            val cx = (z.x0 + z.x1) / 2; val cy = (z.y0 + z.y1) / 2
+                            if (vus.any { it.contains(cx, cy) }) continue
+                            val page = p.loadPage(n) as PDFPage
+                            try {
+                                val par = TexteModif.paragraphe(page, n, Point(cx, cy)) ?: continue
+                                vus += Rect(par.lignes.minOf { it.gauche } - 2, par.lignes.minOf { it.haut } - 2,
+                                    par.lignes.maxOf { it.x1 } + 2, par.lignes.maxOf { it.bas } + 2)
+                                val st = TexteModif.stylesDe(par); val te = TexteModif.teintesDe(par)
+                                val voulus = ArrayList<List<Pair<Boolean, Boolean>>>(); val teintes = ArrayList<List<Int>>()
+                                var debut = 0; var touche = false
+                                for (l in par.lignes) {
+                                    val sv = ArrayList<Pair<Boolean, Boolean>>(); val tv = ArrayList<Int>()
+                                    for (k in l.texte.indices) {
+                                        val c = l.cases.getOrNull(k)
+                                        val mx = if (c != null && c.size >= 2) (c[0] + c[1]) / 2 else Float.NaN
+                                        val dedans = !mx.isNaN() && rs0.any { q -> mx >= q.x0 && mx <= q.x1 && l.bas >= q.y0 && l.haut <= q.y1 }
+                                        val s0 = st.getOrElse(debut + k) { l.gras to l.italique }
+                                        val t0 = te.getOrElse(debut + k) { l.argb and 0xFFFFFF }
+                                        if (dedans && !l.texte[k].isWhitespace()) touche = true
+                                        sv += if (dedans) (gras ?: s0.first) to (italique ?: s0.second) else s0
+                                        tv += if (dedans && couleur != null) couleur else t0
+                                    }
+                                    voulus += sv; teintes += tv
+                                    debut += l.texte.length + 1
+                                }
+                                if (!touche) continue
+                                val l0 = par.lignes.first()
+                                val res = TexteModif.reecrire(p, page, par, par.lignes.map { it.texte }, l0.taille, l0.argb and 0xFFFFFF,
+                                    l0.gras, l0.italique, false, if (gras != null || italique != null || st.distinct().size > 1) voulus else null, teintes)
+                                if (res.ok) faits++ else Journal.ecrire("mise en forme", "page ${n + 1} : ${res.message}")
+                            } finally { page.destroy() }
+                        }
+                    }
+                    faits > 0
+                } catch (e: Exception) { Journal.ecrire("mise en forme", e.toString()); false } finally { p.endOperation() }
+            }
+        }
+        apres(r)
+        return faits
+    }
+
+    /** Liens (assistant) : chaque zone devient cliquable vers l'adresse (site, mailto:, #page=n). */
+    suspend fun creerLiens(zones: List<Pair<Int, List<Rect>>>, uri: String): Boolean =
+        if (zones.isEmpty()) false else operation("Lien") { p ->
+            for ((n, rs) in zones) surPage(p, n) { page -> rs.forEach { page.createLink(it, uri) } }
+            true
+        }
+
     /** Surlignage -> soulignement -> barre (meme texte, meme couleur). */
     suspend fun changerGenre(info: InfoAnnot, genre: Int, couleur: FloatArray, opacite: Float): Boolean =
         operation("Changer le marquage") { p ->

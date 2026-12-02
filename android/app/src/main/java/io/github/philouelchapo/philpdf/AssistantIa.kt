@@ -33,7 +33,16 @@ import java.math.BigDecimal
  *  PhilPDF montre (pointilles violets) puis fait apres « Oui ». Les additions d'un releve sont faites par PhilPDF. */
 object AssistantIa {
     val TYPES = setOf("surligner", "souligner", "barrer", "biffer", "note", "aller_page", "lire", "releve", "creer_document",
-        "remplacer", "pivoter_pages", "supprimer_pages", "filigrane", "numeroter_pages")
+        "remplacer", "pivoter_pages", "supprimer_pages", "filigrane", "numeroter_pages", "mettre_en_forme", "lien",
+        "ajouter_texte", "signet")
+    /** Couleurs des LETTRES (mettre en forme, texte ajoute) : franches, pas les teintes pales du surlignage. */
+    private val COULEURS_TEXTE = mapOf("rouge" to 0xD32F2F, "bleu" to 0x0F6CBD, "vert" to 0x2E7D32, "orange" to 0xE67E00,
+        "violet" to 0x7B1FA2, "jaune" to 0xC9A000, "rose" to 0xC2185B, "noir" to 0x000000, "gris" to 0x666666, "blanc" to 0xFFFFFF)
+    fun couleurTexte(c: String?): Int {
+        val t = (c ?: "").trim().lowercase()
+        if (Regex("#[0-9a-f]{6}").matches(t)) return t.substring(1).toInt(16)
+        return COULEURS_TEXTE[t] ?: 0x1F1F1F
+    }
     private val COULEURS = mapOf("jaune" to 0xFFE600, "vert" to 0x7EE36E, "bleu" to 0x6EC8FF, "rose" to 0xFF9DE0,
         "orange" to 0xFFA94D, "rouge" to 0xFF6B6B, "violet" to 0xC9A7FF, "gris" to 0xCFCFCF)
 
@@ -69,7 +78,15 @@ object AssistantIa {
 2. FAIRE : propose des "actions" UNIQUEMENT de cette liste (pages numérotées à partir de 1, "pages" facultatif) :
 - {"type": "surligner"|"souligner"|"barrer", "textes": ["<texte exact>"], "paragraphe_contenant": "<mot>",
    "couleur": "jaune|vert|bleu|rose|orange|rouge|violet ou #rrggbb", "pages": [..]}
+  (surligner/souligner/barrer posent une annotation PAR-DESSUS le texte, sans changer ses lettres)
+- {"type": "mettre_en_forme", "textes": [...] ou "paragraphe_contenant": "<mot>", "couleur_texte": "<couleur>",
+   "gras": true|false, "italique": true|false, "pages": [..]}  : change les LETTRES elles-mêmes (couleur, gras,
+   italique), police d'origine gardée ; ne mets que les clefs demandées
 - {"type": "remplacer", "ancien": "<texte exact>", "nouveau": "<texte>"}  (toutes les occurrences, police gardée)
+- {"type": "lien", "textes": [...], "vers": "https://... | mailto:adresse | page:n"}
+- {"type": "ajouter_texte", "page": n, "pres_de": "<texte exact>", "position": "dessous|dessus|droite", "texte": "...",
+   "taille": 10, "couleur": "<couleur>"}
+- {"type": "signet", "titre": "<titre>", "page": n}
 - {"type": "biffer", "textes": [...], "categories": ["courriel","telephone","iban","carte","secu","date"]}
 - {"type": "pivoter_pages", "pages": [..], "angle": 90 | 180 | 270}
 - {"type": "supprimer_pages", "pages": [..]}
@@ -307,6 +324,48 @@ suspend fun preparerActions(etat: EtatLecteur, plan: JSONObject, nPages: Int): L
                 a.libelle = Textes.t(R.string.asi_remplacer, b.optString("ancien"), b.optString("nouveau"), n)
                 if (n == 0) { a.erreur = Textes.t(R.string.asi_rien); a.cochee = false }
             }
+            "mettre_en_forme", "lien" -> {
+                val ps = pagesDe(b, nPages)
+                val z = ArrayList<Pair<Int, List<Rect>>>()
+                b.optString("paragraphe_contenant").takeIf { it.isNotBlank() }?.let { z += etat.doc.zonesParagraphe(it, ps) }
+                b.optJSONArray("textes")?.let { arr -> for (k in 0 until arr.length()) z += etat.doc.zonesTexte(arr.optString(k), ps) }
+                a.zones = z
+                val n = z.sumOf { it.second.size }
+                val quoi = b.optString("paragraphe_contenant").takeIf { it.isNotBlank() }?.let { Textes.t(R.string.asi_paragraphe, it) }
+                    ?: (b.optJSONArray("textes")?.let { arr -> (0 until minOf(arr.length(), 4)).joinToString(", ") { "« ${arr.optString(it)} »" } } ?: "")
+                if (a.type == "lien") {
+                    a.libelle = Textes.t(R.string.asi_lien, b.optString("vers"), quoi, n)
+                    if (b.optString("vers").isBlank()) { a.erreur = Textes.t(R.string.asi_rien); a.cochee = false }
+                } else {
+                    val effets = listOfNotNull(b.optString("couleur_texte").takeIf { it.isNotBlank() },
+                        if (b.has("gras")) Textes.t(if (b.optBoolean("gras")) R.string.asi_gras else R.string.asi_sans_gras) else null,
+                        if (b.has("italique")) Textes.t(if (b.optBoolean("italique")) R.string.asi_italique else R.string.asi_sans_italique) else null)
+                    a.libelle = Textes.t(R.string.asi_forme, quoi, effets.joinToString(", ").ifBlank { "?" }, n)
+                    if (effets.isEmpty()) { a.erreur = Textes.t(R.string.asi_rien); a.cochee = false }
+                }
+                if (n == 0) { a.erreur = Textes.t(R.string.asi_rien); a.cochee = false }
+            }
+            "ajouter_texte" -> {
+                val p = b.optInt("page", 1) - 1
+                a.libelle = Textes.t(R.string.asi_ecrire, b.optString("texte").take(60), p + 1)
+                if (p !in 0 until nPages) { a.erreur = Textes.t(R.string.asi_rien); a.cochee = false }
+                else {
+                    val taille = b.optDouble("taille", 10.0).toFloat()
+                    val pres = b.optString("pres_de")
+                    val r = (if (pres.isNotBlank()) etat.doc.zonesTexte(pres, listOf(p)).firstOrNull()?.second?.firstOrNull() else null)
+                    val cadre = when {
+                        r == null -> Rect(50f, 50f, 300f, 50f + taille * 1.4f)
+                        b.optString("position") == "dessus" -> Rect(r.x0, r.y0 - taille * 1.5f, r.x0 + 250f, r.y0 - 2f)
+                        b.optString("position") == "droite" -> Rect(r.x1 + 6f, r.y0, r.x1 + 256f, r.y1)
+                        else -> Rect(r.x0, r.y1 + 2f, r.x0 + 250f, r.y1 + taille * 1.5f)
+                    }
+                    a.zones = listOf(p to listOf(cadre))
+                }
+            }
+            "signet" -> {
+                a.libelle = Textes.t(R.string.asi_signet, b.optString("titre"), b.optInt("page", 1))
+                if (b.optInt("page", 1) - 1 !in 0 until nPages) { a.erreur = Textes.t(R.string.asi_rien); a.cochee = false }
+            }
             "pivoter_pages", "supprimer_pages" -> {
                 val ps = pagesDe(b, nPages).ifEmpty { (0 until nPages).toList() }
                 val l = ps.take(12).joinToString(", ") { "${it + 1}" } + if (ps.size > 12) "…" else ""
@@ -352,6 +411,29 @@ suspend fun faireActions(ctx: Context, etat: EtatLecteur, actions: List<ActionAs
                     val r = rs.first()
                     if (etat.doc.note(p, com.artifex.mupdf.fitz.Point(r.x1 + 2f, r.y0), b.optString("texte"), floatArrayOf(1f, 0.85f, 0f)))
                         Textes.t(R.string.asi_fait) else Textes.t(R.string.asi_echec)
+                }
+                "mettre_en_forme" -> {
+                    val n = etat.doc.mettreEnForme(a.zones, b.optString("couleur_texte").takeIf { it.isNotBlank() }?.let { AssistantIa.couleurTexte(it) },
+                        if (b.has("gras")) b.optBoolean("gras") else null, if (b.has("italique")) b.optBoolean("italique") else null)
+                    if (n > 0) Textes.t(R.string.asi_paragraphes, n) else Textes.t(R.string.asi_echec)
+                }
+                "lien" -> {
+                    val v = b.optString("vers").trim()
+                    val m = Regex("page\\s*:?\\s*(\\d+)", RegexOption.IGNORE_CASE).matchEntire(v)
+                    val uri = when { m != null -> "#page=${m.groupValues[1]}"; Regex("^(https?|mailto):").containsMatchIn(v) -> v
+                        v.contains("@") -> "mailto:$v"; else -> "https://$v" }
+                    if (etat.doc.creerLiens(a.zones, uri)) Textes.t(R.string.asi_endroits, a.zones.sumOf { it.second.size }) else Textes.t(R.string.asi_echec)
+                }
+                "ajouter_texte" -> {
+                    val (p, rs) = a.zones.first()
+                    val c = AssistantIa.couleurTexte(b.optString("couleur").ifBlank { "#1f1f1f" })
+                    if (etat.doc.ajouterTexte(p, com.artifex.mupdf.fitz.Point(rs[0].x0, rs[0].y0), b.optString("texte"),
+                            b.optDouble("taille", 10.0).toFloat(), c)) Textes.t(R.string.asi_fait) else Textes.t(R.string.asi_echec)
+                }
+                "signet" -> {
+                    val arbre = etat.doc.arbreSignets().toMutableList()
+                    arbre += NoeudSignet(b.optString("titre").ifBlank { "?" }, "", b.optInt("page", 1) - 1, mutableListOf())
+                    if (etat.doc.ecrireSignets(arbre, "Signet")) Textes.t(R.string.asi_fait) else Textes.t(R.string.asi_echec)
                 }
                 "remplacer" -> {
                     val n = etat.doc.remplacerTout(b.optString("ancien"), b.optString("nouveau"))

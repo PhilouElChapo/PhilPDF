@@ -3307,5 +3307,16 @@
  "Ctrl+Z annule ces modifications.": "Ctrl+Z undoes these changes.",
  "Demander à l'assistant...": "Ask the assistant...",
  "Dites ce que vous voulez faire": "Say what you want to do",
- "Une conversation avec l'IA qui connaît PhilPDF : elle vous montre le bon menu, ou fait pour vous (surligner, remplacer, biffer, relever des montants additionnés par PhilPDF, créer un document...) après votre « Oui ».": "A conversation with the AI that knows PhilPDF: it shows you the right menu, or does it for you (highlight, replace, redact, list amounts added up by PhilPDF, create a document...) after your “Yes”."
+ "Une conversation avec l'IA qui connaît PhilPDF : elle vous montre le bon menu, ou fait pour vous (surligner, remplacer, biffer, relever des montants additionnés par PhilPDF, créer un document...) après votre « Oui ».": "A conversation with the AI that knows PhilPDF: it shows you the right menu, or does it for you (highlight, replace, redact, list amounts added up by PhilPDF, create a document...) after your “Yes”.",
+ "Mettre en forme {q} ({e}) — {n} endroit(s)": "Format {q} ({e}) — {n} place(s)",
+ "couleur {c}": "color {c}",
+ "sans gras": "not bold",
+ "sans italique": "not italic",
+ "aucune mise en forme demandée": "no formatting requested",
+ "Lien vers {v} sur {q} — {n} endroit(s)": "Link to {v} on {q} — {n} place(s)",
+ "destination du lien manquante": "link destination missing",
+ "Écrire « {t} » page {p}": "Write “{t}” on page {p}",
+ "page inexistante": "page does not exist",
+ "Signet « {t} » vers la page {p}": "Bookmark “{t}” to page {p}",
+ "{n} paragraphe(s) réécrit(s)": "{n} paragraph(s) rewritten"
 }

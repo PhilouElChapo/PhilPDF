@@ -1100,4 +1100,13 @@
     <string name="asi_toutes_pages">un documento non può perdere tutte le pagine</string>
     <string name="asi_filigrane">Filigrana «%1$s» su tutte le pagine</string>
     <string name="asi_numeroter">Numerare le pagine: «%1$s»</string>
+    <string name="asi_forme">Formattare %1$s (%2$s) — %3$d punto/i</string>
+    <string name="asi_gras">grassetto</string>
+    <string name="asi_sans_gras">senza grassetto</string>
+    <string name="asi_italique">corsivo</string>
+    <string name="asi_sans_italique">senza corsivo</string>
+    <string name="asi_lien">Collegamento a %1$s su %2$s — %3$d punto/i</string>
+    <string name="asi_ecrire">Scrivere «%1$s» a pagina %2$d</string>
+    <string name="asi_signet">Segnalibro «%1$s» alla pagina %2$d</string>
+    <string name="asi_paragraphes">%1$d paragrafo/i riscritto/i</string>
 </resources>

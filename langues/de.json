@@ -3298,5 +3298,16 @@
  "Ctrl+Z annule ces modifications.": "Strg+Z macht diese Änderungen rückgängig.",
  "Demander à l'assistant...": "Den Assistenten fragen...",
  "Dites ce que vous voulez faire": "Sagen Sie, was Sie tun möchten",
- "Une conversation avec l'IA qui connaît PhilPDF : elle vous montre le bon menu, ou fait pour vous (surligner, remplacer, biffer, relever des montants additionnés par PhilPDF, créer un document...) après votre « Oui ».": "Ein Gespräch mit der KI, die PhilPDF kennt: Sie zeigt Ihnen das richtige Menü oder erledigt es (hervorheben, ersetzen, schwärzen, von PhilPDF addierte Beträge auflisten, ein Dokument erstellen...) nach Ihrem „Ja“."
+ "Une conversation avec l'IA qui connaît PhilPDF : elle vous montre le bon menu, ou fait pour vous (surligner, remplacer, biffer, relever des montants additionnés par PhilPDF, créer un document...) après votre « Oui ».": "Ein Gespräch mit der KI, die PhilPDF kennt: Sie zeigt Ihnen das richtige Menü oder erledigt es (hervorheben, ersetzen, schwärzen, von PhilPDF addierte Beträge auflisten, ein Dokument erstellen...) nach Ihrem „Ja“.",
+ "Mettre en forme {q} ({e}) — {n} endroit(s)": "{q} formatieren ({e}) — {n} Stelle(n)",
+ "couleur {c}": "Farbe {c}",
+ "sans gras": "nicht fett",
+ "sans italique": "nicht kursiv",
+ "aucune mise en forme demandée": "keine Formatierung angefordert",
+ "Lien vers {v} sur {q} — {n} endroit(s)": "Link zu {v} auf {q} — {n} Stelle(n)",
+ "destination du lien manquante": "Linkziel fehlt",
+ "Écrire « {t} » page {p}": "„{t}“ auf Seite {p} schreiben",
+ "page inexistante": "Seite existiert nicht",
+ "Signet « {t} » vers la page {p}": "Lesezeichen „{t}“ zu Seite {p}",
+ "{n} paragraphe(s) réécrit(s)": "{n} Absatz/Absätze neu geschrieben"
 }

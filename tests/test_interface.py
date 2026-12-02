@@ -1472,6 +1472,23 @@ _fe = _REC.fusionner({"recettes": [{"nom": "A", "consigne": "v1", "date": "2026-
                       "supprimees": [{"nom": "B", "date": "2026-12-02T08:00:00+00:00"}]})
 verif([(r["nom"], r["consigne"]) for r in _fe["recettes"]] == [("A", "v2")],
       f"recettes : fusion entre appareils, suppression propagée ({_fe['recettes']})")
+# mettre en forme (couleur des lettres, gras), lien, texte ajoute, signet
+_plan2 = {"actions": [{"type": "mettre_en_forme", "textes": ["Immeuble"], "couleur_texte": "rouge", "gras": True},
+                      {"type": "lien", "textes": ["Assurance"], "vers": "page:1"},
+                      {"type": "ajouter_texte", "page": 1, "pres_de": "Assurance", "position": "droite", "texte": "Payé"},
+                      {"type": "signet", "titre": "Compte rendu", "page": 1}]}
+_AS.demander = lambda params, fen, onglet, q, hist: _plan2
+w.onglets.setCurrentWidget(_oa)
+_dlg.question.setPlainText("Mets Immeuble en rouge et en gras")
+_dlg.envoyer()
+_dlg.accepter()
+_sp = [(s_["text"], s_["color"], s_["font"]) for b_ in _oa.doc[0].get_text("dict")["blocks"] for l_ in b_.get("lines", [])
+       for s_ in l_["spans"]]
+verif(any("Immeuble" in t_ and c_ == 0xd32f2f and "Bold" in f_ for t_, c_, f_ in _sp),
+      f"assistant : lettres mises en rouge et en gras ({[x for x in _sp if 'Immeuble' in x[0]]})")
+verif(_oa.doc.get_toc() == [[1, "Compte rendu", 1]] and "Payé" in _oa.doc[0].get_text()
+      and any(l_.get("kind") == fitz.LINK_GOTO for l_ in fitz.open("pdf", _oa.doc.tobytes())[0].get_links()),
+      "assistant : lien, texte ajouté et signet")
 _dlg.close()
 _IA2.confirmer_envoi = _conf0
 if _nouveau is not None:

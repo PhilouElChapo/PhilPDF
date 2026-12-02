@@ -551,6 +551,25 @@ class TestsMoteur {
         assertTrue("annulé : ${apres.texte}", apres.texte.contains("Virement bancaire"))
     }
 
+    /** Mettre en forme (assistant) : « Virement » en rouge et en gras, le reste de la ligne inchange ; un Annuler. */
+    @Test fun mettreEnFormeUnMot() {
+        val d = ouvrir(pdfTexte("mise_en_forme.pdf"))
+        val z = runBlocking { d.zonesTexte("Virement", emptyList()) }
+        assertTrue("trouvé : $z", z.sumOf { it.second.size } == 1)
+        val n = runBlocking { d.mettreEnForme(z, 0xD32F2F, true, null) }
+        assertTrue("réécrit : $n", n == 1)
+        val par = runBlocking { d.paragrapheA(0, Point(100f, 118f)) }!!
+        val t = par.texte; val k = t.indexOf("Virement")
+        val te = TexteModif.teintesDe(par); val st = TexteModif.stylesDe(par)
+        val vu = t.indices.joinToString(" ") { "${t[it]}=${"%06x".format(te.getOrElse(it) { -1 })}/${st.getOrNull(it)?.first}" }
+        assertTrue("Virement rouge et gras : $vu", k >= 0 && (k until k + 8).all { te[it] == 0xD32F2F && st[it].first })
+        val j = t.indexOf("bancaire")
+        assertTrue("bancaire inchangé : $vu", (j until j + 8).all { te[it] == 0 && !st[it].first })
+        runBlocking { d.annuler() }
+        val apres = runBlocking { d.paragrapheA(0, Point(100f, 118f)) }!!
+        assertTrue("annulé", TexteModif.teintesDe(apres).all { it == 0 })
+    }
+
     @Test fun listeAPlusieursChoix() {
         val d = ouvrir(pdfTexte("plusieurs.pdf"))
         runBlocking {

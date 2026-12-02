@@ -3298,5 +3298,16 @@
  "Ctrl+Z annule ces modifications.": "Ctrl+Z deshace estos cambios.",
  "Demander à l'assistant...": "Preguntar al asistente...",
  "Dites ce que vous voulez faire": "Diga lo que quiere hacer",
- "Une conversation avec l'IA qui connaît PhilPDF : elle vous montre le bon menu, ou fait pour vous (surligner, remplacer, biffer, relever des montants additionnés par PhilPDF, créer un document...) après votre « Oui ».": "Una conversación con la IA que conoce PhilPDF: le muestra el menú correcto o lo hace por usted (resaltar, reemplazar, tachar, relacionar importes sumados por PhilPDF, crear un documento...) tras su «Sí»."
+ "Une conversation avec l'IA qui connaît PhilPDF : elle vous montre le bon menu, ou fait pour vous (surligner, remplacer, biffer, relever des montants additionnés par PhilPDF, créer un document...) après votre « Oui ».": "Una conversación con la IA que conoce PhilPDF: le muestra el menú correcto o lo hace por usted (resaltar, reemplazar, tachar, relacionar importes sumados por PhilPDF, crear un documento...) tras su «Sí».",
+ "Mettre en forme {q} ({e}) — {n} endroit(s)": "Dar formato a {q} ({e}) — {n} lugar(es)",
+ "couleur {c}": "color {c}",
+ "sans gras": "sin negrita",
+ "sans italique": "sin cursiva",
+ "aucune mise en forme demandée": "ningún formato pedido",
+ "Lien vers {v} sur {q} — {n} endroit(s)": "Enlace a {v} en {q} — {n} lugar(es)",
+ "destination du lien manquante": "falta el destino del enlace",
+ "Écrire « {t} » page {p}": "Escribir «{t}» en la página {p}",
+ "page inexistante": "página inexistente",
+ "Signet « {t} » vers la page {p}": "Marcador «{t}» a la página {p}",
+ "{n} paragraphe(s) réécrit(s)": "{n} párrafo(s) reescrito(s)"
 }

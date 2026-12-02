@@ -1101,4 +1101,13 @@
     <string name="asi_toutes_pages">a document cannot lose all its pages</string>
     <string name="asi_filigrane">Watermark “%1$s” on all pages</string>
     <string name="asi_numeroter">Number the pages: “%1$s”</string>
+    <string name="asi_forme">Format %1$s (%2$s) — %3$d place(s)</string>
+    <string name="asi_gras">bold</string>
+    <string name="asi_sans_gras">not bold</string>
+    <string name="asi_italique">italic</string>
+    <string name="asi_sans_italique">not italic</string>
+    <string name="asi_lien">Link to %1$s on %2$s — %3$d place(s)</string>
+    <string name="asi_ecrire">Write “%1$s” on page %2$d</string>
+    <string name="asi_signet">Bookmark “%1$s” to page %2$d</string>
+    <string name="asi_paragraphes">%1$d paragraph(s) rewritten</string>
 </resources>

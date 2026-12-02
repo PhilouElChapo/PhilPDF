@@ -1100,4 +1100,13 @@
     <string name="asi_toutes_pages">un documento no puede perder todas sus páginas</string>
     <string name="asi_filigrane">Marca de agua «%1$s» en todas las páginas</string>
     <string name="asi_numeroter">Numerar las páginas: «%1$s»</string>
+    <string name="asi_forme">Dar formato a %1$s (%2$s) — %3$d lugar(es)</string>
+    <string name="asi_gras">negrita</string>
+    <string name="asi_sans_gras">sin negrita</string>
+    <string name="asi_italique">cursiva</string>
+    <string name="asi_sans_italique">sin cursiva</string>
+    <string name="asi_lien">Enlace a %1$s en %2$s — %3$d lugar(es)</string>
+    <string name="asi_ecrire">Escribir «%1$s» en la página %2$d</string>
+    <string name="asi_signet">Marcador «%1$s» a la página %2$d</string>
+    <string name="asi_paragraphes">%1$d párrafo(s) reescrito(s)</string>
 </resources>

@@ -10,6 +10,12 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.23
+- Assistant : nouvelles actions. « Mettre en forme » change les lettres elles-mêmes (couleur du texte, gras,
+  italique) en gardant la police d'origine : « mets VESTA'S IMMOBILIER en rouge et en gras » (avant, le rouge ne
+  pouvait être qu'un surlignage). Aussi : rendre un texte cliquable (site, adresse de courriel, page du document),
+  écrire un texte près d'un autre (« écris Reçu le 02/12 sous la date »), ajouter un signet.
+
 1.27.22
 - Assistant : il sait maintenant aussi remplacer un texte partout (« remplace LE VICTORIA par LES PINS »), avec le
   moteur de « Modifier le texte » (police d'origine, gras et couleurs de chaque lettre gardés), tourner ou supprimer
@@ -661,6 +667,12 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.121
+- Assistant : nouvelles actions. « Mettre en forme » change les lettres elles-mêmes (couleur du texte, gras,
+  italique) en gardant la police d'origine : « mets VESTA'S IMMOBILIER en rouge et en gras » (avant, le rouge ne
+  pouvait être qu'un surlignage). Aussi : rendre un texte cliquable (site, adresse de courriel, page du document),
+  écrire un texte près d'un autre (« écris Reçu le 02/12 sous la date »), ajouter un signet.
 
 0.9.120
 - Assistant : les recettes sont partagées avec tous vos postes et vos téléphones Android (fichier assistant/recettes.json
