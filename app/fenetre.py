@@ -497,6 +497,7 @@ class Fenetre(MixinCoteACote, QMainWindow):
         act(m, _("Comptes d'envoi d'e-mails..."), self.comptes_mail, None, "courriel")
         m.addSeparator()
         act(m, _("Protéger à l'aide d'un mot de passe..."), lambda: self.lancer_outil("motdepasse"), None, "motdepasse")
+        act(m, _('Supprimer les informations masquées...'), lambda: self.lancer_outil("assainir"), None, "nettoyer")
         act(m, _('Propriétés du document...'), self.proprietes, "Ctrl+D", "info")
         m.addSeparator()
         act(m, _('Fermer le fichier'), self.fermer_document, "Ctrl+W", "fermer_doc")
@@ -532,6 +533,9 @@ class Fenetre(MixinCoteACote, QMainWindow):
         act(m, _('Zoom arrière'), lambda: self.doc_courant() and self.doc_courant().changer_zoom(self.doc_courant().zoom / 1.2), "Ctrl+-", "zoom_moins")
         act(m, _('Taille réelle'), lambda: self.doc_courant() and self.doc_courant().changer_zoom(1.0), "Ctrl+1", "taille_reelle")
         act(m, _('Ajuster à la largeur'), self.ajuster_largeur, "Ctrl+2", "largeur")
+        m.addSeparator()
+        act(m, _('Lire à voix haute'), lambda: self.lancer_outil("lire"), "Shift+Ctrl+Y", "haut_parleur")
+        act(m, _('Arrêter la lecture'), lambda: self.doc_courant() and self.doc_courant().arreter_lecture(), None)
         m.addSeparator()
         act(m, _('Vignettes des pages'), lambda: self.doc_courant() and self.doc_courant().basculer_vignettes(), "F4", "volet_gauche")
         sm = m.addMenu(icone("volet_droit", "#444444"), _('Volet de droite'))
@@ -1105,6 +1109,7 @@ class Fenetre(MixinCoteACote, QMainWindow):
                 return
         if self.dernier_doc is w:
             self.dernier_doc = None
+        w.arreter_lecture()
         self.onglets.removeTab(i)
         self._maj_onglets_fixes()
         w.deleteLater()
@@ -1989,6 +1994,13 @@ class Fenetre(MixinCoteACote, QMainWindow):
             self.alleger(o)
         elif oid == "motdepasse":
             self.mot_de_passe(o)
+        elif oid == "lire":
+            o.lire_a_voix_haute()
+        elif oid == "assainir":
+            from .dialogue_assainir import supprimer_informations_masquees
+            supprimer_informations_masquees(self, o)
+        elif oid == "biffer_recherche":
+            o.biffer_par_recherche()
         elif oid == "nettoyer":
             from .dialogue_nettoyage import DialogueNettoyerScan
             DialogueNettoyerScan(self, o).exec()

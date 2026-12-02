@@ -118,6 +118,15 @@ OUTILS = [
      _("Protéger l'ouverture, interdire l'impression ou la copie."), True),
     ("biffer", "optimiser", "biffer", _('Biffer'), _('Effacer pour de vrai un passage'),
      _('Sélectionnez un passage : il est supprimé du fichier, pas seulement masqué.'), True),
+    ("lire", "comparer", "haut_parleur", _('Lire à voix haute'), _('Le document lu par la voix de l\'ordinateur'),
+     _("PhilPDF lit le document paragraphe par paragraphe et encadre ce qu'il lit ; pause, vitesse, voix. Clic droit "
+       "sur un texte sélectionné : lire seulement lui. Tout reste sur l'ordinateur."), True),
+    ("biffer_recherche", "optimiser", "biffer", _('Rechercher et biffer'), _('Mots, courriels, téléphones, IBAN...'),
+     _("Trouve dans tout le document un mot ou des données personnelles (courriels, téléphones, IBAN, cartes, "
+       "n° de sécurité sociale, dates) ; vous cochez ce qui doit disparaître pour de vrai."), True),
+    ("assainir", "optimiser", "nettoyer", _('Supprimer les informations masquées'), _('Auteur, pièces jointes, scripts...'),
+     _("Avant un envoi : retire ce que le fichier transporte sans qu'on le voie (propriétés, pièces jointes, "
+       "scripts, commentaires, texte invisible, données d'autres logiciels)."), True),
     ("archiver", "optimiser", "archiver", _('Archiver (PDF/A)'), _('Format exigé par les administrations'),
      _("Conversion au format d'archivage PDF/A-2b : polices intégrées, couleurs, métadonnées ; PhilPDF montre ce "
        "qui change et vérifie le résultat avant d'enregistrer."), True),

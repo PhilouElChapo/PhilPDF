@@ -1326,5 +1326,75 @@ verif(_l() == ["Factures", "b.pdf", "c.pdf", "a.pdf"] and w.params.get("parcouri
 _d.close()
 w.params["comptes"] = _comptes
 w.params["parcourir_tri"] = [0, 0]
+# --- biffer par recherche, informations masquees, lecture a voix haute
+_bp = os.path.join(TRAVAIL, "Biffer_recherche.pdf")
+_db = fitz.open()
+_pb = _db.new_page()
+for _i, _t in enumerate(["Votre gestionnaire : jean.martin@exemple.fr", "Tél. 06 12 34 56 78", "Compte rendu de gestion"]):
+    _pb.insert_text((60, 90 + 22 * _i), _t, fontname="helv", fontsize=11)
+_db.set_metadata({"author": "Jean Martin"})
+_db.save(_bp)
+_ob = w.ouvrir(_bp)
+from app import dialogue_biffage as _DBF
+_avant_exec = _DBF.DialogueRechercheBiffage.exec
+def _exec_biff(self):
+    self.texte.setText("gestion")
+    self.cats["courriel"].setChecked(True)
+    self.cats["telephone"].setChecked(True)
+    self.chercher()
+    self.liste.item(0).setCheckState(Qt.Unchecked)            # « gestionnaire » ? non : mots entiers ; 1er = courriel
+    return QDialog.Accepted
+_DBF.DialogueRechercheBiffage.exec = _exec_biff
+_nb = _ob.biffer_par_recherche()
+_DBF.DialogueRechercheBiffage.exec = _avant_exec
+verif(_nb == 2 and _ob.mode == "biffer" and len(_ob.marques_biffage) == 2,
+      f"biffer par recherche : 3 trouvés, 2 cochés et marqués ({_nb}, {len(_ob.marques_biffage)})")
+_rep0 = reponse_question[0]
+reponse_question[0] = 0
+_ob.appliquer_biffage()
+reponse_question[0] = _rep0
+_txt = _ob.doc[0].get_text()
+verif("06 12 34 56" not in _txt and "rendu de gestion" not in _txt and "jean.martin@exemple.fr" in _txt,
+      "biffer par recherche : téléphone et mot biffés, courriel décoché gardé")
+from app import dialogue_assainir as _DAS
+_avant_exec = _DAS.DialogueAssainir.exec
+_vu_cases = []
+def _exec_as(self):
+    _vu_cases.extend(self.cases)
+    return QDialog.Accepted
+_DAS.DialogueAssainir.exec = _exec_as
+_fait = _DAS.supprimer_informations_masquees(w, _ob)
+_DAS.DialogueAssainir.exec = _avant_exec
+verif("metadonnees" in _vu_cases and _fait and not (_ob.doc.metadata or {}).get("author"),
+      f"informations masquées : propriétés trouvées et retirées ({_vu_cases})")
+from app import lecture as _LE
+class _VoixEssai:
+    def __init__(self): self.dits = []; self.n = 0
+    def voix(self): return [("Voix française", 0)]
+    def choisir(self, i): pass
+    def francaise(self): return 0
+    def dire(self, t, v): self.dits.append(t); self.n = 2
+    def parle(self):
+        self.n -= 1
+        return self.n > 0
+    def pause(self): pass
+    def reprendre(self): pass
+    def arreter(self): pass
+_ve = _VoixEssai()
+_mv = _LE.moteur_voix
+_LE.moteur_voix = lambda: (_ve, "")
+_ob.lire_a_voix_haute(0)
+verif(_ob.bandeau_lecture.isVisibleTo(_ob) and _ob.lecture_zone is not None and _ve.dits,
+      f"lecture à voix haute : bandeau, paragraphe encadré ({_ve.dits[:1]})")
+import time
+_t0 = time.time()
+while _ob._lecteur is not None and time.time() - _t0 < 10:
+    app.processEvents()
+    time.sleep(0.05)
+verif(_ob._lecteur is None and len(_ve.dits) >= 2 and not _ob.bandeau_lecture.isVisibleTo(_ob),
+      f"lecture à voix haute : tout le document lu puis arrêt ({len(_ve.dits)} paragraphes)")
+_LE.moteur_voix = _mv
+_ob.modifie = False
+w.fermer_document(_ob)
 print(f"\n{sum(c for c, _ in ok)}/{len(ok)} vérifications réussies")
 sys.exit(0 if all(c for c, _ in ok) else 1)

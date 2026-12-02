@@ -237,3 +237,37 @@ _sp = [(s["text"].strip(), s["color"]) for b in _p.get_text("dict")["blocks"] fo
        for s in l["spans"] if s["text"].strip()]
 assert ("DELAYE", 0xd91a1a) in _sp and all(c == 0 for x, c in _sp if x != "DELAYE"), _sp
 print("Couleur d'une partie d'un texte ordinaire : OK")
+# biffer par recherche et par categorie ; informations masquees
+from moteur import biffage as _B, assainir as _A
+_d = fitz.open()
+_p = _d.new_page()
+for _i, _t in enumerate(["Gestionnaire : Jean Martin, jean.martin@exemple.fr", "Tél. 06 12 34 56 78 ou +33 4 93 00 00 00",
+                         "IBAN FR76 3000 6000 0112 3456 7890 189", "Carte 4970 1012 3456 7893, faux 1234 5678 9012 3456",
+                         "Sécu 1 73 02 06 088 123 45", "Le 26/11/2026, la gestion du dossier", "Compte rendu de GESTION"]):
+    _p.insert_text((50, 80 + 20 * _i), _t, fontname="helv", fontsize=10)
+_tr = _B.trouver(_d, "gestion", list(_B.CATEGORIES), mots_entiers=True)
+_vu = {(x["categorie"], x["texte"]) for x in _tr}
+for _att in [("courriel", "jean.martin@exemple.fr"), ("telephone", "06 12 34 56 78"), ("telephone", "+33 4 93 00 00 00"),
+             ("iban", "FR76 3000 6000 0112 3456 7890 189"), ("carte", "4970 1012 3456 7893"),
+             ("secu", "1 73 02 06 088 123 45"), ("date", "26/11/2026"), ("texte", "gestion"), ("texte", "GESTION")]:
+    assert _att in _vu, (_att, _vu)
+assert ("carte", "1234 5678 9012 3456") not in _vu and ("texte", "Gestion") not in _vu, _vu   # Luhn ; mots entiers
+assert ("texte", "Gestion") in {(x["categorie"], x["texte"]) for x in _B.trouver(_d, "gestion", mots_entiers=False)}
+print("Biffer par recherche et par catégorie : OK")
+_d = fitz.open()
+_p = _d.new_page()
+_p.insert_text((50, 50), "visible")
+_p.insert_text((50, 80), "texte cache", render_mode=3)
+_d.set_metadata({"author": "Jean Martin", "producer": "Logiciel X"})
+_d.embfile_add("secret.txt", b"abc")
+_p.add_text_annot((100, 100), "note")
+_p.insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(10, 10, 40, 20), "uri": "https://exemple.fr"})
+_d.xref_set_key(_p.xref, "PieceInfo", "<</Illustrator<</Private 1>>>>")
+_d.xref_set_key(_d.pdf_catalog(), "OpenAction", "<</S/JavaScript/JS(app.alert\\(1\\))>>")
+_an = _A.analyser(_d)
+assert set(_an) >= {"metadonnees", "pieces_jointes", "scripts", "commentaires", "texte_invisible", "donnees_privees", "liens"}, _an
+_A.nettoyer(_d, [k for k, v in _A.ELEMENTS.items() if v[1]])
+_d2 = fitz.open("pdf", _d.tobytes(garbage=4))
+assert set(_A.analyser(_d2)) == {"liens"}, _A.analyser(_d2)
+assert _d2[0].get_text().strip() == "visible" and not (_d2.metadata or {}).get("author")
+print("Supprimer les informations masquées : OK")

@@ -204,6 +204,11 @@ class PageWidget(QWidget):
                 p.drawEllipse(pr)
                 p.setPen(QPen(QColor("#1462c2"), 1.4))
                 p.drawArc(pr.adjusted(3, 3, -3, -3), 30 * 16, 270 * 16)
+        lz = getattr(o, "lecture_zone", None)
+        if lz and lz[0] == self.num and not lz[1].is_empty:   # paragraphe lu a voix haute
+            p.setPen(QPen(QColor("#0b7a80"), 2))
+            p.setBrush(QColor(11, 122, 128, 28))
+            p.drawRoundedRect(self.vers_ecran(lz[1] + (-3, -2, 3, 2)), 4, 4)
         for (pg, r) in o.marques_biffage:
             if pg == self.num:
                 p.setPen(QPen(QColor("#c9252d"), 2))
@@ -2263,6 +2268,10 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         hb.setContentsMargins(16, 6, 16, 6)
         self.lbl_biffer = QLabel()
         hb.addWidget(self.lbl_biffer, 1)
+        b = QPushButton(icone("rechercher", "#ffffff"), _("Rechercher et marquer..."))
+        b.setToolTip(_("Un mot, une phrase, ou les courriels, téléphones, IBAN... de tout le document"))
+        b.clicked.connect(self.biffer_par_recherche)
+        hb.addWidget(b)
         self.b_appliquer_biffage = QPushButton(_("Appliquer le biffage"))
         self.b_appliquer_biffage.setProperty("primaire", True)
         self.b_appliquer_biffage.clicked.connect(self.appliquer_biffage)
@@ -2275,6 +2284,8 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         hb.addWidget(b)
         self.bandeau_biffer.hide()
         v.addWidget(self.bandeau_biffer)
+        self.bandeau_lecture = self._bandeau_lecture()
+        v.addWidget(self.bandeau_lecture)
         self.bandeau_form = QFrame()
         self.bandeau_form.setObjectName("bandeauform")
         self.bandeau_form.setStyleSheet("QFrame#bandeauform{background:#fdf1e2;border-bottom:1px solid #f0d3a8}"
@@ -4112,6 +4123,8 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
             texte = s["texte"].strip().split("\n")[0][:40]
             if texte:
                 m.addAction(icone("rechercher"), _('Rechercher « {t} »', t=texte), lambda: self.rechercher_texte(texte))
+            m.addAction(icone("haut_parleur"), _('Lire à voix haute'),
+                        lambda: self.lire_a_voix_haute(texte_selection=s["texte"]))
             m.addAction(icone("lien"), _('Créer un lien...'),
                         lambda: self.creer_lien(s["page"], [fitz.Rect(r) for r in s["lignes"]], s["texte"]))
             m.addAction(icone("biffer"), _('Biffer (effacer pour de vrai)'), self.biffer)
@@ -4146,6 +4159,8 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
             m.addSeparator()
         m.addAction(_('Coller'), lambda: self.coller(pw.num, pt))
         m.addAction(_('Ajouter du texte ici'), lambda: pw.ouvrir_editeur(None, pt))
+        m.addAction(icone("haut_parleur"), _('Lire à voix haute à partir d\'ici'),
+                    lambda: self.lire_a_voix_haute(pw.num, pt))
         m.addAction(icone("pivoter", "#444444"), _("Redresser la page..."),
                     lambda: __import__("app.dialogue_redresser", fromlist=["x"]).redresser_page(self.window(), self, pw.num))
         m.exec(pos_globale)
@@ -4345,10 +4360,141 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         if self.marques_biffage:
             self.appliquer_biffage()
 
+    # ---- lecture a voix haute
+    def _bandeau_lecture(self):
+        from PySide6.QtWidgets import QComboBox
+        f = QFrame()
+        f.setObjectName("bandeaulecture")
+        f.setStyleSheet("QFrame#bandeaulecture{background:#e2f4f4;border-bottom:1px solid #b7e0e0}"
+                        "QLabel{color:#064e52} QPushButton{padding:4px 10px}")
+        h = QHBoxLayout(f)
+        h.setContentsMargins(16, 5, 16, 5)
+        ic = QLabel()
+        ic.setPixmap(icone("haut_parleur", "#0b7a80").pixmap(20, 20))
+        h.addWidget(ic)
+        self.lbl_lecture = QLabel()
+        h.addWidget(self.lbl_lecture, 1)
+        for lib, f_ in ((_("Précédent"), lambda: self._lecteur and self._lecteur.aller(max(0, self._lecteur.i - 1))),
+                        (_("Pause"), lambda: self._pause_lecture()),
+                        (_("Suivant"), lambda: self._lecteur and self._lecteur.aller(self._lecteur.i + 1))):
+            b = QPushButton(lib)
+            b.clicked.connect(f_)
+            h.addWidget(b)
+            if lib == _("Pause"):
+                self.b_pause_lecture = b
+        self.cb_vitesse = QComboBox()
+        for cle, lib in (("lente", _("Lente")), ("normale", _("Normale")), ("rapide", _("Rapide"))):
+            self.cb_vitesse.addItem(lib, cle)
+        self.cb_vitesse.setCurrentIndex(max(0, self.cb_vitesse.findData(self.params.get("lecture_vitesse", "normale"))))
+        self.cb_vitesse.currentIndexChanged.connect(self._vitesse_lecture)
+        h.addWidget(QLabel(_("Vitesse :")))
+        h.addWidget(self.cb_vitesse)
+        self.cb_voix = QComboBox()
+        self.cb_voix.currentIndexChanged.connect(self._voix_lecture)
+        h.addWidget(self.cb_voix)
+        b = QPushButton(_("Arrêter"))
+        b.clicked.connect(self.arreter_lecture)
+        h.addWidget(b)
+        f.hide()
+        self._lecteur = None
+        self.lecture_zone = None
+        return f
+
+    def lire_a_voix_haute(self, page=None, point=None, texte_selection=None):
+        """Lit la selection, sinon le document a partir de la page (et du point) donnes, ou de la page affichee."""
+        from . import lecture as L
+        self.arreter_lecture()
+        voix, raison = L.moteur_voix()
+        if voix is None:
+            QMessageBox.information(self, _("Lire à voix haute"),
+                                    _("Aucune voix n'est installée sur cet ordinateur ({r}).", r=raison))
+            return False
+        if texte_selection is not None:
+            s = self.selection or {}
+            r = None
+            for x in s.get("lignes", []):
+                r = fitz.Rect(x) if r is None else r | x
+            liste = [(s.get("page", self.page_courante()), r or fitz.Rect(), texte_selection)]
+        else:
+            n = self.page_courante() if page is None else page
+            liste = L.blocs(self.doc, n)
+            if point is not None:
+                k = next((i for i, (p, r, _t) in enumerate(liste) if p == n and r.y1 >= point.y), None)
+                liste = liste[k:] if k is not None else liste
+        if not liste:
+            QMessageBox.information(self, _("Lire à voix haute"),
+                                    _("Pas de texte à lire ici. Pour une page scannée, faites d'abord « Reconnaître "
+                                      "le texte » (OCR)."))
+            return False
+        self.cb_voix.blockSignals(True)
+        self.cb_voix.clear()
+        vx = voix.voix()
+        for nom, i in vx:
+            self.cb_voix.addItem(nom, i)
+        pref = self.params.get("lecture_voix")
+        k = self.cb_voix.findText(pref) if pref else -1
+        if k < 0 and voix.francaise() is not None:
+            k = self.cb_voix.findData(voix.francaise())
+        if k >= 0:
+            self.cb_voix.setCurrentIndex(k)
+            voix.choisir(self.cb_voix.itemData(k))
+        self.cb_voix.setVisible(bool(vx))
+        self.cb_voix.blockSignals(False)
+        self._lecteur = L.Lecteur(voix, liste, L.VITESSES.get(self.cb_vitesse.currentData(), 0))
+        self._lecteur.bloc_change.connect(self._bloc_lu)
+        self._lecteur.fini.connect(self.arreter_lecture)
+        self.b_pause_lecture.setText(_("Pause"))
+        self.bandeau_lecture.show()
+        self._lecteur.lancer(0)
+        return True
+
+    def _bloc_lu(self, i):
+        n, r, _t = self._lecteur.liste[i]
+        self.lecture_zone = (n, fitz.Rect(r))
+        self.lbl_lecture.setText(_("<b>Lecture à voix haute</b> — page {p}, paragraphe {i} sur {t}",
+                                   p=n + 1, i=i + 1, t=len(self._lecteur.liste)))
+        if not r.is_empty:
+            self.aller_a(n, r)
+        self.rafraichir_pages()
+
+    def _pause_lecture(self):
+        if self._lecteur:
+            self._lecteur.pause()
+            self.b_pause_lecture.setText(_("Reprendre") if self._lecteur.en_pause else _("Pause"))
+
+    def _vitesse_lecture(self):
+        from . import lecture as L
+        self.params["lecture_vitesse"] = self.cb_vitesse.currentData()
+        self.params.enregistrer()
+        if self._lecteur:
+            self._lecteur.changer_vitesse(L.VITESSES.get(self.cb_vitesse.currentData(), 0))
+
+    def _voix_lecture(self):
+        if self._lecteur and self.cb_voix.currentIndex() >= 0:
+            self.params["lecture_voix"] = self.cb_voix.currentText()
+            self.params.enregistrer()
+            self._lecteur.voix.choisir(self.cb_voix.currentData())
+            if not self._lecteur.en_pause:
+                self._lecteur.aller(self._lecteur.i)
+
+    def arreter_lecture(self):
+        if getattr(self, "_lecteur", None):
+            self._lecteur.arreter()
+            self._lecteur = None
+        if getattr(self, "lecture_zone", None) is not None:
+            self.lecture_zone = None
+            self.rafraichir_pages()
+        if hasattr(self, "bandeau_lecture"):
+            self.bandeau_lecture.hide()
+
+    def biffer_par_recherche(self):
+        from .dialogue_biffage import biffer_par_recherche
+        return biffer_par_recherche(self)
+
     def _maj_biffer(self):
         n = len(self.marques_biffage)
         self.lbl_biffer.setText(_("<b>Biffer</b> — tracez un rectangle sur ce qui doit disparaître (texte, image, "
-                                  "signature...). {n} zone(s) marquée(s).", n=n))
+                                  "signature...), ou « Rechercher et marquer ». {n} zone(s) marquée(s).", n=n))
         self.b_appliquer_biffage.setEnabled(n > 0)
         self.rafraichir_pages()
 

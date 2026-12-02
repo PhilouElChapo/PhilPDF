@@ -634,6 +634,20 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.115
+- Rechercher et biffer (outil, ou bouton « Rechercher et marquer... » du bandeau Biffer) : trouve dans tout le
+  document un mot ou une phrase, et les données personnelles cochées (courriels, téléphones, IBAN et cartes bancaires
+  vérifiés par leur clef de contrôle, n° de sécurité sociale, dates). Vous cochez ce qui doit disparaître
+  (double-clic : le voir sur la page), puis « Appliquer le biffage » l'efface pour de vrai.
+- Supprimer les informations masquées (Fichier, ou outil) : montre ce que le fichier transporte sans qu'on le voie
+  (propriétés : auteur, logiciel, dates ; pièces jointes ; scripts ; commentaires ; texte invisible ; données privées
+  d'Illustrator ou Photoshop ; vignettes ; liens et signets en option) et retire ce que vous cochez. Le texte
+  invisible d'un scan (texte reconnu par OCR) est décoché d'office.
+- Lire à voix haute (Affichage, Ctrl+Maj+Y, outil, ou clic droit : « Lire à voix haute à partir d'ici », ou sur un
+  texte sélectionné) : PhilPDF lit le document paragraphe par paragraphe avec la voix de Windows (Linux :
+  speech-dispatcher ou espeak) et encadre le paragraphe lu ; précédent, pause, suivant, vitesse, choix de la voix.
+  Tout reste sur l'ordinateur.
+
 0.9.114
 - Clic droit sur un texte sélectionné : « Créer un lien... » met un lien sur ce texte (une zone par ligne), vers un
   site Internet, une adresse de courriel ou une page du document. Une adresse sélectionnée (site ou courriel) est
