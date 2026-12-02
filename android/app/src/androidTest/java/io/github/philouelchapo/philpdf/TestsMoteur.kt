@@ -516,7 +516,7 @@ class TestsMoteur {
               {"groupe": "Victoria", "categorie": "Travaux", "montant": "1 250,00", "page": 1},
               {"groupe": "Victoria", "categorie": "Travaux", "montant": "2,50", "page": 1}]},
             {"type": "creer_document", "titre": "Synthese", "contenu": "## Pour Oxia\nAucun impayé.", "avec_releve": true},
-            {"type": "remplacer", "ancien": "a", "nouveau": "b"}]}""")
+            {"type": "envoyer_fax"}]}""")
         val actions = runBlocking { preparerActions(etat, plan, 1) }
         assertTrue("préparées : ${actions.map { it.type to it.faisable }}",
             actions.map { it.faisable } == listOf(true, true, true, true, false))
