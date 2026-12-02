@@ -72,6 +72,9 @@ object Biffage {
                 override fun onImageBlock(bbox: Rect?, transform: Matrix?, image: Image?) {}
                 override fun beginTextBlock(bbox: Rect?, flags: Int) {}
                 override fun endTextBlock() {}
+                override fun beginStruct(standard: String?, raw: String?, index: Int) {}
+                override fun endStruct() {}
+                override fun onVector(bbox: Rect?, info: StructuredTextWalker.VectorInfo?, argb: Int) {}
                 override fun beginLine(bbox: Rect?, wmode: Int, dir: Point?) { t = StringBuilder(); cases = ArrayList() }
                 override fun endLine() { if (t.isNotBlank()) out += t.toString() to cases }
                 override fun onChar(c: Int, origin: Point?, font: Font?, size: Float, q: Quad?, argb: Int, flags: Int, bidi: Int) {
