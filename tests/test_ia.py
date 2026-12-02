@@ -56,7 +56,11 @@ class S(BaseHTTPRequestHandler):
             if corps["model"] not in ETAT["claude_modeles"]:
                 return self._json({"error": {"message": f"model: {corps['model']}"}}, 404)
             ETAT["appels"].append(("claude", corps["model"], corps["system"]))
+            ETAT["max_tokens"] = corps["max_tokens"]
             texte = corps["messages"][0]["content"][-1]["text"]
+            if ETAT.get("coupe"):
+                return self._json({"content": [{"type": "text", "text": '{"resume": "## Loyers\\n- Le Victoria : 115'}],
+                                   "stop_reason": "max_tokens"})
             if "ranger" in corps["system"]:
                 r = {"date": "2026-10-20", "expediteur": "CPAM des Alpes-Maritimes", "objet": "rejet de facturation",
                      "type": "courrier", "dossier": "", "echeances": [{"date": "2026-12-20", "libelle": "délai de recours"}]}
@@ -116,6 +120,31 @@ try:
     ia.demander({}, "c", "t"); verifie(False, "sans clef")
 except ia.ErreurIA as e:
     verifie("Préférences" in str(e), "sans clef : on dit où la mettre")
+
+# --- 0.9.116 (Philippe, 02/12 : résumé détaillé des loyers Oxia → « Réponse de l'IA illisible ») : réponse coupée
+import json as _js
+_plein = _js.dumps({"resume": "## Le Victoria\n- M. Grandmont : 115,72 € réglé\n- M. Favreau : 121,46 €",
+                    "echeances": [{"date": "2026-12-05", "libelle": "acompte"}]}, ensure_ascii=True)
+_mauvais = 0
+for _n in range(25, len(_plein)):
+    try:
+        if not ia.lire_json(_plein[:_n]).get("resume"):
+            _mauvais += 1
+    except ia.ErreurIA:
+        _mauvais += 1
+verifie(_mauvais == 0, "réponse coupée à n'importe quel endroit : le résumé reçu est gardé")
+verifie(ia.dernier.get("coupe") is True, "réponse coupée : c'est signalé")
+verifie(ia.lire_json('{"resume": "ligne 1\nligne 2", "echeances": []}')["resume"] == "ligne 1\nligne 2",
+        "retours à la ligne laissés bruts dans le texte : lu quand même")
+try:
+    ia.lire_json("Voici le résumé, sans JSON."); verifie(False, "texte sans JSON")
+except ia.ErreurIA as e:
+    verifie(e.brut == "Voici le résumé, sans JSON.", "réponse sans JSON : le texte reçu n'est pas perdu")
+ETAT["coupe"] = True
+r = ia.demander({"ia_moteur": "claude", "clef_claude": "CLEF-C"}, "Résume", "x", json_attendu=True, max_jetons=16000)
+verifie(r.get("resume", "").startswith("## Loyers") and ia.dernier["coupe"] and ETAT["max_tokens"] == 16000,
+        "Claude s'arrête faute de place (max_tokens) : réponse gardée, coupure signalée, 16 000 jetons demandés")
+ETAT["coupe"] = False
 
 # --- renommer et classer : JSON, nom, apprentissage partage, echeances
 from app.dialogues_ia import nom_propose, CONSIGNES_CLASSER

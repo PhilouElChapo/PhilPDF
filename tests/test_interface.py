@@ -384,7 +384,7 @@ def _exec_resume(self):
 DIA.DialogueResume.exec = _exec_resume
 w.lancer_outil("ia_resume")
 verif(vus_dlg and "Dupontel" in vus_dlg[0].texte.toPlainText(), "IA : résumé affiché")
-verif(consignes_vues and consignes_vues[-1].endswith("insiste sur les montants"), "IA : consigne personnelle ajoutée au résumé")
+verif(consignes_vues and "insiste sur les montants\n\nRAPPEL DU FORMAT" in consignes_vues[-1], "IA : consigne personnelle ajoutée au résumé")
 DIA.demander_consigne = _consigne0
 w.accueil.rafraichir()
 verif(not w.accueil.echeances.isHidden() and "payer la facture" in w.accueil.echeances.text(), "IA : échéance rappelée sur l'Accueil")

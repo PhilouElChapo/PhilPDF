@@ -3227,5 +3227,7 @@
  "surlignages et tampons compris": "Hervorhebungen und Stempel inbegriffen",
  "le texte reconnu par OCR d'un scan en fait partie : la recherche dans le document ne marchera plus": "der per OCR erkannte Text eines Scans gehört dazu: die Suche im Dokument funktioniert dann nicht mehr",
  "Mots-clefs": "Stichwörter",
- "Application d'origine": "Ursprungsanwendung"
+ "Application d'origine": "Ursprungsanwendung",
+ "**La réponse de l'IA n'avait pas la forme attendue : la voici telle quelle.**": "**Die Antwort der KI hatte nicht die erwartete Form: hier ist sie unverändert.**",
+ "**La réponse de l'IA a été coupée avant la fin (document long ou consigne très détaillée) : la fin manque. Demandez moins de détails, ou résumez une partie des pages à la fois.**": "**Die Antwort der KI wurde vor dem Ende abgeschnitten (langes Dokument oder sehr detaillierte Anweisung): das Ende fehlt. Fordern Sie weniger Details an oder fassen Sie jeweils nur einen Teil der Seiten zusammen.**"
 }

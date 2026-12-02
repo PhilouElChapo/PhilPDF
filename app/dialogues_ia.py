@@ -553,8 +553,14 @@ def demander_consigne(parent, params, titre, cle, consigne_philpdf):
 def ajouter_consigne(consignes, perso):
     if not perso:
         return consignes
+    # 0.9.116 (idée de Philippe, 02/12 : « le JSON et le Markdown doivent être intégrés à chaque consigne, c'est le format
+    # de PhilPDF ») : le format est rappelé APRES la consigne de l'utilisateur, la dernière chose que l'IA lit
     return consignes + ("\n\nConsigne supplémentaire de l'utilisateur (à suivre en priorité, en gardant le format de réponse "
-                        "demandé) :\n" + perso)
+                        "demandé) :\n" + perso + "\n\nRAPPEL DU FORMAT, quelle que soit la consigne ci-dessus : un seul objet "
+                        "JSON valide ; tout le texte demandé (titres, listes, tableaux en Markdown) va dans la chaîne "
+                        "prévue à cet effet, avec les retours à la ligne écrits \\n et les guillemets écrits \\\" ; "
+                        "rien avant ni après l'objet JSON. Si la réponse est longue, sois concis dans les phrases mais "
+                        "donne tous les chiffres demandés.")
 
 
 def resumer(fenetre, onglet):
@@ -572,14 +578,27 @@ def resumer(fenetre, onglet):
             return
         consignes = ajouter_consigne(consignes_resume() + f"\nDate du jour : {datetime.date.today().isoformat()}.", perso)
         try:
+            # 0.9.116 (Philippe, 02/12 : résumé détaillé par immeuble et locataire → « Réponse de l'IA illisible ») : la
+            # réponse dépassait la place prévue (4 000 jetons) et le JSON était coupé en route
             r = executer(fenetre, _("L'IA lit le document..."),
-                         lambda: ia.demander(params, consignes, texte, json_attendu=True))
+                         lambda: ia.demander(params, consignes, texte, json_attendu=True, max_jetons=16000))
         except Exception as e:
-            montrer_erreur(fenetre, e)
-            return
+            brut = getattr(e, "brut", "")
+            if not brut:
+                montrer_erreur(fenetre, e)
+                return
+            r = {"resume": brut, "echeances": [], "_brut": True}       # payée : elle est montrée telle quelle
     finally:
         ia.MOTEUR_FORCE = None                   # la fois suivante : l'IA des Preferences
     if isinstance(r, dict):
+        avert = ""
+        if r.get("_brut"):
+            avert = _("**La réponse de l'IA n'avait pas la forme attendue : la voici telle quelle.**")
+        elif ia.dernier.get("coupe"):
+            avert = _("**La réponse de l'IA a été coupée avant la fin (document long ou consigne très détaillée) : la fin "
+                      "manque. Demandez moins de détails, ou résumez une partie des pages à la fois.**")
+        if avert:
+            r = dict(r, resume=avert + "\n\n" + str(r.get("resume") or ""))
         DialogueResume(fenetre, params, onglet, r).exec()
 
 

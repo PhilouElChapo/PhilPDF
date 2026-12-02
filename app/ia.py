@@ -271,6 +271,7 @@ def _claude(clef, params, consignes, texte, images, max_jetons):
             d = _http(f"{CLAUDE_API}/messages", corps(modele), _entetes_claude(clef, autre_entete))
             if autre_entete:                           # cette clef veut l'autre en-tete : on s'en souvient
                 _entete_claude[clef] = "bearer" if _entete_claude.get(clef) != "bearer" else "x-api-key"
+            dernier["coupe"] = d.get("stop_reason") == "max_tokens"      # 0.9.116 : réponse coupée faute de place
             return "".join(b.get("text", "") for b in d.get("content", []) if b.get("type") == "text")
         except ErreurIA as e:
             code = getattr(e, "code", 0)
@@ -307,6 +308,7 @@ def _gemini(clef, params, consignes, texte, images, max_jetons, json_attendu):
             if not cands:
                 raise ErreurIA(_("Gemini n'a pas répondu ({raison}).", raison=(d.get("promptFeedback") or {}).get("blockReason", "?")))
             _modeles_trouves["gemini"] = modele
+            dernier["coupe"] = cands[0].get("finishReason") == "MAX_TOKENS"
             return "".join(p.get("text", "") for p in (cands[0].get("content") or {}).get("parts", []))
         except ErreurIA as e:
             code = getattr(e, "code", 0)
@@ -409,6 +411,7 @@ def demander(params, consignes, texte, images=None, json_attendu=False, max_jeto
         consignes += "\n\nRéponds uniquement par un objet JSON valide, sans texte autour ni balises de code."
     derniere = None
     from .journal import ecrire
+    dernier["coupe"] = False
     for m, clef in ms:
         import time as _t
         debut = _t.time()
@@ -419,7 +422,8 @@ def demander(params, consignes, texte, images=None, json_attendu=False, max_jeto
             global derniere_reponse
             derniere_reponse = r.strip()
             ecrire("IA " + m, f"réponse en {_t.time() - debut:.1f} s, modèle {_modeles_trouves.get(m, '?')}, "
-                              f"{len(texte)} car. envoyés{', ' + str(len(images)) + ' image(s)' if images else ''}")
+                              f"{len(texte)} car. envoyés{', ' + str(len(images)) + ' image(s)' if images else ''}, "
+                              f"{len(r)} car. reçus{' (coupée : plus de place, ' + str(max_jetons) + ' jetons)' if dernier.get('coupe') else ''}")
             return lire_json(r) if json_attendu else r.strip()
         except ErreurIA as e:
             ecrire("IA " + m, f"✕ après {_t.time() - debut:.1f} s : {e}")
@@ -430,19 +434,82 @@ def demander(params, consignes, texte, images=None, json_attendu=False, max_jeto
     raise derniere
 
 
+def _refermer(t):
+    """0.9.116 : un JSON coupé en route (réponse trop longue) est refermé là où il s'arrête : la chaîne ouverte, puis les
+    listes et objets ouverts ; une valeur ou une clef laissée à moitié est retirée."""
+    pile, dans, echap, dernier_sur = [], False, False, 0
+    for k, c in enumerate(t):
+        if dans:
+            if echap:
+                echap = False
+            elif c == "\\":
+                echap = True
+            elif c == '"':
+                dans = False
+            continue
+        if c == '"':
+            dans = True
+        elif c in "[{":
+            pile.append("]" if c == "[" else "}")
+        elif c in "]}" and pile:
+            pile.pop()
+        if c in ",[{":
+            dernier_sur = k
+    if not pile:
+        return None
+    if dans:                                         # coupé au milieu d'un échappement (\n, \u00e9) : on le retire
+        t = re.sub(r"\\u[0-9a-fA-F]{0,3}$", "", t[:-1] if echap else t)
+    r = t + ('"' if dans else "")
+    for essai in (r, t[:dernier_sur + 1]):
+        e = re.sub(r"[\s,:]*$", "", essai)
+        e = re.sub(r'(,|\{)\s*"[^"]*"\s*$', r"\1", e)          # une clef sans valeur
+        e = e.rstrip(", \n\t")
+        p, d2, ec = [], False, False
+        for c in e:
+            if d2:
+                if ec:
+                    ec = False
+                elif c == "\\":
+                    ec = True
+                elif c == '"':
+                    d2 = False
+                continue
+            if c == '"':
+                d2 = True
+            elif c in "[{":
+                p.append("]" if c == "[" else "}")
+            elif c in "]}" and p:
+                p.pop()
+        try:
+            return json.loads(e + "".join(reversed(p)), strict=False)
+        except ValueError:
+            continue
+    return None
+
+
 def lire_json(texte):
     t = (texte or "").strip()
     t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
-    try:
-        return json.loads(t)
-    except ValueError:
-        m = re.search(r"[\[{].*[\]}]", t, re.S)
-        if m:
-            try:
-                return json.loads(m.group())
-            except ValueError:
-                pass
-    raise ErreurIA(_("Réponse de l'IA illisible."))
+    for strict in (True, False):                     # 0.9.116 : retours à la ligne laissés bruts dans le texte
+        try:
+            return json.loads(t, strict=strict)
+        except ValueError:
+            pass
+    m = re.search(r"[\[{].*[\]}]", t, re.S)
+    if m:
+        try:
+            return json.loads(m.group(), strict=False)
+        except ValueError:
+            pass
+    debut = re.search(r"[\[{]", t)
+    if debut:                                        # 0.9.116 : réponse coupée en route : on garde ce qui est arrivé
+        r = _refermer(t[debut.start():])
+        if r is not None:
+            dernier["coupe"] = True
+            return r
+    e = ErreurIA(_("Réponse de l'IA illisible."))
+    e.brut = t                                       # le texte reçu n'est pas perdu : la fenêtre peut le montrer
+    raise e
 
 
 def texte_document(doc, max_car=120000):

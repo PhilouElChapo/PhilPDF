@@ -3227,5 +3227,7 @@
  "surlignages et tampons compris": "resaltados y sellos incluidos",
  "le texte reconnu par OCR d'un scan en fait partie : la recherche dans le document ne marchera plus": "el texto reconocido por OCR de un escaneo forma parte: la búsqueda en el documento ya no funcionará",
  "Mots-clefs": "Palabras clave",
- "Application d'origine": "Aplicación de origen"
+ "Application d'origine": "Aplicación de origen",
+ "**La réponse de l'IA n'avait pas la forme attendue : la voici telle quelle.**": "**La respuesta de la IA no tenía la forma esperada: aquí está tal cual.**",
+ "**La réponse de l'IA a été coupée avant la fin (document long ou consigne très détaillée) : la fin manque. Demandez moins de détails, ou résumez une partie des pages à la fois.**": "**La respuesta de la IA se cortó antes del final (documento largo o instrucción muy detallada): falta el final. Pida menos detalles o resuma una parte de las páginas cada vez.**"
 }

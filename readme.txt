@@ -643,6 +643,12 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.116
+- Résumé par l'IA avec une consigne détaillée (par exemple un relevé de gérance résumé immeuble par immeuble) : la
+  réponse n'est plus perdue avec « Réponse de l'IA illisible ». L'IA dispose de quatre fois plus de place pour
+  répondre ; si elle est quand même coupée, PhilPDF garde ce qui est arrivé et le signale en tête du résumé ; si elle
+  n'a pas la forme attendue, elle est montrée telle quelle. Le format de réponse est rappelé après votre consigne.
+
 0.9.115
 - Rechercher et biffer (outil, ou bouton « Rechercher et marquer... » du bandeau Biffer) : trouve dans tout le
   document un mot ou une phrase, et les données personnelles cochées (courriels, téléphones, IBAN et cartes bancaires

@@ -3236,5 +3236,7 @@
  "surlignages et tampons compris": "highlights and stamps included",
  "le texte reconnu par OCR d'un scan en fait partie : la recherche dans le document ne marchera plus": "the OCR-recognized text of a scan is included: searching the document will no longer work",
  "Mots-clefs": "Keywords",
- "Application d'origine": "Original application"
+ "Application d'origine": "Original application",
+ "**La réponse de l'IA n'avait pas la forme attendue : la voici telle quelle.**": "**The AI's answer was not in the expected form: here it is as received.**",
+ "**La réponse de l'IA a été coupée avant la fin (document long ou consigne très détaillée) : la fin manque. Demandez moins de détails, ou résumez une partie des pages à la fois.**": "**The AI's answer was cut off before the end (long document or very detailed instruction): the end is missing. Ask for less detail, or summarise part of the pages at a time.**"
 }
