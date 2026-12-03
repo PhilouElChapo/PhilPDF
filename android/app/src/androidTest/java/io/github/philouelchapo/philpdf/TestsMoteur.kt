@@ -574,7 +574,7 @@ class TestsMoteur {
         val cat = runBlocking { d.catalogueFigures() }
         assertTrue("catalogue : $cat", cat.contains("page 1 #1") && cat.contains("filtre"))
         val md = "# Titre en double\n## 1. Programmes\n| Programme | Durée | Vide |\n|---|---|---|\n| Mix | 1 h 20 | |\n\n" +
-            "> [!astuce] Couleurs\n> Lavez à 30 °C.\n\n![Le filtre](page:1#1)\n\n> [!attention]\n> - Débranchez.\n"
+            "> [!astuce] Couleurs\n> Lavez à ==30 °C==.\n\n![Le filtre](page:1#1)\n\n> [!attention]\n> - Débranchez.\n"
         val (zones, images, manquantes) = runBlocking { d.imagesDuMarkdown(md, true) }
         assertTrue("images : $zones $manquantes", zones.size == 1 && images.size == 1 && manquantes == 0)
         val dest = File(dossier, "fiche.pdf")
@@ -582,7 +582,7 @@ class TestsMoteur {
         val doc = com.artifex.mupdf.fitz.Document.openDocument(dest.absolutePath)
         val t = doc.loadPage(0).toStructuredText().asText()
         assertTrue("fiche : $infos / $t", infos.pages == 1 && doc.countPages() == 1 && t.contains("Fiche") &&
-            !t.contains("Titre en double") && !t.contains("Vide") && t.contains("Programmes") && t.contains("Débranchez"))
+            !t.contains("Titre en double") && !t.contains("Vide") && !t.contains("==") && t.contains("Programmes") && t.contains("Débranchez"))
         var nImages = 0
         val st = doc.loadPage(0).toStructuredText("preserve-images")
         st.walk(object : com.artifex.mupdf.fitz.StructuredTextWalker {

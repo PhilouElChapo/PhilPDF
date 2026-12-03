@@ -104,6 +104,8 @@ object AssistantIa {
   veut tout sur une page (PhilPDF réduit le texte et passe en deux colonnes). Dans le contenu (Markdown) :
   * pas de titre « # » au début (le titre est dans "titre") ; sections « ## 1. ... », sous-titres « ### » ;
   * listes, **gras**, tableaux | courts, SANS colonne vide ni colonne inutile ;
+  * surlignage dans le document créé : « ==texte== » (jaune) ou « ==vert:texte== » (jaune, vert, bleu, rose,
+    orange), pour faire ressortir les mots importants ;
   * encadrés : une ligne « > [!astuce] <titre facultatif> », « > [!attention] » ou « > [!retenir] », puis le texte
     sur les lignes suivantes commençant par « > » (listes « > - ... » possibles) ;
   * images reprises du document : « ![légende](page:17#2) » = figure 2 de la page 17 de la liste IMAGES DU
@@ -111,6 +113,11 @@ object AssistantIa {
     figure repérée, zone en % de la page : « ![légende](page:5@10,20,60,50) » (gauche, haut, droite, bas).
     Ne mets une image que si elle aide vraiment à comprendre.
   avec_releve ajoute le tableau du relevé et les totaux calculés par PhilPDF (ne recopie pas de totaux).
+Résumer, classer et réorganiser le contenu du document fait partie de ton travail (comme le Résumé IA) : fais-le
+même si le document ne le présente pas ainsi. Si l'utilisateur demande un classement que le document ne donne pas
+(par semaine, par mois, par an...), range ce que dit le document d'après ses propres mots (« après chaque lavage »,
+« une fois par mois », « régulièrement ») ; si tu proposes un rythme qu'il ne précise pas, écris-le clairement comme
+une suggestion (« suggestion : la notice ne le précise pas »). N'invente ni chiffre ni consigne absente du document.
 Si une partie de la demande n'existe pas dans PhilPDF : "impossible" (ce qui manque) et "idee" (une phrase).
 Réponds uniquement par un objet JSON :
 {"reponse": "<Markdown court>", "etapes": [...], "actions": [...], "impossible": "", "idee": ""}

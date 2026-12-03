@@ -10,6 +10,11 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.27
+- Assistant, document créé : les mots importants peuvent être surlignés (jaune, vert, bleu, rose, orange).
+- Assistant : il résume et classe à nouveau le contenu du document même quand celui-ci ne le présente pas ainsi
+  (entretien par semaine, mois, année) ; un rythme que la notice ne précise pas est signalé comme suggestion.
+
 1.27.26
 - Texte reconnu (OCR) : la police du texte invisible est maintenant complète (descripteur et largeurs). Acrobat
   affichait « La police PhilOCR-Helvetica contient un /BBox erroné » sur les PDF reconnus par PhilPDF Android.
@@ -687,6 +692,11 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.126
+- Assistant, document créé : les mots importants peuvent être surlignés (jaune, vert, bleu, rose, orange).
+- Assistant : il résume et classe à nouveau le contenu du document même quand celui-ci ne le présente pas ainsi
+  (entretien par semaine, mois, année) ; un rythme que la notice ne précise pas est signalé comme suggestion.
 
 0.9.125
 - Un PDF reconnu par PhilPDF Android (OCR) faisait afficher par Acrobat « La police PhilOCR-Helvetica contient un

@@ -31,6 +31,7 @@ object FichePdf {
     class ImageFiche(val png: ByteArray, val largeur: Float, val hauteur: Float)
 
     val THEMES = listOf("fiche", "sobre", "imprimable")
+    private val SURLIGNAGES = mapOf("jaune" to "#fff176", "vert" to "#b9f6ca", "bleu" to "#b3e5fc", "rose" to "#f8bbd0", "orange" to "#ffcc80")
     private val ACCENTS = mapOf("bleu" to "#1565c0", "vert" to "#2e7d32", "rouge" to "#c62828", "orange" to "#e65100",
         "violet" to "#6a1b9a", "rose" to "#ad1457", "turquoise" to "#00838f", "gris" to "#455a64", "noir" to "#212121",
         "marron" to "#6d4c41", "jaune" to "#f9a825")
@@ -212,6 +213,10 @@ object FichePdf {
         t = t.replace(Regex("\\*\\*(.+?)\\*\\*"), "<b>$1</b>").replace(Regex("__(.+?)__"), "<b>$1</b>")
         t = t.replace(Regex("(?<!\\*)\\*(?!\\s)(.+?)(?<!\\s)\\*(?!\\*)"), "<i>$1</i>")
         t = t.replace(Regex("`([^`]+)`"), "<i>$1</i>")
+        // surlignage « ==texte== » (jaune) ou « ==vert:texte== »
+        t = t.replace(Regex("==(?:(jaune|vert|bleu|rose|orange)\\s*:\\s*)?(.+?)==")) { m ->
+            "<span class=\"sur-${m.groupValues[1].ifEmpty { "jaune" }}\">${m.groupValues[2]}</span>"
+        }
         return t
     }
 
@@ -303,7 +308,7 @@ hr { border: none; border-top: 0.6pt solid #bbb; margin: ${f(.4)} 0 }
 .enc { padding: ${f(.45)} ${f(.7)}; margin: ${f(.3)} 0 ${f(.7)} 0 }
 .enc p, .enc ul { margin: 0 }
 .pied { font-size: 7pt; color: #808080 }
-"""
+""" + SURLIGNAGES.entries.joinToString("") { (n, c) -> ".sur-$n { background-color: ${if (theme == "imprimable") "#e0e0e0" else c} }\n" }
             return base + when (theme) {
                 "fiche" -> """.bandeau { background-color: $a; color: #ffffff; font-size: ${f(1.75)}; font-weight: bold; padding: ${f(.65)} ${f(.8)}; margin: 0 }
 h1 { font-size: ${f(1.45)}; color: $a; margin: ${f(.8)} 0 ${f(.3)} 0 }

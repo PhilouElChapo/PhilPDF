@@ -1493,6 +1493,10 @@ verif(len(_fd) == 1 and _fi["images"] == 1 and _fd[0].get_images() and "Titre en
 _acc = (0x15 / 255, 0x65 / 255, 0xc0 / 255)
 verif(any(d_.get("fill") and all(abs(x - y) < 0.02 for x, y in zip(d_["fill"], _acc)) for d_ in _fd[0].get_drawings()),
       "fiche : bandeau et en-têtes en couleur")
+_fs, _x = _FP.creer("Surligné", "Lancez le programme ==Mix 40 °C== puis ==vert:rincez==.")
+_fills = [tuple(round(c, 2) for c in d_["fill"]) for d_ in _fs[0].get_drawings() if d_.get("fill")]
+verif((1.0, 0.95, 0.46) in _fills and (0.73, 0.96, 0.79) in _fills and "==" not in _fs[0].get_text(),
+      f"fiche : surlignage « ==texte== » jaune et « ==vert:texte== » ({_fills})")
 _long = "\n\n".join(f"Paragraphe {k} de remplissage assez long pour occuper la page." for k in range(70))
 _fd2, _fi2 = _FP.creer("Long", "| Programme | Durée |\n|---|---|\n| Mix | 1 h |\n\n" + _long, theme="fiche")
 _fonds2 = [fitz.Rect(d_["rect"]) for d_ in _fd2[1].get_drawings() if d_.get("fill") and

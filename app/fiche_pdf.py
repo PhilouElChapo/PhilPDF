@@ -21,6 +21,7 @@ ACCENTS = {"bleu": "#1565c0", "vert": "#2e7d32", "rouge": "#c62828", "orange": "
            "rose": "#ad1457", "turquoise": "#00838f", "gris": "#455a64", "noir": "#212121", "marron": "#6d4c41",
            "jaune": "#f9a825"}
 THEMES = ("fiche", "sobre", "imprimable")
+SURLIGNAGES = {"jaune": "#fff176", "vert": "#b9f6ca", "bleu": "#b3e5fc", "rose": "#f8bbd0", "orange": "#ffcc80"}
 ENCADRES = {"astuce": ("#2e7d32", "#e8f5e9"), "attention": ("#e65100", "#fff3e0"), "retenir": (None, None),
             "info": ("#455a64", "#eceff1"), "note": ("#616161", "#f5f5f5")}
 A4 = fitz.paper_rect("a4")
@@ -178,6 +179,9 @@ def _inline(t):
     t = re.sub(r"__(.+?)__", r"<b>\1</b>", t)
     t = re.sub(r"(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)", r"<i>\1</i>", t)
     t = re.sub(r"`([^`]+)`", r"<i>\1</i>", t)
+    # surlignage « ==texte== » (jaune) ou « ==vert:texte== »
+    t = re.sub(r"==(?:(jaune|vert|bleu|rose|orange)\s*:\s*)?(.+?)==",
+               lambda m: f'<span class="sur-{m.group(1) or "jaune"}">{m.group(2)}</span>', t)
     return t
 
 
@@ -300,7 +304,9 @@ class _Rendu:
                 f".leg {{font-size: {f(.82)}; color: #555; font-style: italic}}\n"
                 f"hr {{border: none; border-top: 0.6pt solid #bbb; margin: {f(.4)} 0}}\n"
                 f".enc {{padding: {f(.45)} {f(.7)}; margin: {f(.3)} 0 {f(.7)} 0}}\n"
-                f".enc p, .enc ul {{margin: 0}}\n")
+                f".enc p, .enc ul {{margin: 0}}\n"
+                + "".join(f".sur-{n} {{background-color: {'#e0e0e0' if t == 'imprimable' else c}}}\n"
+                          for n, c in SURLIGNAGES.items()))
         if t == "fiche":
             return base + (
                 f".bandeau {{background-color: {a}; color: #ffffff; font-size: {f(1.75)}; font-weight: bold; "
