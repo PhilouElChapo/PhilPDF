@@ -60,3 +60,55 @@ def debris(doc):
             if b"PhilOCR" not in contenu:
                 doc.xref_set_key(x, "PhilPDF_OCR", "null")
     return faits
+
+
+# Police du texte reconnu par PhilPDF Android jusqu'a 1.27.25 : « PhilOCR-Helvetica », police Type 1 non incorporee
+# sans FontDescriptor ni largeurs. Ce n'est pas une des 14 polices standard : Acrobat refuse (« /BBox erroné »).
+# Completee avec les mesures d'Helvetica (meme police que celle affichee par PhilPDF).
+DESCRIPTEUR_HELVETICA = ("<</Type/FontDescriptor/FontName/{nom}/Flags 32/FontBBox[-166 -225 1000 931]/ItalicAngle 0"
+                         "/Ascent 718/Descent -207/CapHeight 718/XHeight 523/StemV 88>>")
+
+
+def largeurs_helvetica():
+    import pymupdf as fitz
+    f = fitz.Font("helv")
+    out = []
+    for c in range(32, 256):
+        try:
+            u = bytes([c]).decode("cp1252")
+        except UnicodeDecodeError:
+            u = " "
+        out.append(round(f.text_length(u, fontsize=1000)))
+    return out
+
+
+def polices_ocr(doc):
+    """Complete les polices « PhilOCR... » sans descripteur ; renvoie [(numero de page, "police")]."""
+    faits, reparees, saines = [], set(), set()
+    largeurs = None
+    for p in doc:
+        try:
+            polices = p.get_fonts()
+        except Exception:                                         # noqa: BLE001
+            continue
+        for f in polices:
+            x, sous_type, nom = f[0], f[2], f[3]
+            if x in saines or not x:
+                continue
+            if x not in reparees:
+                if not (nom.startswith("PhilOCR") and sous_type == "Type1"
+                        and doc.xref_get_key(x, "FontDescriptor")[0] == "null"
+                        and doc.xref_get_key(x, "FontFile")[0] == "null"):
+                    saines.add(x)
+                    continue
+                largeurs = largeurs or largeurs_helvetica()
+                d = doc.get_new_xref()
+                doc.update_object(d, DESCRIPTEUR_HELVETICA.format(nom=nom))
+                doc.xref_set_key(x, "FontDescriptor", f"{d} 0 R")
+                doc.xref_set_key(x, "FirstChar", "32")
+                doc.xref_set_key(x, "LastChar", "255")
+                doc.xref_set_key(x, "Widths", "[" + " ".join(map(str, largeurs)) + "]")
+                reparees.add(x)
+            if not faits or faits[-1][0] != p.number:
+                faits.append((p.number, "police"))
+    return faits

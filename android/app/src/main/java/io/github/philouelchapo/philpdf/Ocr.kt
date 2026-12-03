@@ -132,6 +132,31 @@ object Ocr {
         } finally { t.recycle(); if (img !== bm) img.recycle() }
     }
 
+    /** Largeurs d'Helvetica (codes 32 a 255, WinAnsi), en millemes de corps. */
+    private val LARGEURS = intArrayOf(278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 0, 556, 278, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 278, 611, 278, 278, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 278, 500, 667, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500)
+
+    /** « PhilOCR-Helvetica » n'est pas une des 14 polices standard : sans descripteur ni largeurs, Acrobat la refuse
+     *  (« La police PhilOCR-Helvetica contient un /BBox erroné »). Mesures d'Helvetica, la police affichee. */
+    fun completerPolice(pdf: PDFDocument, fobj: com.artifex.mupdf.fitz.PDFObject) {
+        val desc = pdf.newDictionary()
+        desc.put("Type", pdf.newName("FontDescriptor"))
+        desc.put("FontName", pdf.newName(fobj.get("BaseFont").asName() ?: "PhilOCR-Helvetica"))
+        desc.put("Flags", 32)
+        val bb = pdf.newArray(); for (v in intArrayOf(-166, -225, 1000, 931)) bb.push(v)
+        desc.put("FontBBox", bb)
+        desc.put("ItalicAngle", 0); desc.put("Ascent", 718); desc.put("Descent", -207)
+        desc.put("CapHeight", 718); desc.put("XHeight", 523); desc.put("StemV", 88)
+        fobj.put("FontDescriptor", pdf.addObject(desc))
+        fobj.put("FirstChar", 32); fobj.put("LastChar", 255)
+        val w = pdf.newArray(); for (v in LARGEURS) w.push(v)
+        fobj.put("Widths", w)
+    }
+
+    /** Police de texte reconnu laissee incomplete par une version precedente. */
+    fun policeIncomplete(f: com.artifex.mupdf.fitz.PDFObject): Boolean =
+        f.isDictionary && (f.get("BaseFont").asName() ?: "").startsWith("PhilOCR") && f.get("Subtype").asName() == "Type1" &&
+            f.get("FontDescriptor").isNull && f.get("FontFile").isNull
+
     /** Pose le texte reconnu, invisible, sur la page (mots en points de la page, y vers le bas). */
     fun poser(pdf: PDFDocument, page: PDFPage, mots: List<Mot>) {
         if (mots.isEmpty()) return
@@ -145,6 +170,7 @@ object Ocr {
         val police = Font("Helvetica")
         val fobj = pdf.addSimpleFont(police, Font.SIMPLE_ENCODING_LATIN)
         fobj.put("BaseFont", pdf.newName("PhilOCR-Helvetica"))   // « Modifier le texte » reconnait ainsi le texte reconnu
+        completerPolice(pdf, fobj)                                // sans quoi Acrobat refuse : « /BBox erroné »
         fonts.put(nom, fobj)
         val cp = java.nio.charset.Charset.forName("windows-1252")
         val inv = page.getTransform().invert()

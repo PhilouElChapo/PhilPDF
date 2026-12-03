@@ -3330,5 +3330,6 @@
  "trop de contenu pour une seule page, même en petit et sur deux colonnes": "troppo contenuto per una sola pagina, anche in piccolo e su due colonne",
  "Créer un PDF de ce résumé": "Crea un PDF di questo riassunto",
  "Fiche claire et en couleur (même mise en page que l'assistant), ouverte dans un nouvel onglet.": "Scheda chiara e a colori (stessa impaginazione dell'assistente), aperta in una nuova scheda.",
- "Document créé par PhilPDF le {d}": "Documento creato da PhilPDF il {d}"
+ "Document créé par PhilPDF le {d}": "Documento creato da PhilPDF il {d}",
+ "Le texte reconnu sur Android (page(s) {p}) utilisait une police incomplète : Acrobat affichait « La police PhilOCR-Helvetica contient un /BBox erroné ». Elle a été complétée.": "Il testo riconosciuto su Android (pagina/e {p}) usava un carattere incompleto: Acrobat segnalava «Il carattere PhilOCR-Helvetica contiene un /BBox errato». È stato completato."
 }

@@ -1047,15 +1047,20 @@ class Fenetre(MixinCoteACote, QMainWindow):
         self._session_touchee = True
         r = self.ajouter_onglet(o)
         if getattr(o, "reparations", None):
-            pages = lambda q: ", ".join(str(n + 1) for n in sorted({n for n, x in o.reparations if (x == "bouton") == q}))
+            pages = lambda q: ", ".join(str(n + 1) for n in sorted({n for n, x in o.reparations
+                                                                     if (x if x in ("bouton", "police") else "") == q}))
             l = []
-            if pages(False):
+            if pages(""):
                 l.append(_("Ce fichier contenait des restes laissés par une ancienne version de PhilPDF Android "
                            "(page(s) {p}) : Acrobat montrait ces pages vides. Ils ont été retirés ; la page est intacte.",
-                           p=pages(False)))
-            if pages(True):
+                           p=pages("")))
+            if pages("police"):
+                l.append(_("Le texte reconnu sur Android (page(s) {p}) utilisait une police incomplète : Acrobat "
+                           "affichait « La police PhilOCR-Helvetica contient un /BBox erroné ». Elle a été complétée.",
+                           p=pages("police")))
+            if pages("bouton"):
                 l.append(_("Un bouton créé sur Android s'affichait en blanc (page(s) {p}) : il a été redessiné en bleu.",
-                           p=pages(True)))
+                           p=pages("bouton")))
             QMessageBox.information(self, _("Fichier réparé"), "\n\n".join(l + [
                 _("Enregistrez le document pour garder la correction.")]))
         return r

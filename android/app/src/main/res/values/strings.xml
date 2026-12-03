@@ -1126,4 +1126,5 @@
     <string name="fiche_trop_long">too much content for a single page, even small and in two columns</string>
     <string name="fiche_pdf_resume">Create a PDF of this summary</string>
     <string name="fiche_pied">Document created by PhilPDF on %1$s</string>
+    <string name="repare_police_ocr">Text recognised on Android (page(s) %1$s) used an incomplete font: Acrobat reported “The font PhilOCR-Helvetica contains a bad /BBox”. It has been completed. Save to keep the fix.</string>
 </resources>

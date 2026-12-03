@@ -192,6 +192,34 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
         return pages
     }
 
+    /** Police du texte reconnu laissee incomplete (Android jusqu'a 1.27.25) : Acrobat signalait « La police
+     *  PhilOCR-Helvetica contient un /BBox erroné ». Completee a l'ouverture ; renvoie les pages concernees. */
+    suspend fun reparerPolicesOcr(): List<Int> {
+        val p = pdf ?: return emptyList()
+        val signe = verrou.withLock { withContext(Dispatchers.IO) {        // jamais sur un document signe
+            try {
+                (0 until p.countPages()).any { n -> val an = p.findPage(n).get("Annots")
+                    an.isArray && (0 until an.size()).any { i -> val a = an.get(i)
+                        a.isDictionary && a.get("FT").asName() == "Sig" && !a.get("V").isNull } }
+            } catch (_: Exception) { true }
+        } }
+        if (signe) return emptyList()
+        val pages = ArrayList<Int>()
+        operation("Réparation") { d ->
+            for (n in 0 until d.countPages()) {
+                val fonts = d.findPage(n).getInheritable("Resources").get("Font")
+                if (!fonts.isDictionary) continue
+                for (k in fonts) {
+                    val f = fonts.get(k.asName())
+                    if (Ocr.policeIncomplete(f)) { Ocr.completerPolice(d, f); if (n + 1 !in pages) pages += n + 1 }
+                }
+            }
+            pages.isNotEmpty()
+        }
+        if (pages.isNotEmpty()) Journal.ecrire("ouverture", "police du texte reconnu complétée, page(s) $pages")
+        return pages
+    }
+
     /** Etapes du journal : a annuler (la plus recente d'abord) et a retablir (la prochaine d'abord). */
     data class Etapes(val annulables: List<String?>, val retablissables: List<String?>)
 

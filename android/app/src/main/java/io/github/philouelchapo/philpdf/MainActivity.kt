@@ -99,6 +99,8 @@ fun Application(recu: MutableState<Uri?>) {
                 doc = d
                 val reparees = d.reparerDebris()
                 if (reparees.isNotEmpty()) erreur = ctx.getString(R.string.repare_debris, reparees.joinToString(", "))
+                val polices = d.reparerPolicesOcr()
+                if (polices.isNotEmpty()) erreur = listOfNotNull(erreur, ctx.getString(R.string.repare_police_ocr, polices.joinToString(", "))).joinToString("\n\n")
             } catch (e: SecurityException) {
                 erreur = texteInaccessible
             } catch (e: java.io.FileNotFoundException) {

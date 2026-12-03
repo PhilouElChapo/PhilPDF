@@ -536,6 +536,25 @@ class TestsMoteur {
         assertTrue("document créé : $t", t.contains("Synthese") && t.contains("Pour Oxia") && t.contains("1 250,00"))
     }
 
+    /** Police du texte reconnu des versions precedentes (sans descripteur : Acrobat « /BBox erroné ») : completee
+     *  a l'ouverture, une seule fois. */
+    @Test fun policeOcrCompletee() {
+        val pdf = PDFDocument()
+        val res = pdf.newDictionary()
+        val fonts = pdf.newDictionary()
+        val f1 = pdf.newDictionary()
+        f1.put("Type", pdf.newName("Font")); f1.put("Subtype", pdf.newName("Type1"))
+        f1.put("BaseFont", pdf.newName("PhilOCR-Helvetica")); f1.put("Encoding", pdf.newName("WinAnsiEncoding"))
+        fonts.put("PhilOCR", pdf.addObject(f1)); res.put("Font", fonts)
+        pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, 595f, 842f), 0, res, "BT 3 Tr /PhilOCR 12 Tf 60 760 Td (Solde) Tj ET"))
+        val f = File(dossier, "police_ocr.pdf")
+        pdf.save(f.absolutePath, "")
+        pdf.destroy()
+        val d = ouvrir(f)
+        assertEquals(listOf(1), runBlocking { d.reparerPolicesOcr() })
+        assertEquals(emptyList<Int>(), runBlocking { d.reparerPolicesOcr() })
+    }
+
     /** Fiche (assistant creer_document) : figure reperee dans le document, reprise en image, encadres, une page,
      *  titre unique, colonne vide retiree. */
     @Test fun ficheEnCouleurAvecImage() {

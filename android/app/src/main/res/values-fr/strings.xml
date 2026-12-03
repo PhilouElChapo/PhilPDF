@@ -1126,4 +1126,5 @@
     <string name="fiche_trop_long">trop de contenu pour une seule page, même en petit et sur deux colonnes</string>
     <string name="fiche_pdf_resume">Créer un PDF de ce résumé</string>
     <string name="fiche_pied">Document créé par PhilPDF le %1$s</string>
+    <string name="repare_police_ocr">Le texte reconnu sur Android (page(s) %1$s) utilisait une police incomplète : Acrobat affichait « La police PhilOCR-Helvetica contient un /BBox erroné ». Elle a été complétée. Enregistrez pour garder la correction.</string>
 </resources>

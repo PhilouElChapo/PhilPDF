@@ -1501,6 +1501,16 @@ verif(len(_fd2) >= 2 and not _fonds2, f"fiche : aucun fond fantôme sur la page 
 _fd3, _fi3 = _FP.creer("Imprimable", _md, _src, theme="imprimable")
 verif(not any(d_.get("fill") and all(abs(x - y) < 0.02 for x, y in zip(d_["fill"], _acc)) for d_ in _fd3[0].get_drawings()),
       "fiche : thème imprimable sans couleur")
+# police du texte reconnu sur Android (sans descripteur : Acrobat « /BBox erroné ») completee a l'ouverture
+from moteur.reparer import polices_ocr as _pocr
+_dp = fitz.open()
+_pp = _dp.new_page()
+_fx = _dp.get_new_xref()
+_dp.update_object(_fx, "<</Type/Font/Subtype/Type1/BaseFont/PhilOCR-Helvetica/Encoding/WinAnsiEncoding>>")
+_dp.xref_set_key(_pp.xref, "Resources", f"<</Font<</PhilOCR {_fx} 0 R>>>>")
+_r1 = _pocr(_dp)
+verif(_r1 == [(0, "police")] and _dp.xref_get_key(_fx, "FontDescriptor")[0] == "xref" and _pocr(_dp) == [],
+      f"police PhilOCR-Helvetica incomplète : complétée une seule fois ({_r1})")
 import app.dialogues_ia as _DIA
 _dr = _DIA.DialogueResume(w, w.params, _oa, {"resume": "## 1. Points clefs\n- Premier point\n\n> [!retenir]\n> Rien à payer."})
 _dr._pdf()

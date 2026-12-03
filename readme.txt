@@ -10,6 +10,11 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.26
+- Texte reconnu (OCR) : la police du texte invisible est maintenant complète (descripteur et largeurs). Acrobat
+  affichait « La police PhilOCR-Helvetica contient un /BBox erroné » sur les PDF reconnus par PhilPDF Android.
+  Les fichiers déjà reconnus sont corrigés à l'ouverture (enregistrer pour garder la correction).
+
 1.27.25
 - Assistant, « Créer un document » : le PDF créé est une vraie fiche, claire et en couleur. Il a un bandeau de
   titre, des titres numérotés en pastille, des tableaux zébrés et des encadrés « Astuce » (vert), « Attention »
@@ -682,6 +687,10 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.125
+- Un PDF reconnu par PhilPDF Android (OCR) faisait afficher par Acrobat « La police PhilOCR-Helvetica contient un
+  /BBox erroné » : la police est complétée à l'ouverture dans PhilPDF (enregistrer pour garder la correction).
 
 0.9.124
 - Assistant, « Créer un document » : le PDF créé est une vraie fiche, claire et en couleur. Il a un bandeau de

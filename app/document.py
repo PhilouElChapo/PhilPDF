@@ -2215,8 +2215,9 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         self.reparations = []
         if self.octets_signes is None and not doc.needs_pass and doc.is_pdf:
             try:
-                from moteur.reparer import debris
+                from moteur.reparer import debris, polices_ocr
                 self.reparations = debris(doc)
+                self.reparations += polices_ocr(doc)
             except Exception:
                 self.reparations = []
             try:                                       # bouton cree sur Android, redessine en blanc par le moteur

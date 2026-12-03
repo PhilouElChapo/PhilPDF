@@ -1125,4 +1125,5 @@
     <string name="fiche_trop_long">demasiado contenido para una sola página, incluso en pequeño y a dos columnas</string>
     <string name="fiche_pdf_resume">Crear un PDF de este resumen</string>
     <string name="fiche_pied">Documento creado por PhilPDF el %1$s</string>
+    <string name="repare_police_ocr">El texto reconocido en Android (página(s) %1$s) usaba una fuente incompleta: Acrobat mostraba «La fuente PhilOCR-Helvetica contiene un /BBox erróneo». Se ha completado. Guarde para conservar la corrección.</string>
 </resources>
