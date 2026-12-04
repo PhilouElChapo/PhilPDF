@@ -100,6 +100,8 @@ data class ResultatTexte(val ok: Boolean, val originale: Boolean, val police: St
 object TexteModif {
     // ------------------------------------------------------------ lecture de la page
     /** Bloc de texte sous le point (en points de la page), lignes et police de chaque ligne. */
+    private val PUCES = "●•▪◦‣■□▫◆◇►▶➢➤✓✔○–·".toSet()
+
     fun paragraphe(page: PDFPage, n: Int, pt: Point): Paragraphe? {
         val st = page.toStructuredText("preserve-whitespace")
         val blocs = ArrayList<MutableList<LigneTexte>>()
@@ -151,8 +153,13 @@ object TexteModif {
         val i = choisi.indexOfFirst { l -> pt.y >= l.haut - 2 && pt.y <= l.bas + 2 }.coerceAtLeast(0)
         var a = i; var b = i
         val t0 = choisi[i].taille
-        while (a > 0 && kotlin.math.abs(choisi[a - 1].taille - t0) < 0.6f && choisi[a].haut - choisi[a - 1].bas < t0 * 0.9f) a--
-        while (b < choisi.size - 1 && kotlin.math.abs(choisi[b + 1].taille - t0) < 0.6f && choisi[b + 1].haut - choisi[b].bas < t0 * 0.9f) b++
+        // puces (●, •, ▪, –...) : chaque element de liste est un paragraphe a part (comme sous Windows)
+        val toutes = blocs.flatten()
+        val puces = toutes.filter { it.texte.trim().length == 1 && it.texte.trim()[0] in PUCES }
+        fun debutDePuce(l: LigneTexte) = (l.texte.trimStart().firstOrNull()?.let { it in PUCES } == true) ||
+            puces.any { p -> p !== l && kotlin.math.abs(p.base - l.base) < 1.5f && l.gauche - p.x1 > -1f && l.gauche - p.x1 < 40f }
+        while (a > 0 && !debutDePuce(choisi[a]) && kotlin.math.abs(choisi[a - 1].taille - t0) < 0.6f && choisi[a].haut - choisi[a - 1].bas < t0 * 0.9f) a--
+        while (b < choisi.size - 1 && !debutDePuce(choisi[b + 1]) && kotlin.math.abs(choisi[b + 1].taille - t0) < 0.6f && choisi[b + 1].haut - choisi[b].bas < t0 * 0.9f) b++
         val lignes = choisi.subList(a, b + 1).toList()
         // plusieurs polices dans le paragraphe (« Mode de paiement : » en gras, la suite normale) : la table de chacune
         val nomsPolices = lignes.flatMap { it.fontes }.filter { it.isNotEmpty() }.toSet()

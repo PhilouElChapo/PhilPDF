@@ -3340,5 +3340,6 @@
  "Créer un PDF de ce résumé": "Create a PDF of this summary",
  "Fiche claire et en couleur (même mise en page que l'assistant), ouverte dans un nouvel onglet.": "Clear, colourful sheet (same layout as the assistant), opened in a new tab.",
  "Document créé par PhilPDF le {d}": "Document created by PhilPDF on {d}",
- "Le texte reconnu sur Android (page(s) {p}) utilisait une police incomplète : Acrobat affichait « La police PhilOCR-Helvetica contient un /BBox erroné ». Elle a été complétée.": "Text recognised on Android (page(s) {p}) used an incomplete font: Acrobat reported “The font PhilOCR-Helvetica contains a bad /BBox”. It has been completed."
+ "Le texte reconnu sur Android (page(s) {p}) utilisait une police incomplète : Acrobat affichait « La police PhilOCR-Helvetica contient un /BBox erroné ». Elle a été complétée.": "Text recognised on Android (page(s) {p}) used an incomplete font: Acrobat reported “The font PhilOCR-Helvetica contains a bad /BBox”. It has been completed.",
+ "Mise en place du texte modifié...": "Laying out the edited text..."
 }

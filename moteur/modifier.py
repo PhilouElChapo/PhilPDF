@@ -268,6 +268,9 @@ def _effacer_lettres(page, chars):
         page.add_redact_annot(fitz.Rect(m.x - e, m.y - e, m.x + e, m.y + e), fill=False)
 
 
+PUCES = set("●•▪◦‣■□▫◆◇►▶➢➤✓✔○–·")
+
+
 class Editeur:
     def __init__(self, chemin_ou_doc):
         self.doc = chemin_ou_doc if isinstance(chemin_ou_doc, fitz.Document) else fitz.open(chemin_ou_doc)
@@ -666,6 +669,12 @@ class Editeur:
             inter = min(a["x1"], b["x1"]) - max(a["x0"], b["x0"])
             return inter > 0.4 * min(a["x1"] - a["x0"], b["x1"] - b["x0"]) and abs(a["x0"] - b["x0"]) < max(4 * a["taille"], 40)
 
+        # puces (●, •, ▪, –...) posees a gauche d'une ligne : chaque element de liste est un paragraphe a part
+        puces = [l for l in lignes if "".join(c["c"] for c, _sp in l["chars"]).strip() in PUCES]
+
+        def puce_devant(l):
+            return any(abs(p["base"] - l["base"]) < 1.5 and -1 < l["x0"] - p["x1"] < 40 for p in puces)
+
         pas = None
         for sens in ((1, -1) if exact is None else ()):
             cur = dep
@@ -681,6 +690,8 @@ class Editeur:
                 # dans un paragraphe, une ligne ne passe a la suivante que si elle est pleine : une ligne courte
                 # au-dessus d'une plus longue (etiquettes d'un formulaire : « Mme », « Prenom(s) : ») est a part
                 haut, bas = (cur, nxt) if sens == 1 else (nxt, cur)
+                if puce_devant(bas):
+                    break
                 if (haut["x1"] - haut["x0"]) < 0.65 * (bas["x1"] - bas["x0"]):
                     break
                 # un trou (autre texte entre les deux) arrete le paragraphe

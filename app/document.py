@@ -3,7 +3,7 @@ mode Modifier facon Acrobat (deplacer, editer dans la page), objets deplacables
 (tampons, signatures, annotations), organisation des pages."""
 import os, sys
 import pymupdf as fitz
-from PySide6.QtCore import Qt, Signal, QObject, QRectF, QPointF, QTimer, QSize, QPoint, QRect
+from PySide6.QtCore import Qt, Signal, QObject, QRectF, QPointF, QTimer, QSize, QPoint, QRect, QEvent
 from PySide6.QtGui import QImage, QPainter, QColor, QPen, QPixmap, QGuiApplication, QFont, QIcon
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QScrollArea, QFrame, QLayout, QLabel, QToolButton,
                                QListWidget, QListWidgetItem, QSplitter, QPushButton, QInputDialog, QMenu,
@@ -2359,6 +2359,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         self.pages_layout.setContentsMargins(24, 20, 24, 30)
         self.zone.setWidget(self.conteneur)
         self.zone.verticalScrollBar().valueChanged.connect(self._page_visible)
+        self.conteneur.installEventFilter(self)           # clic dans le fond gris : valide le texte en cours
         self.centre.addWidget(self.zone)
         self.centre.addWidget(self._vue_organiser())
         self.sp.addWidget(self.centre)
@@ -4613,7 +4614,37 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
 
     def modifier_paragraphe(self, n, para, texte, taille=None, couleur=None, police=None, formats=None,
                             variante=None, traits=None):
+        """Sablier et message pendant la mise en place (un long paragraphe peut prendre un instant : on ne doit pas
+        croire a un blocage) ; duree de chaque etape notee au journal quand l'ensemble depasse une seconde."""
+        import time
+        from PySide6.QtWidgets import QApplication
+        t0 = time.time()
+        self.message(_("Mise en place du texte modifié..."))
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        QApplication.processEvents()
+        etapes = []
+        try:
+            self._modifier_paragraphe(n, para, texte, taille, couleur, police, formats, variante, traits, etapes)
+        finally:
+            QApplication.restoreOverrideCursor()
+            total = time.time() - t0
+            if total > 1:
+                try:
+                    from .journal import ecrire
+                    ecrire("modifier", f"paragraphe page {n + 1} ({len(texte)} car.) : {total:.1f} s — "
+                           + ", ".join(f"{e} {d:.1f} s" for e, d in etapes))
+                except Exception:                           # noqa: BLE001
+                    pass
+
+    def _modifier_paragraphe(self, n, para, texte, taille, couleur, police, formats, variante, traits, etapes):
+        import time
+        t = [time.time()]
+
+        def etape(nom):
+            etapes.append((nom, time.time() - t[0]))
+            t[0] = time.time()
         self.memoriser(_("Modification d'un paragraphe"))
+        etape("mémorisation")
         ed = Editeur(self.doc)
         try:
             res = ed.modifier_paragraphe(n, para, texte, taille, couleur, police, formats=formats, variante=variante)
@@ -4621,6 +4652,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
             (self.annulations.pop(), self.maj_historique())
             self.message(_("Modification impossible : {e}", e=e))
             return
+        etape("moteur")
         if res is None:
             (self.annulations.pop(), self.maj_historique())
             return
@@ -4646,6 +4678,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
                            "style d'origine. Choisissez une autre police dans la liste, ou installez la police complète."))
         self.objet = None
         self.apres_modif(ed.journal)
+        etape("affichage")
         if not res.get("ocr"):                     # texte d'un scan : l'autre methode ne s'applique pas
             self._proposer_autre_methode(n, para, texte, taille, couleur)
         if res.get("reduit") and not res.get("deborde_cadre"):
@@ -5482,6 +5515,17 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
             self.panneau_envoi.oublier()
         if journal:
             self.message(journal[-1])
+
+    def eventFilter(self, obj, ev):
+        # clic dans le fond gris, entre ou a cote des pages : le texte en cours de saisie est valide (comme un clic
+        # sur une page) ; sans cela on croyait la modification bloquee
+        if obj is getattr(self, "conteneur", None) and ev.type() == QEvent.Type.MouseButtonPress:
+            ouverts = [pw for pw in getattr(self, "page_widgets", []) if pw.editeur]
+            for pw in ouverts:
+                pw.editeur.valider()
+            if ouverts:
+                return True
+        return super().eventFilter(obj, ev)
 
     def message(self, t):
         self.statut.emit(t)

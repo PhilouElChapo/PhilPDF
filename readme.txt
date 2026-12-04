@@ -10,6 +10,10 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.28
+- Modifier le texte : dans une liste à puces, chaque élément est un paragraphe à part ; deux points voisins ne sont
+  plus réécrits ensemble (interligne agrandi).
+
 1.27.27
 - Assistant, document créé : les mots importants peuvent être surlignés (jaune, vert, bleu, rose, orange).
 - Assistant : il résume et classe à nouveau le contenu du document même quand celui-ci ne le présente pas ainsi
@@ -692,6 +696,14 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.127
+- Modifier le texte : un clic dans le fond gris, à côté ou entre les pages, valide le texte en cours, comme un clic
+  sur la page (avant, rien ne se passait et l'on croyait le logiciel bloqué).
+- Pendant la mise en place d'un paragraphe modifié : sablier et message « Mise en place du texte modifié... » ; si
+  elle dépasse une seconde, la durée de chaque étape est notée dans le journal.
+- Dans une liste à puces, chaque élément est un paragraphe à part : deux points voisins ne sont plus réécrits
+  ensemble (interligne agrandi).
 
 0.9.126
 - Assistant, document créé : les mots importants peuvent être surlignés (jaune, vert, bleu, rose, orange).

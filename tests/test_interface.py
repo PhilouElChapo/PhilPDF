@@ -609,6 +609,24 @@ ed_.valider()
 t_ = op.doc[0].get_text()
 verif("prestations.\nLe paiement est attendu sous quinze jours." in t_ and "Texte en dessous" in t_,
       "paragraphe : retour à la ligne et nouvelle largeur appliqués")
+# clic dans le fond gris (a cote de la page) : le texte en cours est valide, comme un clic sur la page
+verif(pw_.ouvrir_paragraphe(fitz.Point(80, 110)), "fond gris : paragraphe rouvert")
+pw_.editeur.zone.setPlainText(pw_.editeur.zone.toPlainText().replace("quinze", "vingt"))
+QTest.mouseClick(op.conteneur, Qt.LeftButton, pos=QPoint(4, 4))
+app.processEvents()
+verif(pw_.editeur is None and "sous vingt jours" in op.doc[0].get_text(),
+      "fond gris : un clic à côté de la page valide le texte modifié")
+# puces : chaque element de liste est un paragraphe a part (interligne garde)
+dl_ = fitz.open(); pl_ = dl_.new_page()
+for k_, (y_, t1_, t2_) in enumerate(((100, "Premier point de la liste, assez long pour passer sur une", "seconde ligne de texte qui va elle aussi jusqu'au bout."),
+                                      (124, "Deuxième point de la liste, lui aussi assez long pour", "occuper deux lignes."))):
+    pl_.insert_text((72, y_), "•", fontsize=10)
+    pl_.insert_text((86, y_), t1_, fontsize=10)
+    pl_.insert_text((86, y_ + 12), t2_, fontsize=10)
+from moteur.modifier import Editeur as _EdP
+_pp = _EdP(dl_).paragraphe_a(0, fitz.Point(90, 97))
+verif(_pp and len(_pp["lignes"]) == 2 and "Deuxième" not in _pp["texte"],
+      f"puces : un élément de liste ne se colle pas au suivant ({_pp and _pp['texte']!r})")
 # couleur d'une partie seulement : « présent » en rouge, le reste garde sa couleur
 verif(pw_.ouvrir_paragraphe(fitz.Point(80, 110)), "couleur partielle : paragraphe rouvert")
 ed_ = pw_.editeur
