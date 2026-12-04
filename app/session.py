@@ -533,6 +533,21 @@ class Session:
                 c = next((x for x in memes if x.get("utilisateur") and x["utilisateur"].lower() in lieu), None) or \
                     (memes[0] if len(memes) == 1 else None)
             if c:
+                # le meme fichier deja sur ce poste : il s'ouvre par le fichier du poste
+                parts = [x for x in (dist.get("chemin") or "").split("/") if x]
+                cands = []
+                if c.get("type") == "gdrive" and self.params.get("drive") and os.path.isdir(self.params["drive"]):
+                    cands.append((os.path.join(self.params["drive"], *parts), _("Google Drive de ce PC")))
+                try:
+                    from . import miroir
+                    cs = miroir.compte_drive(self.params)
+                    if cs and cs.get("id") == c.get("id") and parts[:1] == ["PhilPDF"]:
+                        cands.append((os.path.join(miroir.dossier_miroir(cs), *parts), _("copie synchronisée de ce PC")))
+                except Exception:                     # noqa: BLE001
+                    pass
+                for cand, comment in cands:
+                    if parts and self._confirme(cand, e):
+                        return cand, comment
                 return f"distant:{c['id']}:{dist['chemin']}", _("sur {lieu}", lieu=libelle(c))
             return None, None
         src = e["chemin"].replace("\\", "/")

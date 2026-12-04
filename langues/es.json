@@ -3332,5 +3332,12 @@
  "Fiche claire et en couleur (même mise en page que l'assistant), ouverte dans un nouvel onglet.": "Ficha clara y en color (mismo diseño que el asistente), abierta en una pestaña nueva.",
  "Document créé par PhilPDF le {d}": "Documento creado por PhilPDF el {d}",
  "Le texte reconnu sur Android (page(s) {p}) utilisait une police incomplète : Acrobat affichait « La police PhilOCR-Helvetica contient un /BBox erroné ». Elle a été complétée.": "El texto reconocido en Android (página(s) {p}) usaba una fuente incompleta: Acrobat mostraba «La fuente PhilOCR-Helvetica contiene un /BBox erróneo». Se ha completado.",
- "Mise en place du texte modifié...": "Colocando el texto modificado..."
+ "Mise en place du texte modifié...": "Colocando el texto modificado...",
+ "copie déjà sur ce poste": "copia ya en este equipo",
+ "ouvrable ici depuis {lieu}": "se puede abrir aquí desde {lieu}",
+ "le Drive": "el Drive",
+ "Sur {lieu}": "En {lieu}",
+ "Cliquez pour l'ouvrir depuis {lieu} (il est téléchargé à l'ouverture).": "Haga clic para abrirlo desde {lieu} (se descarga al abrirlo).",
+ "Google Drive de ce PC": "Google Drive de este PC",
+ "copie synchronisée de ce PC": "copia sincronizada de este PC"
 }

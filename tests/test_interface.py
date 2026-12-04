@@ -1006,6 +1006,18 @@ verif(tete_ and loc_ and max(loc_) < tete_[0] < abs_[0], "récents : ce poste d'
 verif(any("Commun.pdf" in t and "aussi sur Cannes" in t for t in textes_) or any("Commun.pdf" in t for t in textes_),
       "récents : fichier présent des deux côtés sur une seule ligne")
 capture(w.accueil, "50_recents_communs.png")
+# fichier d'un Drive ouvert sur un autre poste, jamais telecharge ici : pas « introuvable », « sur le Drive »
+import app.pages as _PGS
+w.params.setdefault("comptes", [])
+_cpt = {"id": "gtest", "type": "gdrive", "nom": "Google Drive Test", "utilisateur": "x@y"}
+w.params["comptes"].append(_cpt)
+_ld = {"nom": "Scan.pdf", "chemin": "distant:gtest:/PhilPDF/Partages/Scan.pdf", "poste": "Cannes", "autre_poste": True}
+w.accueil.fiche.montrer(_ld)
+verif("Introuvable" not in w.accueil.fiche.apercu.text() and "Google Drive" in w.accueil.fiche.apercu.text()
+      and "téléchargé à l'ouverture" in w.accueil.fiche.detail.text(),
+      f"accueil : fichier d'un Drive, la fiche dit où il est ({w.accueil.fiche.apercu.text()!r})")
+verif(_PGS.distant_ici(w.params, _ld["chemin"])[1] is None, "accueil : pas de copie locale inventée")
+w.params["comptes"].remove(_cpt)
 # --- fenetre de synchro : les reglages recus ne se cochent plus (toujours recus, choisis ensuite un par un)
 import app.synchro_plan as _SPL
 lg_ = [{"groupe": "recevoir", "rel": "preferences.json", "titre": "Réglages", "detail": "x", "date": "", "famille": "reglages", "routine": True},

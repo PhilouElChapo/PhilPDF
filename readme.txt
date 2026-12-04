@@ -697,6 +697,13 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.128
+- Accueil, fichiers ouverts sur un autre poste depuis un Drive : la ligne ne dit plus « retrouvé sur ce poste »
+  mais « ouvrable ici depuis Google Drive Phil » (ou « copie déjà sur ce poste ») ; la fiche de droite ne dit plus
+  « Introuvable » : elle indique où il est et qu'il sera téléchargé à l'ouverture (aperçu de la copie s'il y en a une).
+- Si le même fichier est déjà sur ce poste (Google Drive installé, dossier PhilPDF synchronisé), il s'ouvre par le
+  fichier du poste.
+
 0.9.127
 - Modifier le texte : un clic dans le fond gris, à côté ou entre les pages, valide le texte en cours, comme un clic
   sur la page (avant, rien ne se passait et l'on croyait le logiciel bloqué).

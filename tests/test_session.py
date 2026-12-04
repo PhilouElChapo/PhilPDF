@@ -99,3 +99,23 @@ verifie(R[0][1] == "introuvable (recherche limitée)", "recherche arrêtée à l
 m.LIMITE_FICHIERS = avant
 shutil.rmtree(base)
 print(f"\n{ok} vérifications de session réussies")
+
+# fichier d'un Drive ouvert sur un autre poste : deja sur ce poste (Google Drive installe) -> le fichier du poste
+gd = os.path.join(base, "GoogleDrive"); os.makedirs(gd)
+pdf(os.path.join(gd, "PhilPDF", "Partages", "Scan.pdf"), b"S")
+S3 = Session(P(machine="Bureau", racines=[], drive=gd, comptes=[{"id": "g1", "type": "gdrive", "nom": "Google Drive Phil"}]),
+             sess, corr)
+e_d = {"chemin": "C:/Prog/donnees/distant/g1/PhilPDF/Partages/Scan.pdf",
+       "distant": {"cle": "gdrive|x", "chemin": "/PhilPDF/Partages/Scan.pdf", "lieu": "Google Drive Phil"}}
+import app.distant as _dist
+_dist_cle = _dist.cle_compte
+_dist.cle_compte = lambda c: "gdrive|x"
+r_d = S3.retrouver_direct("Cannes", e_d)
+verifie(r_d[0] == os.path.join(gd, "PhilPDF", "Partages", "Scan.pdf"),
+        f"fichier d'un Drive déjà sur ce poste : ouvert par le fichier du poste ({r_d})")
+os.remove(os.path.join(gd, "PhilPDF", "Partages", "Scan.pdf"))
+r_d = S3.retrouver_direct("Cannes", e_d)
+verifie(r_d[0] == "distant:g1:/PhilPDF/Partages/Scan.pdf", f"absent de ce poste : ouvert depuis le Drive ({r_d})")
+_dist.cle_compte = _dist_cle
+print(f"{ok} vérifications de session réussies (Drive compris)")
+shutil.rmtree(base, ignore_errors=True)

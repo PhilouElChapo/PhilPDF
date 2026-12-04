@@ -627,6 +627,7 @@ class PageAccueil(QWidget):
         corps.setSpacing(16)
         corps.addWidget(self.liste, 1)
         self.fiche = FicheFichier()
+        self.fiche.params = self.params              # fichiers d'un Drive : compte et copie deja telechargee
         corps.addWidget(self.fiche)
         v.addLayout(corps, 1)
         from PySide6.QtCore import QTimer
@@ -906,7 +907,12 @@ class PageAccueil(QWidget):
             if l["ouvert_sur"]:
                 infos.append("● " + _("ouvert sur {poste}", poste=", ".join(l["ouvert_sur"])))
             if l.get("autre_poste") and ici:
-                infos.append(_("retrouvé sur ce poste"))
+                if str(ici).startswith("distant:"):          # pas sur ce poste : sur le Drive, ouvrable d'ici
+                    lieu_, copie_ = distant_ici(self.params, ici)
+                    infos.append(_("copie déjà sur ce poste") if copie_ else
+                                 _("ouvrable ici depuis {lieu}", lieu=lieu_ or _("le Drive")))
+                else:
+                    infos.append(_("retrouvé sur ce poste"))
             if not ici:
                 infos.append(_("introuvable sur ce poste"))
             it = QListWidgetItem(icone("creer", "#c9252d" if ici else "#bbbbbb"),
@@ -1419,6 +1425,24 @@ def miniature(chemin, hauteur=52):
 _FICHES = {}
 
 
+def distant_ici(params, chemin):
+    """« distant:<compte>:<chemin> » -> (libelle du compte, copie deja telechargee sur ce poste ou None).
+    Rien n'est cree ni telecharge (l'Accueil ne fait que regarder)."""
+    try:
+        from .distant import libelle
+        from .config import dossier_donnees
+        import posixpath
+        _p, cid, ch = chemin.split(":", 2)
+        c = next((c for c in params.get("comptes", []) if c.get("id") == cid), None)
+        if c is None:
+            return None, None
+        copie = os.path.join(dossier_donnees(), "distant", c["id"], *[x for x in posixpath.dirname(ch).split("/") if x],
+                             posixpath.basename(ch))
+        return libelle(c), (copie if os.path.isfile(copie) else None)
+    except Exception:                                 # noqa: BLE001
+        return None, None
+
+
 def fiche_fichier(chemin):
     """Ce que la fiche de l'Accueil montre d'un PDF : pages, poids, dates, etats (signe, formulaire, protege,
     scan sans texte), debut du texte et apercu de la page 1. Garde en cache (chemin + date + taille)."""
@@ -1581,8 +1605,23 @@ class FicheFichier(QFrame):
         self.apercu.setStyleSheet("background:#f3f4f6;border-radius:8px")
         self.titre.setText(l.get("nom", ""))
         chemin = l.get("chemin")
+        lieu_d = copie_d = None
+        if chemin and str(chemin).startswith("distant:"):
+            lieu_d, copie_d = distant_ici(getattr(self, "params", None) or {}, chemin)
+            chemin = copie_d                          # apercu : la copie deja telechargee, s'il y en a une
         f = fiche_fichier(chemin) if chemin else None
         lignes = []
+        if f is None and lieu_d:                      # sur le Drive, jamais telecharge ici : pas « introuvable »
+            self.apercu.setPixmap(QPixmap())
+            self.apercu.setText(_("Sur {lieu}", lieu=lieu_d))
+            if l.get("poste"):
+                lignes.append(_("Ouvert sur {poste}", poste=html.escape(l.get("poste", "?"))))
+            lignes.append(_("Cliquez pour l'ouvrir depuis {lieu} (il est téléchargé à l'ouverture).",
+                            lieu=html.escape(lieu_d)))
+            self.detail.setText("<br>".join(lignes))
+            self.etats.setText("")
+            self.texte.hide()
+            return
         if f is None:
             self.apercu.setPixmap(QPixmap())
             self.apercu.setText(_("Introuvable sur ce poste"))
