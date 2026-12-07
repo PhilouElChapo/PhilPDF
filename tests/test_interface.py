@@ -342,6 +342,36 @@ dr.remp.setText("Montant payé")
 dr.remplacer_tout()
 verif("Net à payer" not in o2.doc[0].get_text(), "remplacer tout")
 dr.close()
+# document scanne (image, sans texte) : la reconnaissance est proposee avant de chercher
+_scan_d = fitz.open()
+for _k in range(2):
+    _pg = _scan_d.new_page()
+    _pix = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 200, 100), 0)
+    _pix.clear_with(200)
+    _pg.insert_image(fitz.Rect(50, 50, 450, 250), pixmap=_pix)
+_scan_d.save(os.path.join(TRAVAIL, "Scan_sans_texte.pdf"))
+_os = w.ouvrir(os.path.join(TRAVAIL, "Scan_sans_texte.pdf"))
+_appels = []
+_ocr_avant = w.ocr
+w.ocr = lambda o, rechercher=None: _appels.append(rechercher)
+w.rechercher_dans(_os, "facture")
+verif(_appels == ["facture"], f"recherche dans un scan : la reconnaissance du texte est proposée d'abord ({_appels})")
+# document mixte : la recherche s'ouvre, avec les pages scannees signalees et le bouton
+_mix = fitz.open(os.path.join(TRAVAIL, "Scan_sans_texte.pdf"))
+_mix.new_page().insert_text((72, 72), "Une page avec du texte", fontsize=12)
+_mix.save(os.path.join(TRAVAIL, "Mixte.pdf"))
+_om = w.ouvrir(os.path.join(TRAVAIL, "Mixte.pdf"))
+_appels.clear()
+_dm = w.rechercher_dans(_om, "texte")
+app.processEvents()
+from PySide6.QtWidgets import QPushButton
+_b = _dm.findChild(QPushButton, "rech_ocr")
+verif(_dm is not None and _appels == [] and _b is not None and "1 occurrence" in _dm.compte.text(),
+      "document en partie scanné : recherche normale, pages sans texte signalées")
+_b.click()
+app.processEvents()
+verif(_appels == ["texte"], "document en partie scanné : « Reconnaître le texte » lance la reconnaissance")
+w.ocr = _ocr_avant
 
 # --- enregistrer et relire
 w.onglets.setCurrentWidget(o)

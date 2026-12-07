@@ -834,15 +834,35 @@ private fun Commentaires(doc: DocumentPdf, aller: (Int) -> Unit) {
 private fun Recherche(etat: EtatLecteur, aller: (Int) -> Unit) {
     val portee = rememberCoroutineScope()
     var texte by remember { mutableStateOf(etat.recherche) }
-    fun lancer() {
+    var sansTexte by remember { mutableStateOf<List<Int>>(emptyList()) }   // scans : pages ou la recherche ne voit rien
+    var demanderOcr by remember { mutableStateOf(false) }
+    var relancer by remember { mutableStateOf(false) }                       // recherche relancee apres la reconnaissance
+    fun lancer(apresOcr: Boolean = false) {
         etat.recherche = texte
         etat.cherche = true
         portee.launch {
+            val (sans, nb) = etat.doc.pagesSansTexte()
+            sansTexte = sans
+            if (nb > 0 && sans.size == nb && !apresOcr) {          // document entierement en image : la question d'abord
+                etat.trouves = emptyList(); etat.cherche = false; demanderOcr = true
+                return@launch
+            }
             etat.trouves = etat.doc.rechercher(texte)
             etat.cherche = false
             etat.trouves.firstOrNull()?.let { aller(it.page) }
         }
     }
+    fun reconnaitre(pages: List<Int>?) {
+        relancer = true
+        if (pages == null) { etat.ocrAuto = true; etat.ocr = 0 } else { etat.ocrPages = pages; etat.ocr = pages.first() }
+    }
+    // reconnaissance terminee (fenetre fermee) : la recherche repart d'elle-meme
+    LaunchedEffect(etat.ocr) { if (etat.ocr == null && relancer) { relancer = false; lancer(apresOcr = true) } }
+    if (demanderOcr) AlertDialog(onDismissRequest = { demanderOcr = false },
+        title = { Text(stringResource(R.string.recherche_scan_titre)) },
+        text = { Text(stringResource(R.string.recherche_scan_texte)) },
+        confirmButton = { TextButton(onClick = { demanderOcr = false; reconnaitre(null) }) { Text(stringResource(R.string.recherche_scan_ocr)) } },
+        dismissButton = { TextButton(onClick = { demanderOcr = false }) { Text(stringResource(R.string.annuler)) } })
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         OutlinedTextField(texte, { texte = it }, Modifier.fillMaxWidth(), singleLine = true,
             placeholder = { TexteAjuste(stringResource(R.string.rechercher_texte), 15.sp) },   // tient aussi en allemand
@@ -852,9 +872,20 @@ private fun Recherche(etat: EtatLecteur, aller: (Int) -> Unit) {
         Spacer(Modifier.height(8.dp))
         when {
             etat.cherche -> Text(stringResource(R.string.recherche_en_cours), color = Color.Gray)
-            etat.recherche.isNotBlank() && etat.trouves.isEmpty() -> Text(stringResource(R.string.rien_trouve), color = Color.Gray)
+            etat.recherche.isNotBlank() && etat.trouves.isEmpty() -> Column {
+                Text(stringResource(R.string.rien_trouve), color = Color.Gray)
+                if (sansTexte.isNotEmpty()) {
+                    Text(stringResource(R.string.recherche_pages_scan, sansTexte.size), color = Color.Gray, fontSize = 13.sp)
+                    TextButton(onClick = { reconnaitre(sansTexte) }) { Text(stringResource(R.string.recherche_scan_ocr)) }
+                }
+            }
             etat.trouves.isNotEmpty() -> {
                 Text(stringResource(R.string.trouve_n, etat.trouves.sumOf { it.zones.size }, etat.trouves.size), fontSize = 13.sp)
+                if (sansTexte.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.recherche_pages_scan, sansTexte.size), color = Color.Gray, fontSize = 12.sp,
+                        modifier = Modifier.weight(1f))
+                    TextButton(onClick = { reconnaitre(sansTexte) }) { Text(stringResource(R.string.recherche_scan_ocr)) }
+                }
                 LazyColumn(Modifier.fillMaxSize()) {
                     items(etat.trouves) { t ->
                         Text(stringResource(R.string.page_n, t.page + 1) + " · " + t.zones.size,

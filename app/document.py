@@ -5565,7 +5565,9 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
 
 # ================================================================ rechercher et remplacer
 class DialogueRemplacer(QDialog):
-    def __init__(self, onglet, texte=""):
+    ocr_demande = Signal(str)                      # « Reconnaître le texte » : pages scannees, la recherche n'y voit rien
+
+    def __init__(self, onglet, texte="", sans_texte=None):
         super().__init__(onglet)
         self.o = onglet
         self.setWindowTitle(_('Rechercher et remplacer'))
@@ -5586,6 +5588,15 @@ class DialogueRemplacer(QDialog):
         info = QLabel(_("La police et la mise en forme d'origine sont conservées."))
         info.setStyleSheet("color:#555")
         f.addRow(info)
+        if sans_texte:
+            pages = ", ".join(str(n + 1) for n in sans_texte[:12]) + ("…" if len(sans_texte) > 12 else "")
+            scan = QLabel(_("{n} page(s) sans texte (scans), non cherchées : {p}.", n=len(sans_texte), p=pages))
+            scan.setStyleSheet("color:#b45309")
+            scan.setWordWrap(True)
+            b_ocr = QPushButton(_("Reconnaître le texte..."))
+            b_ocr.setObjectName("rech_ocr")
+            b_ocr.clicked.connect(lambda: self.ocr_demande.emit(self.rech.text()))
+            f.addRow(scan, b_ocr)
         bb = QDialogButtonBox()
         self.b_suiv = bb.addButton(_('Suivant ›'), QDialogButtonBox.ActionRole)
         self.b_un = bb.addButton(_('Remplacer'), QDialogButtonBox.ActionRole)

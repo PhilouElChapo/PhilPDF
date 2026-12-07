@@ -10,6 +10,12 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.29
+- Rechercher dans un document scanné (image, sans texte) : PhilPDF propose d'abord de reconnaître le texte (OCR),
+  puis la recherche reprend sur le texte reconnu. Document en partie scanné : la recherche se fait normalement, les
+  pages sans texte sont signalées avec un bouton « Reconnaître le texte ». Un document qui a déjà du texte se
+  cherche comme avant.
+
 1.27.28
 - Modifier le texte : dans une liste à puces, chaque élément est un paragraphe à part ; deux points voisins ne sont
   plus réécrits ensemble (interligne agrandi).
@@ -696,6 +702,12 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.129
+- Rechercher dans un document scanné (image, sans texte) : PhilPDF propose d'abord de reconnaître le texte (OCR),
+  puis la recherche reprend sur le texte reconnu. Document en partie scanné : la recherche se fait normalement, les
+  pages sans texte sont signalées avec un bouton « Reconnaître le texte ». Un document qui a déjà du texte se
+  cherche comme avant.
 
 0.9.128
 - Accueil, fichiers ouverts sur un autre poste depuis un Drive : la ligne ne dit plus « retrouvé sur ce poste »

@@ -580,3 +580,16 @@ def remplacer_mots(mots, i1, i2, texte):
     """Met texte a la place des mots i1..i2 (le premier recoit tout, les autres sont vides)."""
     for k in range(i1, i2):
         mots[k]["texte"] = texte if k == i1 else ""
+
+
+def pages_sans_texte(doc):
+    """Pages sans texte cherchable qui portent une image (scans, photos de documents) : la recherche n'y voit rien,
+    la reconnaissance du texte est proposee."""
+    out = []
+    for p in doc:
+        try:
+            if not p.get_text("text").strip() and p.get_images(full=False):
+                out.append(p.number)
+        except Exception:                                         # noqa: BLE001
+            pass
+    return out

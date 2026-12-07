@@ -1942,9 +1942,7 @@ class Fenetre(MixinCoteACote, QMainWindow):
             o.changer_mode("modifier")
         elif oid == "remplacer":
             texte = o.selection["texte"].split("\n")[0] if o.selection else ""
-            d = DialogueRemplacer(o, texte)
-            d.finished.connect(lambda _x: (setattr(o, "resultats", []), o.rafraichir_pages()))
-            d.show()
+            self.rechercher_dans(o, texte)
         elif oid == "organiser":
             o.organiser(True)
         elif oid == "fractionner":
@@ -2609,7 +2607,27 @@ class Fenetre(MixinCoteACote, QMainWindow):
             self.statusBar().showMessage(_('Signature enregistrée : elle sera proposée sur toutes vos machines synchronisées.'), 8000)
         o.changer_mode("signature")
 
-    def ocr(self, o):
+    def rechercher_dans(self, o, texte=""):
+        """Rechercher et remplacer. Document entierement en image (scan sans texte) : la recherche n'y trouverait
+        rien, la reconnaissance du texte est proposee d'abord ; la recherche s'ouvre ensuite sur le document reconnu."""
+        from moteur.scan import pages_sans_texte
+        sans = pages_sans_texte(o.doc)
+        if sans and len(sans) == len(o.doc):
+            r = QMessageBox.question(
+                self, _("Document sans texte"),
+                _("Ce document est une image (scan) : il ne contient pas de texte, la recherche ne peut donc rien y "
+                  "trouver.\n\nReconnaître le texte maintenant (OCR) ? La recherche s'ouvrira ensuite sur le document "
+                  "reconnu."), QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
+            if r == QMessageBox.Yes:
+                self.ocr(o, rechercher=texte)
+                return
+        d = DialogueRemplacer(o, texte, sans_texte=sans)
+        d.finished.connect(lambda _x: (setattr(o, "resultats", []), o.rafraichir_pages()))
+        d.ocr_demande.connect(lambda t: (d.close(), self.ocr(o, rechercher=t)))
+        d.show()
+        return d
+
+    def ocr(self, o, rechercher=None):
         from moteur.scan import tesseract_exe
         if not tesseract_exe():
             QMessageBox.information(self, _('Reconnaître le texte'),
@@ -2657,6 +2675,8 @@ class Fenetre(MixinCoteACote, QMainWindow):
             return
         self.ouvrir(chemin)
         self.statusBar().showMessage(_('Texte reconnu : {nom}', nom=os.path.basename(chemin)), 10000)
+        if rechercher is not None and self.doc_courant() is not None:     # la recherche reprend sur le texte reconnu
+            self.rechercher_dans(self.doc_courant(), rechercher)
 
     # ------------------------------------------------------------ divers
     def ajuster_largeur(self):

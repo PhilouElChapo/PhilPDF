@@ -3339,5 +3339,9 @@
  "Sur {lieu}": "En {lieu}",
  "Cliquez pour l'ouvrir depuis {lieu} (il est téléchargé à l'ouverture).": "Haga clic para abrirlo desde {lieu} (se descarga al abrirlo).",
  "Google Drive de ce PC": "Google Drive de este PC",
- "copie synchronisée de ce PC": "copia sincronizada de este PC"
+ "copie synchronisée de ce PC": "copia sincronizada de este PC",
+ "Document sans texte": "Documento sin texto",
+ "Ce document est une image (scan) : il ne contient pas de texte, la recherche ne peut donc rien y trouver.\n\nReconnaître le texte maintenant (OCR) ? La recherche s'ouvrira ensuite sur le document reconnu.": "Este documento es una imagen (escaneo): no contiene texto, así que la búsqueda no puede encontrar nada.\n\n¿Reconocer el texto ahora (OCR)? La búsqueda se abrirá después en el documento reconocido.",
+ "{n} page(s) sans texte (scans), non cherchées : {p}.": "{n} página(s) sin texto (escaneos), no buscadas: {p}.",
+ "Reconnaître le texte...": "Reconocer el texto..."
 }

@@ -536,6 +536,24 @@ class TestsMoteur {
         assertTrue("document créé : $t", t.contains("Synthese") && t.contains("Pour Oxia") && t.contains("1 250,00"))
     }
 
+    /** Recherche : une page scannee (image sans texte) est reperee, une page avec du texte ne l'est pas. */
+    @Test fun pagesSansTexteReperees() {
+        val f = File(dossier, "scan_recherche.pdf")
+        val pdf = PDFDocument()
+        val img = com.artifex.mupdf.fitz.Image(com.artifex.mupdf.fitz.Pixmap(com.artifex.mupdf.fitz.ColorSpace.DeviceRGB, 0, 0, 40, 20, false).also { it.clear(200) })
+        val res = pdf.newDictionary(); val xo = pdf.newDictionary()
+        xo.put("Im0", pdf.addImage(img)); res.put("XObject", xo)
+        pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, 595f, 842f), 0, res, "q 400 0 0 200 50 500 cm /Im0 Do Q"))
+        val res2 = pdf.newDictionary(); val fonts = pdf.newDictionary(); val f1 = pdf.newDictionary()
+        f1.put("Type", pdf.newName("Font")); f1.put("Subtype", pdf.newName("Type1")); f1.put("BaseFont", pdf.newName("Helvetica"))
+        fonts.put("F1", f1); res2.put("Font", fonts)
+        pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, 595f, 842f), 0, res2, "BT /F1 12 Tf 60 760 Td (Facture) Tj ET"))
+        pdf.save(f.absolutePath, "")
+        pdf.destroy()
+        val d = ouvrir(f)
+        assertEquals(listOf(0) to 2, runBlocking { d.pagesSansTexte() })
+    }
+
     /** Police du texte reconnu des versions precedentes (sans descripteur : Acrobat « /BBox erroné ») : completee
      *  a l'ouverture, une seule fois. */
     @Test fun policeOcrCompletee() {

@@ -1127,4 +1127,8 @@
     <string name="fiche_pdf_resume">Create a PDF of this summary</string>
     <string name="fiche_pied">Document created by PhilPDF on %1$s</string>
     <string name="repare_police_ocr">Text recognised on Android (page(s) %1$s) used an incomplete font: Acrobat reported “The font PhilOCR-Helvetica contains a bad /BBox”. It has been completed. Save to keep the fix.</string>
+    <string name="recherche_scan_titre">Document without text</string>
+    <string name="recherche_scan_texte">This document is an image (scan): it contains no text, so the search cannot find anything in it.\n\nRecognise the text now (OCR)? The search will then run again by itself.</string>
+    <string name="recherche_scan_ocr">Recognise the text</string>
+    <string name="recherche_pages_scan">%1$d page(s) without text (scans) are not searched.</string>
 </resources>

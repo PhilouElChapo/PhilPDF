@@ -1126,4 +1126,8 @@
     <string name="fiche_pdf_resume">Crear un PDF de este resumen</string>
     <string name="fiche_pied">Documento creado por PhilPDF el %1$s</string>
     <string name="repare_police_ocr">El texto reconocido en Android (página(s) %1$s) usaba una fuente incompleta: Acrobat mostraba «La fuente PhilOCR-Helvetica contiene un /BBox erróneo». Se ha completado. Guarde para conservar la corrección.</string>
+    <string name="recherche_scan_titre">Documento sin texto</string>
+    <string name="recherche_scan_texte">Este documento es una imagen (escaneo): no contiene texto, así que la búsqueda no puede encontrar nada.\n\n¿Reconocer el texto ahora (OCR)? La búsqueda se relanzará sola después.</string>
+    <string name="recherche_scan_ocr">Reconocer el texto</string>
+    <string name="recherche_pages_scan">%1$d página(s) sin texto (escaneos) no se buscan.</string>
 </resources>

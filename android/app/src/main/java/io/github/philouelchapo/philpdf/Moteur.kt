@@ -2025,6 +2025,39 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
             true
         }
 
+    /** Pages sans texte cherchable qui portent une image (scans, photos de documents) et nombre de pages : la recherche
+     *  ne peut rien y trouver, la reconnaissance du texte (OCR) est proposee. */
+    suspend fun pagesSansTexte(): Pair<List<Int>, Int> = verrou.withLock {
+        withContext(Dispatchers.IO) {
+            val out = ArrayList<Int>()
+            val n = doc.countPages()
+            for (i in 0 until n) {
+                val p = doc.loadPage(i)
+                try {
+                    val st = p.toStructuredText("preserve-images")
+                    try {
+                        var texte = false; var image = false
+                        st.walk(object : com.artifex.mupdf.fitz.StructuredTextWalker {
+                            override fun onImageBlock(bbox: Rect?, transform: Matrix?, image0: com.artifex.mupdf.fitz.Image?) { image = true }
+                            override fun beginTextBlock(bbox: Rect?, flags: Int) {}
+                            override fun endTextBlock() {}
+                            override fun beginLine(bbox: Rect?, wmode: Int, dir: Point?) {}
+                            override fun endLine() {}
+                            override fun onChar(c: Int, origin: Point?, font: Font?, size: Float, q: Quad?, argb: Int, flags: Int, bidi: Int) {
+                                if (!Character.isWhitespace(c)) texte = true
+                            }
+                            override fun beginStruct(standard: String?, raw: String?, index: Int) {}
+                            override fun endStruct() {}
+                            override fun onVector(bbox: Rect?, info: com.artifex.mupdf.fitz.StructuredTextWalker.VectorInfo?, argb: Int) {}
+                        })
+                        if (!texte && image) out += i
+                    } finally { st.destroy() }
+                } finally { p.destroy() }
+            }
+            out to n
+        }
+    }
+
     /** Recherche dans tout le document : zones trouvees (en points) par page. */
     suspend fun rechercher(texte: String): List<Trouve> = verrou.withLock {
         withContext(Dispatchers.IO) {

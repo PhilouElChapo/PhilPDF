@@ -3348,5 +3348,9 @@
  "Sur {lieu}": "On {lieu}",
  "Cliquez pour l'ouvrir depuis {lieu} (il est téléchargé à l'ouverture).": "Click to open it from {lieu} (it is downloaded when opened).",
  "Google Drive de ce PC": "Google Drive on this PC",
- "copie synchronisée de ce PC": "synchronised copy on this PC"
+ "copie synchronisée de ce PC": "synchronised copy on this PC",
+ "Document sans texte": "Document without text",
+ "Ce document est une image (scan) : il ne contient pas de texte, la recherche ne peut donc rien y trouver.\n\nReconnaître le texte maintenant (OCR) ? La recherche s'ouvrira ensuite sur le document reconnu.": "This document is an image (scan): it contains no text, so the search cannot find anything in it.\n\nRecognise the text now (OCR)? The search will then open on the recognised document.",
+ "{n} page(s) sans texte (scans), non cherchées : {p}.": "{n} page(s) without text (scans), not searched: {p}.",
+ "Reconnaître le texte...": "Recognise text..."
 }
