@@ -8,6 +8,7 @@
 - Idee : ce que PhilPDF ne sait pas faire peut etre propose au developpeur (page GitHub pre-remplie, vous validez).
 """
 import html
+import re
 import urllib.parse
 
 from PySide6.QtCore import Qt
@@ -261,6 +262,19 @@ class DialogueAssistant(QDialog):
             w = QWidget()
             w.setLayout(h)
             self.vz.addWidget(w)
+            if a.type == "creer_document":            # theme et couleur : choisis ici, avant « Oui, faire »
+                from .choix_theme import choix_theme
+                from . import fiche_pdf
+
+                def changer(t, c, a=a, lib=lib):
+                    a.brut["theme"], a.brut["couleur"] = t, c
+                    a.libelle = re.sub(re.escape(fiche_pdf.nom_theme(a.theme_affiche)), fiche_pdf.nom_theme(t), a.libelle, 1)
+                    a.theme_affiche = t
+                    lib.setText(html.escape(a.libelle))
+                a.theme_affiche = a.brut.get("theme") if a.brut.get("theme") in fiche_pdf.THEMES else "fiche"
+                ch = choix_theme(a.theme_affiche, a.brut.get("couleur"), changer)
+                ch.setStyleSheet("margin-left:22px")
+                self.vz.addWidget(ch)
             if a.releve is not None:
                 bl = QLabel()
                 bl.setWordWrap(True)

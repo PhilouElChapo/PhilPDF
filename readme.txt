@@ -10,6 +10,12 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.30
+- Document créé par l'assistant : sous la ligne « Créer le document », deux listes « Thème » (Fiche pratique,
+  Sobre, Imprimable noir et blanc) et « Couleur » (couleur du thème, bleu, vert, rouge...), préremplies avec le
+  choix de l'assistant, à changer avant « Oui, faire ». Les mêmes listes accompagnent « Créer un PDF de ce
+  résumé » dans le Résumé IA. En noir et blanc, la couleur est grisée.
+
 1.27.29
 - Rechercher dans un document scanné (image, sans texte) : PhilPDF propose d'abord de reconnaître le texte (OCR),
   puis la recherche reprend sur le texte reconnu. Document en partie scanné : la recherche se fait normalement, les
@@ -702,6 +708,12 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.130
+- Document créé par l'assistant : sous la ligne « Créer le document », deux listes « Thème » (Fiche pratique,
+  Sobre, Imprimable noir et blanc) et « Couleur » (couleur du thème, bleu, vert, rouge...), préremplies avec le
+  choix de l'assistant, à changer avant « Oui, faire ». Les mêmes listes accompagnent « Créer un PDF de ce
+  résumé » dans le Résumé IA. En noir et blanc, la couleur est grisée.
 
 0.9.129
 - Rechercher dans un document scanné (image, sans texte) : PhilPDF propose d'abord de reconnaître le texte (OCR),

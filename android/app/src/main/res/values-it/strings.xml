@@ -1130,4 +1130,15 @@
     <string name="recherche_scan_texte">Questo documento è un\'immagine (scansione): non contiene testo, quindi la ricerca non può trovarvi nulla.\n\nRiconoscere il testo ora (OCR)? La ricerca verrà poi rilanciata da sola.</string>
     <string name="recherche_scan_ocr">Riconosci il testo</string>
     <string name="recherche_pages_scan">%1$d pagina/e senza testo (scansioni) non vengono cercate.</string>
+    <string name="couleur_bleu">Blu</string>
+    <string name="couleur_vert">Verde</string>
+    <string name="couleur_rouge">Rosso</string>
+    <string name="couleur_orange">Arancione</string>
+    <string name="couleur_violet">Viola</string>
+    <string name="couleur_rose">Rosa</string>
+    <string name="couleur_turquoise">Turchese</string>
+    <string name="couleur_gris">Grigio</string>
+    <string name="couleur_marron">Marrone</string>
+    <string name="couleur_noir">Nero</string>
+    <string name="couleur_theme">Colore del tema</string>
 </resources>

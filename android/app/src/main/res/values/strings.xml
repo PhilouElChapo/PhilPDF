@@ -1131,4 +1131,15 @@
     <string name="recherche_scan_texte">This document is an image (scan): it contains no text, so the search cannot find anything in it.\n\nRecognise the text now (OCR)? The search will then run again by itself.</string>
     <string name="recherche_scan_ocr">Recognise the text</string>
     <string name="recherche_pages_scan">%1$d page(s) without text (scans) are not searched.</string>
+    <string name="couleur_bleu">Blue</string>
+    <string name="couleur_vert">Green</string>
+    <string name="couleur_rouge">Red</string>
+    <string name="couleur_orange">Orange</string>
+    <string name="couleur_violet">Purple</string>
+    <string name="couleur_rose">Pink</string>
+    <string name="couleur_turquoise">Turquoise</string>
+    <string name="couleur_gris">Grey</string>
+    <string name="couleur_marron">Brown</string>
+    <string name="couleur_noir">Black</string>
+    <string name="couleur_theme">Theme colour</string>
 </resources>

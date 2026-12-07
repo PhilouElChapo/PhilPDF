@@ -322,6 +322,8 @@ private fun EcranResume(etat: EtatLecteur, r: ResultatResume, fermer: () -> Unit
     val ctx = LocalContext.current
     val portee = rememberCoroutineScope()
     val brut = remember(r) { texteSimple(r.texte) }
+    var themePdf by remember { mutableStateOf("fiche") }          // « Créer un PDF de ce résumé » : theme et couleur
+    var couleurPdf by remember { mutableStateOf<String?>(null) }
     Fenetre(fermer) {
         Surface(Modifier.fillMaxSize(), color = Color(0xFFF3F3F3)) {
             Column(Modifier.fillMaxSize()) {
@@ -375,6 +377,7 @@ private fun EcranResume(etat: EtatLecteur, r: ResultatResume, fermer: () -> Unit
                             android.widget.Toast.makeText(ctx, ctx.getString(if (ok) R.string.ia_note_ajoutee else R.string.action_impossible), android.widget.Toast.LENGTH_LONG).show()
                         }
                     }) { Text(stringResource(R.string.ia_note_page1)) }
+                    if (ouvrirFichier != null) ChoixTheme("fiche", null) { t, c -> themePdf = t; couleurPdf = c }
                     if (ouvrirFichier != null) OutlinedButton(onClick = {
                         portee.launch {
                             try {
@@ -382,7 +385,7 @@ private fun EcranResume(etat: EtatLecteur, r: ResultatResume, fermer: () -> Unit
                                 val t = ctx.getString(R.string.ia_resume_de, nom)
                                 val dest = java.io.File(ctx.cacheDir, "ouverts/assistant/" + t.replace(Regex("[\\\\/:*?\"<>|]+"), " ").trim().take(80) + ".pdf")
                                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                    FichePdf.creer(t, r.texte, emptyMap(), "fiche", null, false, dest)
+                                    FichePdf.creer(t, r.texte, emptyMap(), themePdf, couleurPdf, false, dest)
                                 }
                                 fermer(); ouvrirFichier(dest)
                             } catch (e: Exception) {

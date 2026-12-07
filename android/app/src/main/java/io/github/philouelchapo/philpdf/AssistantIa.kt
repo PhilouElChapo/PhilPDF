@@ -211,7 +211,14 @@ class ActionAssistant(val brut: JSONObject) {
     var libelle: String = type
     var releve: AssistantIa.Releve? = null
     var cochee by mutableStateOf(true)
+    var themeChoisi by mutableStateOf<String?>(null)          // creer_document : theme change dans le plan
     val faisable get() = erreur.isEmpty()
+    /** Libelle affiche : le theme choisi dans le plan remplace celui de l'assistant. */
+    val libelleAffiche: String get() {
+        val t = themeChoisi ?: return libelle
+        val avant = brut.optString("theme_ia").ifBlank { "fiche" }
+        return libelle.replaceFirst(FichePdf.nomTheme(avant), FichePdf.nomTheme(t))
+    }
 }
 
 private fun pagesDe(a: JSONObject, n: Int): List<Int> {
@@ -328,6 +335,7 @@ suspend fun preparerActions(etat: EtatLecteur, plan: JSONObject, nPages: Int): L
                 val (zones, _, manquantes) = etat.doc.imagesDuMarkdown(b.optString("contenu"), false)
                 a.zones = zones.map { it.first to listOf(it.second) }
                 val theme = b.optString("theme").let { if (it in FichePdf.THEMES) it else "fiche" }
+                b.put("theme_ia", theme)
                 val details = arrayListOf(FichePdf.nomTheme(theme))
                 if (b.optBoolean("une_page")) details += Textes.t(R.string.fiche_une_page)
                 if (zones.isNotEmpty()) details += Textes.t(R.string.fiche_images_reprises, zones.size)
@@ -536,8 +544,15 @@ fun AssistantUi(etat: EtatLecteur, nPages: Int, ouvrirFichier: (File) -> Unit, f
                         Row(verticalAlignment = Alignment.Top, modifier = Modifier.clickable(enabled = a.faisable) { a.cochee = !a.cochee; apercu() }) {
                             Checkbox(a.cochee, { a.cochee = it; apercu() }, enabled = a.faisable)
                             Column {
-                                Text(a.libelle + if (a.erreur.isNotEmpty()) " — ${a.erreur}" else "", fontSize = 13.sp,
+                                Text(a.libelleAffiche + if (a.erreur.isNotEmpty()) " — ${a.erreur}" else "", fontSize = 13.sp,
                                     color = if (a.faisable) Color.Unspecified else Color(0xFFB00020))
+                                if (a.type == "creer_document" && a.faisable) {          // theme et couleur, avant « Oui »
+                                    ChoixTheme(a.brut.optString("theme"), a.brut.optString("couleur").ifBlank { null }) { t, c ->
+                                        a.brut.put("theme", t)
+                                        if (c == null) a.brut.remove("couleur") else a.brut.put("couleur", c)
+                                        a.themeChoisi = t
+                                    }
+                                }
                                 a.releve?.let { r ->
                                     Text(AssistantIa.releveMarkdown(r).replace(Regex("[#*]{1,3}"), "").replace("|---|", "").replace("---:|", ""),
                                         fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)

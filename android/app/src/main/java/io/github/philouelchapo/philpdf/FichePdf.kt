@@ -32,7 +32,7 @@ object FichePdf {
 
     val THEMES = listOf("fiche", "sobre", "imprimable")
     private val SURLIGNAGES = mapOf("jaune" to "#fff176", "vert" to "#b9f6ca", "bleu" to "#b3e5fc", "rose" to "#f8bbd0", "orange" to "#ffcc80")
-    private val ACCENTS = mapOf("bleu" to "#1565c0", "vert" to "#2e7d32", "rouge" to "#c62828", "orange" to "#e65100",
+    val ACCENTS = mapOf("bleu" to "#1565c0", "vert" to "#2e7d32", "rouge" to "#c62828", "orange" to "#e65100",
         "violet" to "#6a1b9a", "rose" to "#ad1457", "turquoise" to "#00838f", "gris" to "#455a64", "noir" to "#212121",
         "marron" to "#6d4c41", "jaune" to "#f9a825")
     private val ENCADRES = mapOf("astuce" to ("#2e7d32" to "#e8f5e9"), "attention" to ("#e65100" to "#fff3e0"),

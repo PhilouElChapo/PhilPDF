@@ -401,10 +401,14 @@ class DialogueResume(QDialog):
         b.clicked.connect(self._note)
         h.addWidget(b)
         self.resume_md = resultat.get("resume", "")
+        from .choix_theme import choix_theme
+        self.theme_pdf, self.couleur_pdf = "fiche", None
         b = QPushButton(_("Créer un PDF de ce résumé"))
         b.setToolTip(_("Fiche claire et en couleur (même mise en page que l'assistant), ouverte dans un nouvel onglet."))
         b.clicked.connect(self._pdf)
         h.addWidget(b)
+        self.choix_pdf = choix_theme("fiche", None, lambda t, c: (setattr(self, "theme_pdf", t), setattr(self, "couleur_pdf", c)))
+        h.addWidget(self.choix_pdf)
         from . import signaler_ia
         h.addWidget(signaler_ia.bouton(self, self.windowTitle().split(" — ")[0], self.texte.toPlainText))
         h.addStretch(1)
@@ -420,7 +424,8 @@ class DialogueResume(QDialog):
         fen = self.parent()
         titre = _("Résumé — {nom}", nom=re.sub(r"\.pdf$", "", self.onglet.nom, flags=re.I))
         doc, _infos = fiche_pdf.creer(titre, self.resume_md or self.texte.toPlainText(), self.onglet.doc,
-                                      theme="fiche", auteur=self.params.get("auteur") or "PhilPDF")
+                                      theme=getattr(self, "theme_pdf", "fiche"), couleur=getattr(self, "couleur_pdf", None),
+                                      auteur=self.params.get("auteur") or "PhilPDF")
         if fen is not None and hasattr(fen, "ajouter_onglet"):
             fen.ajouter_onglet(OngletDocument(fen.params, biblio=fen.biblio, doc=doc,
                                               nom=re.sub(r'[\\/:*?"<>|]+', " ", titre).strip()[:80] + ".pdf"))

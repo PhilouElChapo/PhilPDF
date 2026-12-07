@@ -1507,6 +1507,14 @@ verif(not list(_oa.doc[0].annots()), "assistant : rien n'est modifié avant « O
 _rel = _dlg.actions[3].releve
 verif(str(_rel["totaux"].get("Travaux")) == "1250.00" and _rel["non_verifies"] == 1,
       f"assistant : totaux faits par PhilPDF, montant introuvable écarté ({_rel['totaux']}, {_rel['non_verifies']})")
+from PySide6.QtWidgets import QComboBox as _QCB
+_cth = _dlg.zone.findChild(_QCB, "choix_theme"); _cco = _dlg.zone.findChild(_QCB, "choix_couleur")
+verif(_cth is not None and _cth.currentData() == "fiche" and _cco.currentData() is None,
+      "assistant : thème et couleur choisissables avant « Oui » (préremplis)")
+_cth.setCurrentIndex(_cth.findData("sobre")); _cco.setCurrentIndex(_cco.findData("vert"))
+_act_doc = next(a_ for a_ in _dlg.actions if a_.type == "creer_document")
+verif(_act_doc.brut["theme"] == "sobre" and _act_doc.brut["couleur"] == "vert" and "Sobre" in _act_doc.libelle,
+      f"assistant : le choix change le document à créer ({_act_doc.libelle})")
 _n_onglets = w.onglets.count()
 _res = _dlg.accepter()
 _ann = list(_oa.doc[0].annots())
@@ -1518,6 +1526,10 @@ _txt_doc = _nouveau.doc[0].get_text().replace("\u202f", " ") if _nouveau is not 
 verif("Synthèse du trimestre" in _txt_doc and "1 250,00" in _txt_doc and "Pour Oxia" in _txt_doc,
       "assistant : document créé avec le relevé et ses totaux, ouvert dans un onglet")
 verif(not _oa.assistant_zones, "assistant : aperçu effacé après « Oui »")
+_vfills = [fitz.Rect(d_["rect"]) for d_ in (_nouveau.doc[0].get_drawings() if _nouveau is not None else [])
+           if d_.get("fill") and all(abs(x - y) < 0.02 for x, y in zip(d_["fill"], (0x2e / 255, 0x7d / 255, 0x32 / 255)))]
+verif(_vfills and all(r_.height < 3 for r_ in _vfills),
+      f"assistant : document créé en thème Sobre, accent vert (filets verts, pas de bandeau plein) ({_vfills[:3]})")
 _oa.annuler()
 verif(not list(_oa.doc[0].annots()) and "VICTORIA" in _oa.doc[0].get_text(), "assistant : un seul Ctrl+Z annule tout")
 w.params["assistant_recettes"] = []
@@ -1577,6 +1589,9 @@ verif(_r1 == [(0, "police")] and _dp.xref_get_key(_fx, "FontDescriptor")[0] == "
       f"police PhilOCR-Helvetica incomplète : complétée une seule fois ({_r1})")
 import app.dialogues_ia as _DIA
 _dr = _DIA.DialogueResume(w, w.params, _oa, {"resume": "## 1. Points clefs\n- Premier point\n\n> [!retenir]\n> Rien à payer."})
+_dr.choix_pdf.theme.setCurrentIndex(_dr.choix_pdf.theme.findData("imprimable"))
+verif(not _dr.choix_pdf.couleur.isEnabled() and _dr.theme_pdf == "imprimable",
+      "résumé IA : thème choisissable, couleur grisée en noir et blanc")
 _dr._pdf()
 _dr.close()
 _res_doc = next((x for x in w.documents() if x.nom.startswith("Résumé — ")), None)

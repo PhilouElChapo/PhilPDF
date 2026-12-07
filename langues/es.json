@@ -3343,5 +3343,8 @@
  "Document sans texte": "Documento sin texto",
  "Ce document est une image (scan) : il ne contient pas de texte, la recherche ne peut donc rien y trouver.\n\nReconnaître le texte maintenant (OCR) ? La recherche s'ouvrira ensuite sur le document reconnu.": "Este documento es una imagen (escaneo): no contiene texto, así que la búsqueda no puede encontrar nada.\n\n¿Reconocer el texto ahora (OCR)? La búsqueda se abrirá después en el documento reconocido.",
  "{n} page(s) sans texte (scans), non cherchées : {p}.": "{n} página(s) sin texto (escaneos), no buscadas: {p}.",
- "Reconnaître le texte...": "Reconocer el texto..."
+ "Reconnaître le texte...": "Reconocer el texto...",
+ "Turquoise": "Turquesa",
+ "Marron": "Marrón",
+ "Couleur du thème": "Color del tema"
 }
