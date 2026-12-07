@@ -3346,5 +3346,12 @@
  "Reconnaître le texte...": "Text erkennen...",
  "Turquoise": "Türkis",
  "Marron": "Braun",
- "Couleur du thème": "Farbe des Designs"
+ "Couleur du thème": "Farbe des Designs",
+ "Aperçu du document : cliquez pour le voir en grand": "Dokumentvorschau: klicken, um sie groß zu sehen",
+ "Aperçu...": "Vorschau...",
+ "Aperçu du document ({n} page(s)) : cliquez pour le voir en grand": "Dokumentvorschau ({n} Seite(n)): klicken, um sie groß zu sehen",
+ "Aperçu impossible : {e}": "Vorschau nicht möglich: {e}",
+ "Aperçu du document": "Dokumentvorschau",
+ "Rien n'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».": "Noch ist nichts erstellt: Ändern Sie Design oder Farbe oder sagen Sie „Ja, ausführen“.",
+ "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Klicken Sie auf die Vorschau, um das Dokument groß zu sehen; ändern Sie Design oder Farbe, wenn Ihnen etwas nicht gefällt."
 }

@@ -266,15 +266,33 @@ class DialogueAssistant(QDialog):
                 from .choix_theme import choix_theme
                 from . import fiche_pdf
 
-                def changer(t, c, a=a, lib=lib):
+                from .apercu_fiche import ApercuFiche
+                from .assistant import document_a_creer
+                o_ = self.fenetre.doc_courant()
+                apercu = ApercuFiche(lambda a=a, o_=o_: document_a_creer(a.brut, self.actions, o_.doc if o_ else None),
+                                     largeur=140)
+
+                def changer(t, c, a=a, lib=lib, apercu=apercu):
                     a.brut["theme"], a.brut["couleur"] = t, c
                     a.libelle = re.sub(re.escape(fiche_pdf.nom_theme(a.theme_affiche)), fiche_pdf.nom_theme(t), a.libelle, 1)
                     a.theme_affiche = t
                     lib.setText(html.escape(a.libelle))
+                    apercu.relancer()
                 a.theme_affiche = a.brut.get("theme") if a.brut.get("theme") in fiche_pdf.THEMES else "fiche"
                 ch = choix_theme(a.theme_affiche, a.brut.get("couleur"), changer)
-                ch.setStyleSheet("margin-left:22px")
-                self.vz.addWidget(ch)
+                bloc = QWidget()
+                vb = QVBoxLayout(bloc)
+                vb.setContentsMargins(22, 0, 0, 0)
+                vb.addWidget(ch)
+                hb = QHBoxLayout()
+                hb.addWidget(apercu, 0, Qt.AlignTop)
+                indic = QLabel(_("Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur "
+                                 "si quelque chose ne vous plaît pas."))
+                indic.setWordWrap(True)
+                indic.setStyleSheet("color:#666")
+                hb.addWidget(indic, 1, Qt.AlignTop)
+                vb.addLayout(hb)
+                self.vz.addWidget(bloc)
             if a.releve is not None:
                 bl = QLabel()
                 bl.setWordWrap(True)

@@ -1513,6 +1513,16 @@ verif(_cth is not None and _cth.currentData() == "fiche" and _cco.currentData() 
       "assistant : thème et couleur choisissables avant « Oui » (préremplis)")
 _cth.setCurrentIndex(_cth.findData("sobre")); _cco.setCurrentIndex(_cco.findData("vert"))
 _act_doc = next(a_ for a_ in _dlg.actions if a_.type == "creer_document")
+import app.apercu_fiche as _APF
+_apf = _dlg.zone.findChild(_APF.ApercuFiche)
+_apf.refaire()
+verif(_apf is not None and _apf.doc is not None and _apf.pixmap() is not None and not _apf.pixmap().isNull()
+      and "Synthèse du trimestre" in _apf.doc[0].get_text(),
+      "assistant : aperçu du document à créer, au thème choisi, avant « Oui »")
+_dlg.resize(560, 900); app.processEvents(); _dlg.sc_zone.verticalScrollBar().setValue(_apf.mapTo(_dlg.zone, _apf.rect().topLeft()).y() - 120)
+capture(_dlg, "62_assistant_apercu_document.png")
+_n_vert = [d_ for d_ in _apf.doc[0].get_drawings() if d_.get("fill") and abs(d_["fill"][1] - 0x7d / 255) < 0.02]
+verif(_n_vert, "assistant : l'aperçu suit la couleur choisie (vert)")
 verif(_act_doc.brut["theme"] == "sobre" and _act_doc.brut["couleur"] == "vert" and "Sobre" in _act_doc.libelle,
       f"assistant : le choix change le document à créer ({_act_doc.libelle})")
 _n_onglets = w.onglets.count()
@@ -1592,6 +1602,10 @@ _dr = _DIA.DialogueResume(w, w.params, _oa, {"resume": "## 1. Points clefs\n- Pr
 _dr.choix_pdf.theme.setCurrentIndex(_dr.choix_pdf.theme.findData("imprimable"))
 verif(not _dr.choix_pdf.couleur.isEnabled() and _dr.theme_pdf == "imprimable",
       "résumé IA : thème choisissable, couleur grisée en noir et blanc")
+_dr.apercu_pdf.refaire()
+verif(_dr.apercu_pdf.doc is not None and not _dr.apercu_pdf.doc[0].get_drawings() or
+      all(not d_.get("fill") or d_["fill"][0] == d_["fill"][1] == d_["fill"][2] for d_ in _dr.apercu_pdf.doc[0].get_drawings()),
+      "résumé IA : aperçu en noir et blanc après le choix « Imprimable »")
 _dr._pdf()
 _dr.close()
 _res_doc = next((x for x in w.documents() if x.nom.startswith("Résumé — ")), None)

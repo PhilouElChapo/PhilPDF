@@ -204,6 +204,19 @@ ETAT"""
 }
 
 /** Une action proposee par l'IA, preparee (zones a montrer) avant tout changement. */
+/** Cree le PDF d'une action creer_document dans dest : sert a l'apercu (avant « Oui ») et a la creation. */
+suspend fun documentACreer(etat: EtatLecteur, b: JSONObject, actions: List<ActionAssistant>, dest: File): FichePdf.Infos {
+    var md = b.optString("contenu")
+    val r = actions.firstOrNull { it.type == "releve" }?.releve
+    if (b.optBoolean("avec_releve") && r != null) md += "\n\n" + AssistantIa.releveMarkdown(r)
+    val titre = b.optString("titre").ifBlank { "Document" }
+    dest.parentFile?.mkdirs()
+    val images = etat.doc.imagesDuMarkdown(md, true).second
+    return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        FichePdf.creer(titre, md, images, b.optString("theme"), b.optString("couleur").ifBlank { null }, b.optBoolean("une_page"), dest)
+    }
+}
+
 class ActionAssistant(val brut: JSONObject) {
     val type: String = brut.optString("type")
     var zones: List<Pair<Int, List<Rect>>> = emptyList()
@@ -418,17 +431,9 @@ suspend fun faireActions(ctx: Context, etat: EtatLecteur, actions: List<ActionAs
                 "lire" -> { val p = (b.optInt("page", 1) - 1).coerceAtLeast(0); lireAVoixHaute(ctx, etat, portee, p); Textes.t(R.string.asi_fait) }
                 "releve" -> Textes.t(R.string.asi_totaux_faits)
                 "creer_document" -> {
-                    var md = b.optString("contenu")
-                    val r = actions.firstOrNull { it.type == "releve" }?.releve
-                    if (b.optBoolean("avec_releve") && r != null) md += "\n\n" + AssistantIa.releveMarkdown(r)
                     val titre = b.optString("titre").ifBlank { "Document" }
                     val dest = File(ctx.cacheDir, "ouverts/assistant/" + titre.replace(Regex("[\\\\/:*?\"<>|]+"), " ").trim().take(80) + ".pdf")
-                    dest.parentFile?.mkdirs()
-                    val images = etat.doc.imagesDuMarkdown(md, true).second
-                    val infos = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        FichePdf.creer(titre, md, images, b.optString("theme"), b.optString("couleur").ifBlank { null },
-                            b.optBoolean("une_page"), dest)
-                    }
+                    val infos = documentACreer(etat, b, actions, dest)
                     ouvrirFichier(dest)
                     Textes.t(R.string.asi_document_cree) +
                         if (b.optBoolean("une_page") && !infos.unePageOk) " — " + Textes.t(R.string.fiche_trop_long) else ""
@@ -547,11 +552,14 @@ fun AssistantUi(etat: EtatLecteur, nPages: Int, ouvrirFichier: (File) -> Unit, f
                                 Text(a.libelleAffiche + if (a.erreur.isNotEmpty()) " — ${a.erreur}" else "", fontSize = 13.sp,
                                     color = if (a.faisable) Color.Unspecified else Color(0xFFB00020))
                                 if (a.type == "creer_document" && a.faisable) {          // theme et couleur, avant « Oui »
+                                    var version by remember(a) { mutableStateOf(0) }
                                     ChoixTheme(a.brut.optString("theme"), a.brut.optString("couleur").ifBlank { null }) { t, c ->
                                         a.brut.put("theme", t)
                                         if (c == null) a.brut.remove("couleur") else a.brut.put("couleur", c)
                                         a.themeChoisi = t
+                                        version++
                                     }
+                                    ApercuFiche(version) { dest -> documentACreer(etat, a.brut, actions, dest) }
                                 }
                                 a.releve?.let { r ->
                                     Text(AssistantIa.releveMarkdown(r).replace(Regex("[#*]{1,3}"), "").replace("|---|", "").replace("---:|", ""),

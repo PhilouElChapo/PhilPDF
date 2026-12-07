@@ -3346,5 +3346,12 @@
  "Reconnaître le texte...": "Reconocer el texto...",
  "Turquoise": "Turquesa",
  "Marron": "Marrón",
- "Couleur du thème": "Color del tema"
+ "Couleur du thème": "Color del tema",
+ "Aperçu du document : cliquez pour le voir en grand": "Vista previa: haga clic para verla en grande",
+ "Aperçu...": "Vista previa...",
+ "Aperçu du document ({n} page(s)) : cliquez pour le voir en grand": "Vista previa ({n} página(s)): haga clic para verla en grande",
+ "Aperçu impossible : {e}": "Vista previa imposible: {e}",
+ "Aperçu du document": "Vista previa del documento",
+ "Rien n'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».": "Aún no se ha creado nada: cambie el tema o el color, o diga «Sí, hacerlo».",
+ "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Haga clic en la vista previa para ver el documento en grande; cambie el tema o el color si algo no le gusta."
 }

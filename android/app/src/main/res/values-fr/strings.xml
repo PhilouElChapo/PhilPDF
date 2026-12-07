@@ -1142,4 +1142,7 @@
     <string name="couleur_marron">Marron</string>
     <string name="couleur_noir">Noir</string>
     <string name="couleur_theme">Couleur du thème</string>
+    <string name="apercu_document">Aperçu du document</string>
+    <string name="apercu_document_aide">Touchez l\'aperçu pour le voir en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.</string>
+    <string name="apercu_document_rien">Rien n\'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».</string>
 </resources>

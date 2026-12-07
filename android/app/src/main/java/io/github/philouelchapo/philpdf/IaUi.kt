@@ -378,6 +378,13 @@ private fun EcranResume(etat: EtatLecteur, r: ResultatResume, fermer: () -> Unit
                         }
                     }) { Text(stringResource(R.string.ia_note_page1)) }
                     if (ouvrirFichier != null) ChoixTheme("fiche", null) { t, c -> themePdf = t; couleurPdf = c }
+                    if (ouvrirFichier != null) ApercuFiche(themePdf to couleurPdf) { dest ->
+                        val t = ctx.getString(R.string.ia_resume_de, etat.doc.nom.replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), ""))
+                        dest.parentFile?.mkdirs()
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            FichePdf.creer(t, r.texte, emptyMap(), themePdf, couleurPdf, false, dest)
+                        }
+                    }
                     if (ouvrirFichier != null) OutlinedButton(onClick = {
                         portee.launch {
                             try {

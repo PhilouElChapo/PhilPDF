@@ -3355,5 +3355,12 @@
  "Reconnaître le texte...": "Recognise text...",
  "Turquoise": "Turquoise",
  "Marron": "Brown",
- "Couleur du thème": "Theme colour"
+ "Couleur du thème": "Theme colour",
+ "Aperçu du document : cliquez pour le voir en grand": "Document preview: click to see it full size",
+ "Aperçu...": "Preview...",
+ "Aperçu du document ({n} page(s)) : cliquez pour le voir en grand": "Document preview ({n} page(s)): click to see it full size",
+ "Aperçu impossible : {e}": "Preview not possible: {e}",
+ "Aperçu du document": "Document preview",
+ "Rien n'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».": "Nothing is created yet: change the theme or colour, or say “Yes, do it”.",
+ "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Click the preview to see the document full size; change the theme or colour if something doesn't suit you."
 }

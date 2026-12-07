@@ -407,8 +407,12 @@ class DialogueResume(QDialog):
         b.setToolTip(_("Fiche claire et en couleur (même mise en page que l'assistant), ouverte dans un nouvel onglet."))
         b.clicked.connect(self._pdf)
         h.addWidget(b)
-        self.choix_pdf = choix_theme("fiche", None, lambda t, c: (setattr(self, "theme_pdf", t), setattr(self, "couleur_pdf", c)))
+        from .apercu_fiche import ApercuFiche
+        self.apercu_pdf = ApercuFiche(self._fiche, largeur=90)
+        self.choix_pdf = choix_theme("fiche", None, lambda t, c: (setattr(self, "theme_pdf", t), setattr(self, "couleur_pdf", c),
+                                                                  self.apercu_pdf.relancer()))
         h.addWidget(self.choix_pdf)
+        h.addWidget(self.apercu_pdf)
         from . import signaler_ia
         h.addWidget(signaler_ia.bouton(self, self.windowTitle().split(" — ")[0], self.texte.toPlainText))
         h.addStretch(1)
@@ -418,14 +422,21 @@ class DialogueResume(QDialog):
         v.addLayout(h)
         self.finished.connect(self._retenir)
 
-    def _pdf(self):
+    def _titre_pdf(self):
+        return _("Résumé — {nom}", nom=re.sub(r"\.pdf$", "", self.onglet.nom, flags=re.I))
+
+    def _fiche(self):
+        """(document, infos) du PDF de ce resume, au theme et a la couleur choisis (apercu et creation)."""
         from . import fiche_pdf
+        return fiche_pdf.creer(self._titre_pdf(), self.resume_md or self.texte.toPlainText(), self.onglet.doc,
+                               theme=getattr(self, "theme_pdf", "fiche"), couleur=getattr(self, "couleur_pdf", None),
+                               auteur=self.params.get("auteur") or "PhilPDF")
+
+    def _pdf(self):
         from .document import OngletDocument
         fen = self.parent()
-        titre = _("Résumé — {nom}", nom=re.sub(r"\.pdf$", "", self.onglet.nom, flags=re.I))
-        doc, _infos = fiche_pdf.creer(titre, self.resume_md or self.texte.toPlainText(), self.onglet.doc,
-                                      theme=getattr(self, "theme_pdf", "fiche"), couleur=getattr(self, "couleur_pdf", None),
-                                      auteur=self.params.get("auteur") or "PhilPDF")
+        titre = self._titre_pdf()
+        doc, _infos = self._fiche()
         if fen is not None and hasattr(fen, "ajouter_onglet"):
             fen.ajouter_onglet(OngletDocument(fen.params, biblio=fen.biblio, doc=doc,
                                               nom=re.sub(r'[\\/:*?"<>|]+', " ", titre).strip()[:80] + ".pdf"))

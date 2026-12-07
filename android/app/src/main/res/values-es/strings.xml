@@ -1141,4 +1141,7 @@
     <string name="couleur_marron">Marrón</string>
     <string name="couleur_noir">Negro</string>
     <string name="couleur_theme">Color del tema</string>
+    <string name="apercu_document">Vista previa del documento</string>
+    <string name="apercu_document_aide">Toque la vista previa para verla en grande; cambie el tema o el color si algo no le gusta.</string>
+    <string name="apercu_document_rien">Aún no se ha creado nada: cambie el tema o el color, o diga «Sí, hacerlo».</string>
 </resources>

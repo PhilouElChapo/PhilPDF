@@ -10,6 +10,11 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.31
+- Document créé par l'assistant et PDF du Résumé IA : aperçu de la première page à côté des listes « Thème » et
+  « Couleur », refait à chaque changement ; un clic (un appui sous Android) montre toutes les pages en grand. Rien
+  n'est créé avant « Oui, faire » : on corrige le thème ou la couleur tant que le résultat ne plaît pas.
+
 1.27.30
 - Document créé par l'assistant : sous la ligne « Créer le document », deux listes « Thème » (Fiche pratique,
   Sobre, Imprimable noir et blanc) et « Couleur » (couleur du thème, bleu, vert, rouge...), préremplies avec le
@@ -708,6 +713,11 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.131
+- Document créé par l'assistant et PDF du Résumé IA : aperçu de la première page à côté des listes « Thème » et
+  « Couleur », refait à chaque changement ; un clic (un appui sous Android) montre toutes les pages en grand. Rien
+  n'est créé avant « Oui, faire » : on corrige le thème ou la couleur tant que le résultat ne plaît pas.
 
 0.9.130
 - Document créé par l'assistant : sous la ligne « Créer le document », deux listes « Thème » (Fiche pratique,

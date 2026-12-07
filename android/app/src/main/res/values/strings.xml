@@ -1142,4 +1142,7 @@
     <string name="couleur_marron">Brown</string>
     <string name="couleur_noir">Black</string>
     <string name="couleur_theme">Theme colour</string>
+    <string name="apercu_document">Document preview</string>
+    <string name="apercu_document_aide">Tap the preview to see it full size; change the theme or colour if something doesn\'t suit you.</string>
+    <string name="apercu_document_rien">Nothing is created yet: change the theme or colour, or say “Yes, do it”.</string>
 </resources>

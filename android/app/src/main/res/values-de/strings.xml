@@ -1141,4 +1141,7 @@
     <string name="couleur_marron">Braun</string>
     <string name="couleur_noir">Schwarz</string>
     <string name="couleur_theme">Farbe des Designs</string>
+    <string name="apercu_document">Dokumentvorschau</string>
+    <string name="apercu_document_aide">Tippen Sie auf die Vorschau, um sie groß zu sehen; ändern Sie Design oder Farbe, wenn Ihnen etwas nicht gefällt.</string>
+    <string name="apercu_document_rien">Noch ist nichts erstellt: Ändern Sie Design oder Farbe oder sagen Sie „Ja, ausführen“.</string>
 </resources>

@@ -43,10 +43,9 @@ def choix_theme(theme, couleur, changer, parent=None):
     cc.currentIndexChanged.connect(maj)
     cc.setEnabled(theme != "imprimable")
     h.addWidget(QLabel(_("Thème")))
-    h.addWidget(ct)
-    h.addSpacing(10)
+    h.addWidget(ct, 1)
+    h.addSpacing(6)
     h.addWidget(QLabel(_("Couleur")))
-    h.addWidget(cc)
-    h.addStretch(1)
+    h.addWidget(cc, 1)
     w.theme, w.couleur = ct, cc
     return w

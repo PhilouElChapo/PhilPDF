@@ -686,14 +686,9 @@ def faire(actions, onglet, fenetre):
                 dernier_releve = a.releve
                 out.append((a, _("totaux calculés")))
             elif t == "creer_document":
-                md = str(b.get("contenu") or "")
-                if b.get("avec_releve") and (dernier_releve or _releve_du_plan(actions)):
-                    md += "\n\n" + releve_markdown(dernier_releve or _releve_du_plan(actions))
                 titre = str(b.get("titre") or _("Document"))
-                from . import fiche_pdf
-                nouveau, infos = fiche_pdf.creer(titre, md, doc, theme=b.get("theme") or "fiche",
-                                                 couleur=b.get("couleur"), une_page=bool(b.get("une_page")),
-                                                 auteur=(getattr(fenetre, "params", None) or {}).get("auteur") or "PhilPDF")
+                nouveau, infos = document_a_creer(b, actions, doc, releve=dernier_releve,
+                                                  auteur=(getattr(fenetre, "params", None) or {}).get("auteur") or "PhilPDF")
                 if fenetre is not None:
                     from .document import OngletDocument
                     fenetre.ajouter_onglet(OngletDocument(fenetre.params, biblio=fenetre.biblio, doc=nouveau,
@@ -776,6 +771,17 @@ def _releve_du_plan(actions):
 
 
 # ------------------------------------------------------------------ creer un document (Markdown -> PDF)
+def document_a_creer(b, actions, doc, releve=None, auteur="PhilPDF"):
+    """(document, infos) d'une action creer_document : sert a l'apercu (avant « Oui ») et a la creation."""
+    from . import fiche_pdf
+    md = str(b.get("contenu") or "")
+    rel = releve or _releve_du_plan(actions)
+    if b.get("avec_releve") and rel:
+        md += "\n\n" + releve_markdown(rel)
+    return fiche_pdf.creer(str(b.get("titre") or _("Document")), md, doc, theme=b.get("theme") or "fiche",
+                           couleur=b.get("couleur"), une_page=bool(b.get("une_page")), auteur=auteur)
+
+
 def pdf_depuis_markdown(titre, md, doc_source=None, theme="fiche"):
     """Nouveau document PDF A4 a partir du titre et du Markdown (mise en page : fiche_pdf)."""
     from . import fiche_pdf
