@@ -3362,5 +3362,6 @@
  "Aperçu impossible : {e}": "Preview not possible: {e}",
  "Aperçu du document": "Document preview",
  "Rien n'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».": "Nothing is created yet: change the theme or colour, or say “Yes, do it”.",
- "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Click the preview to see the document full size; change the theme or colour if something doesn't suit you."
+ "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Click the preview to see the document full size; change the theme or colour if something doesn't suit you.",
+ "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF of this summary</b> — click the preview to see it full size"
 }

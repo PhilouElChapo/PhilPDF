@@ -401,18 +401,33 @@ class DialogueResume(QDialog):
         b.clicked.connect(self._note)
         h.addWidget(b)
         self.resume_md = resultat.get("resume", "")
+        # PDF du resume : une ligne a part (theme, couleur, apercu, bouton), visible en entier dans la fenetre
         from .choix_theme import choix_theme
-        self.theme_pdf, self.couleur_pdf = "fiche", None
-        b = QPushButton(_("Créer un PDF de ce résumé"))
-        b.setToolTip(_("Fiche claire et en couleur (même mise en page que l'assistant), ouverte dans un nouvel onglet."))
-        b.clicked.connect(self._pdf)
-        h.addWidget(b)
         from .apercu_fiche import ApercuFiche
-        self.apercu_pdf = ApercuFiche(self._fiche, largeur=90)
+        from PySide6.QtWidgets import QFrame
+        self.theme_pdf, self.couleur_pdf = "fiche", None
+        cadre = QFrame()
+        cadre.setObjectName("cadre_pdf")
+        cadre.setStyleSheet("QFrame#cadre_pdf{border:1px solid #d8d8e0;border-radius:6px;background:#fbfbfd}")
+        hp = QHBoxLayout(cadre)
+        hp.setContentsMargins(8, 6, 8, 6)
+        self.apercu_pdf = ApercuFiche(self._fiche, largeur=78)
+        hp.addWidget(self.apercu_pdf, 0, Qt.AlignVCenter)
+        vp = QVBoxLayout()
+        tp = QLabel(_("<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand"))
+        vp.addWidget(tp)
         self.choix_pdf = choix_theme("fiche", None, lambda t, c: (setattr(self, "theme_pdf", t), setattr(self, "couleur_pdf", c),
                                                                   self.apercu_pdf.relancer()))
-        h.addWidget(self.choix_pdf)
-        h.addWidget(self.apercu_pdf)
+        vp.addWidget(self.choix_pdf)
+        bp = QPushButton(_("Créer un PDF de ce résumé"))
+        bp.setToolTip(_("Fiche claire et en couleur (même mise en page que l'assistant), ouverte dans un nouvel onglet."))
+        bp.clicked.connect(self._pdf)
+        hb_ = QHBoxLayout()
+        hb_.addWidget(bp)
+        hb_.addStretch(1)
+        vp.addLayout(hb_)
+        hp.addLayout(vp, 1)
+        v.addWidget(cadre)
         from . import signaler_ia
         h.addWidget(signaler_ia.bouton(self, self.windowTitle().split(" — ")[0], self.texte.toPlainText))
         h.addStretch(1)

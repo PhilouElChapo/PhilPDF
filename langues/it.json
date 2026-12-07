@@ -3353,5 +3353,6 @@
  "Aperçu impossible : {e}": "Anteprima impossibile: {e}",
  "Aperçu du document": "Anteprima del documento",
  "Rien n'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».": "Non è ancora stato creato nulla: cambia tema o colore, oppure di' «Sì, fai».",
- "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Fare clic sull'anteprima per vedere il documento in grande; cambiare tema o colore se qualcosa non piace."
+ "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Fare clic sull'anteprima per vedere il documento in grande; cambiare tema o colore se qualcosa non piace.",
+ "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF di questo riassunto</b> — fare clic sull'anteprima per vederla in grande"
 }

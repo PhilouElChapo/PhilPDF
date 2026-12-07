@@ -59,6 +59,11 @@ object FichePdf {
         return ACCENTS[t] ?: if (theme == "fiche") "#1565c0" else "#2b4c7e"
     }
 
+    private fun fonce(h: String, noir: Double): String {
+        val v = (0..2).map { h.substring(1 + 2 * it, 3 + 2 * it).toInt(16) }
+        return "#" + v.joinToString("") { "%02x".format(Math.round(it * (1 - noir)).toInt()) }
+    }
+
     private fun melange(h: String, blanc: Double): String {
         val v = (0..2).map { h.substring(1 + 2 * it, 3 + 2 * it).toInt(16) }
         return "#" + v.joinToString("") { "%02x".format(Math.round(it + (255 - it) * blanc).toInt()) }
@@ -309,17 +314,25 @@ hr { border: none; border-top: 0.6pt solid #bbb; margin: ${f(.4)} 0 }
 .enc p, .enc ul { margin: 0 }
 .pied { font-size: 7pt; color: #808080 }
 """ + SURLIGNAGES.entries.joinToString("") { (n, c) -> ".sur-$n { background-color: ${if (theme == "imprimable") "#e0e0e0" else c} }\n" }
+            val fc = fonce(a, 0.28)
             return base + when (theme) {
-                "fiche" -> """.bandeau { background-color: $a; color: #ffffff; font-size: ${f(1.75)}; font-weight: bold; padding: ${f(.65)} ${f(.8)}; margin: 0 }
-h1 { font-size: ${f(1.45)}; color: $a; margin: ${f(.8)} 0 ${f(.3)} 0 }
-h2 { font-size: ${f(1.3)}; color: $a; margin: ${f(.9)} 0 ${f(.35)} 0; padding-bottom: 1pt; border-bottom: 1.2pt solid $a }
+                // vivant : bandeau plein, sections sur un fond teinte avec un trait, puces et gras dans la couleur
+                "fiche" -> """.bandeau { background-color: $a; color: #ffffff; font-size: ${f(1.8)}; font-weight: bold; padding: ${f(.7)} ${f(.9)}; margin: 0; border-bottom: ${f(.35)} solid ${melange(a, 0.55)} }
+h1 { font-size: ${f(1.45)}; color: $fc; margin: ${f(.8)} 0 ${f(.3)} 0 }
+h2 { font-size: ${f(1.28)}; color: $fc; margin: ${f(1.0)} 0 ${f(.4)} 0; padding: ${f(.25)} ${f(.5)}; background-color: ${melange(a, 0.88)}; border-left: ${f(.4)} solid $a }
 .pastille { background-color: $a; color: #ffffff; padding: 0 ${f(.4)} }
-th { background-color: $a; color: #ffffff } td { border-bottom: 0.5pt solid #d5d5d5 } tr.z td { background-color: $teinte }
+h3 { color: $a; padding-bottom: 1pt; border-bottom: 0.8pt solid ${melange(a, 0.6)} }
+ul { list-style-type: square } li { color: $a } .lt { color: #1f1f1f } b { color: $fc }
+th { background-color: $a; color: #ffffff } td { border-bottom: 0.5pt solid ${melange(a, 0.75)} } tr.z td { background-color: $teinte }
+hr { border-top: 1pt solid ${melange(a, 0.5)} }
 """
-                "sobre" -> """.bandeau { color: $a; font-size: ${f(1.75)}; font-weight: bold; margin: 0 0 ${f(.2)} 0; padding-bottom: ${f(.3)}; border-bottom: 1.5pt solid $a }
-h1 { font-size: ${f(1.45)}; color: $a; margin: ${f(.8)} 0 ${f(.3)} 0 }
-h2 { font-size: ${f(1.25)}; color: $a; margin: ${f(.9)} 0 ${f(.3)} 0 } .pastille { color: $a }
-th { background-color: #eeeeee; border-bottom: 0.8pt solid #999 } td { border-bottom: 0.5pt solid #dddddd } tr.z td { background-color: #f8f8f8 }
+                // une seule couleur, avec retenue : titres, sous-titres, puces, en-tetes de tableau, filets
+                "sobre" -> """.bandeau { color: $fc; font-size: ${f(1.75)}; font-weight: bold; margin: 0 0 ${f(.2)} 0; padding-bottom: ${f(.3)}; border-bottom: 1.5pt solid $a }
+h1 { font-size: ${f(1.45)}; color: $fc; margin: ${f(.8)} 0 ${f(.3)} 0 }
+h2 { font-size: ${f(1.25)}; color: $fc; margin: ${f(.9)} 0 ${f(.3)} 0; padding-bottom: 1pt; border-bottom: 0.6pt solid ${melange(a, 0.5)} }
+.pastille { color: $a } h3 { color: $a } li { color: $a } .lt { color: #1f1f1f }
+th { background-color: ${melange(a, 0.92)}; color: $fc; border-bottom: 0.8pt solid $a } td { border-bottom: 0.5pt solid #dddddd } tr.z td { background-color: #f8f8f8 }
+hr { border-top: 0.6pt solid ${melange(a, 0.5)} }
 """
                 else -> """.bandeau { font-size: ${f(1.75)}; font-weight: bold; margin: 0 0 ${f(.2)} 0; padding-bottom: ${f(.3)}; border-bottom: 1.5pt solid #000 }
 h1 { font-size: ${f(1.45)}; margin: ${f(.8)} 0 ${f(.3)} 0 }
@@ -338,7 +351,7 @@ th { background-color: #e6e6e6; border: 0.5pt solid #777 } td { border: 0.5pt so
                 if (m != null) "<h2><span class=\"pastille\">${m.groupValues[1]}</span> ${enLigne(m.groupValues[2])}</h2>"
                 else "<h$n>${enLigne(b.texte)}</h$n>"
             }
-            "liste" -> "<${b.balise}>" + b.items.joinToString("") { "<li>${enLigne(it)}</li>" } + "</${b.balise}>"
+            "liste" -> "<${b.balise}>" + b.items.joinToString("") { "<li><span class=\"lt\">${enLigne(it)}</span></li>" } + "</${b.balise}>"
             "table" -> {
                 val nb = b.entete.size
                 val num = (0 until nb).map { j -> b.lignes.isNotEmpty() && b.lignes.all { l ->
@@ -353,14 +366,17 @@ th { background-color: #e6e6e6; border: 0.5pt solid #777 } td { border: 0.5pt so
                 val style: String
                 if (theme == "imprimable") { style = "border: 0.8pt solid #444"; coul = "#000000" } else {
                     coul = coul ?: a
-                    fond = if (theme == "sobre") "#fafafa" else fond ?: melange(a, 0.88)
-                    style = "border-left: ${"%.2f".format(java.util.Locale.US, fs * .35)}pt solid $coul; background-color: $fond"
+                    fond = fond ?: melange(a, 0.88)
+                    if (theme == "sobre") { coul = a; fond = "#f7f7f7" }          // une seule couleur
+                    var st = "border-left: ${"%.2f".format(java.util.Locale.US, fs * .35)}pt solid $coul; background-color: $fond"
+                    if (theme == "fiche") { val l = melange(coul!!, 0.6); st += "; border-top: 0.6pt solid $l; border-right: 0.6pt solid $l; border-bottom: 0.6pt solid $l" }
+                    style = st
                 }
                 val tete = listOf(libelleEncadre(b.type), b.titre).filter { it.isNotEmpty() }.joinToString(" — ")
                 val items = b.items.map { Regex("^([-*•]|\\d+[.)])\\s+(.*)").find(it) }
                 val corps = if (b.items.isNotEmpty() && items.all { it != null }) {
                     (if (tete.isNotEmpty()) "<p><b style=\"color:$coul\">${enLigne(tete)}</b></p>" else "") +
-                        "<ul>" + items.joinToString("") { "<li>${enLigne(it!!.groupValues[2])}</li>" } + "</ul>"
+                        "<ul>" + items.joinToString("") { "<li><span class=\"lt\">${enLigne(it!!.groupValues[2])}</span></li>" } + "</ul>"
                 } else "<p>" + (if (tete.isNotEmpty()) "<b style=\"color:$coul\">${enLigne(tete)}</b> : " else "") + enLigne(b.items.joinToString(" ")) + "</p>"
                 "<div class=\"enc\" style=\"$style\">$corps</div>"
             }

@@ -46,6 +46,12 @@ def accent(c, theme="fiche"):
     return ACCENTS.get(c, "#1565c0" if theme == "fiche" else "#2b4c7e")
 
 
+def _fonce(h, part_noir):
+    r, g, b = (int(h[i:i + 2], 16) for i in (1, 3, 5))
+    m = lambda x: round(x * (1 - part_noir))          # noqa: E731
+    return f"#{m(r):02x}{m(g):02x}{m(b):02x}"
+
+
 def _melange(h, part_blanc):
     r, g, b = (int(h[i:i + 2], 16) for i in (1, 3, 5))
     m = lambda x: round(x + (255 - x) * part_blanc)          # noqa: E731
@@ -307,27 +313,41 @@ class _Rendu:
                 f".enc p, .enc ul {{margin: 0}}\n"
                 + "".join(f".sur-{n} {{background-color: {'#e0e0e0' if t == 'imprimable' else c}}}\n"
                           for n, c in SURLIGNAGES.items()))
+        fonce = _fonce(a, 0.28)
         if t == "fiche":
+            # vivant : bandeau plein, sections sur un fond teinte avec un trait, puces et gras dans la couleur
             return base + (
-                f".bandeau {{background-color: {a}; color: #ffffff; font-size: {f(1.75)}; font-weight: bold; "
-                f"padding: {f(.65)} {f(.8)}; margin: 0}}\n"
-                f"h1 {{font-size: {f(1.45)}; color: {a}; margin: {f(.8)} 0 {f(.3)} 0}}\n"
-                f"h2 {{font-size: {f(1.3)}; color: {a}; margin: {f(.9)} 0 {f(.35)} 0; padding-bottom: 1pt; "
-                f"border-bottom: 1.2pt solid {a}}}\n"
+                f".bandeau {{background-color: {a}; color: #ffffff; font-size: {f(1.8)}; font-weight: bold; "
+                f"padding: {f(.7)} {f(.9)}; margin: 0; border-bottom: {f(.35)} solid {_melange(a, 0.55)}}}\n"
+                f"h1 {{font-size: {f(1.45)}; color: {fonce}; margin: {f(.8)} 0 {f(.3)} 0}}\n"
+                f"h2 {{font-size: {f(1.28)}; color: {fonce}; margin: {f(1)} 0 {f(.4)} 0; padding: {f(.25)} {f(.5)}; "
+                f"background-color: {_melange(a, 0.88)}; border-left: {f(.4)} solid {a}}}\n"
                 f".pastille {{background-color: {a}; color: #ffffff; padding: 0 {f(.4)}}}\n"
+                f"h3 {{color: {a}; padding-bottom: 1pt; border-bottom: 0.8pt solid {_melange(a, 0.6)}}}\n"
+                f"ul {{list-style-type: square}}\n"
+                f"li {{color: {a}}}\n"
+                f".lt {{color: #1f1f1f}}\n"
+                f"b {{color: {fonce}}}\n"
                 f"th {{background-color: {a}; color: #ffffff}}\n"
-                f"td {{border-bottom: 0.5pt solid #d5d5d5}}\n"
-                f"tr.z td {{background-color: {teinte}}}\n")
+                f"td {{border-bottom: 0.5pt solid {_melange(a, 0.75)}}}\n"
+                f"tr.z td {{background-color: {teinte}}}\n"
+                f"hr {{border-top: 1pt solid {_melange(a, 0.5)}}}\n")
         if t == "sobre":
+            # une seule couleur, avec retenue : titres, sous-titres, puces, en-tetes de tableau, filets
             return base + (
-                f".bandeau {{color: {a}; font-size: {f(1.75)}; font-weight: bold; margin: 0 0 {f(.2)} 0; "
+                f".bandeau {{color: {fonce}; font-size: {f(1.75)}; font-weight: bold; margin: 0 0 {f(.2)} 0; "
                 f"padding-bottom: {f(.3)}; border-bottom: 1.5pt solid {a}}}\n"
-                f"h1 {{font-size: {f(1.45)}; color: {a}; margin: {f(.8)} 0 {f(.3)} 0}}\n"
-                f"h2 {{font-size: {f(1.25)}; color: {a}; margin: {f(.9)} 0 {f(.3)} 0}}\n"
+                f"h1 {{font-size: {f(1.45)}; color: {fonce}; margin: {f(.8)} 0 {f(.3)} 0}}\n"
+                f"h2 {{font-size: {f(1.25)}; color: {fonce}; margin: {f(.9)} 0 {f(.3)} 0; padding-bottom: 1pt; "
+                f"border-bottom: 0.6pt solid {_melange(a, 0.5)}}}\n"
                 f".pastille {{color: {a}}}\n"
-                f"th {{background-color: #eeeeee; border-bottom: 0.8pt solid #999}}\n"
+                f"h3 {{color: {a}}}\n"
+                f"li {{color: {a}}}\n"
+                f".lt {{color: #1f1f1f}}\n"
+                f"th {{background-color: {_melange(a, 0.92)}; color: {fonce}; border-bottom: 0.8pt solid {a}}}\n"
                 f"td {{border-bottom: 0.5pt solid #dddddd}}\n"
-                f"tr.z td {{background-color: #f8f8f8}}\n")
+                f"tr.z td {{background-color: #f8f8f8}}\n"
+                f"hr {{border-top: 0.6pt solid {_melange(a, 0.5)}}}\n")
         return base + (
             f".bandeau {{font-size: {f(1.75)}; font-weight: bold; margin: 0 0 {f(.2)} 0; padding-bottom: {f(.3)}; "
             f"border-bottom: 1.5pt solid #000}}\n"
@@ -355,7 +375,7 @@ class _Rendu:
                     return f'<h2><span class="pastille">{m.group(1)}</span> {_inline(m.group(2))}</h2>'
             return f"<h{n}>{_inline(t)}</h{n}>"
         if g == "liste":
-            return f"<{b['balise']}>" + "".join(f"<li>{_inline(x)}</li>" for x in b["items"]) + f"</{b['balise']}>"
+            return f"<{b['balise']}>" + "".join(f'<li><span class="lt">{_inline(x)}</span></li>' for x in b["items"]) + f"</{b['balise']}>"
         if g == "table":
             nb = len(b["entete"])
             num = [bool(b["lignes"]) and all(re.fullmatch(r"[*\s]*[-+]?[\d\s .,]+\s*(€|%)?[*\s]*", l[j]) and l[j].strip("* ")
@@ -377,13 +397,16 @@ class _Rendu:
             else:
                 coul = coul or self.a
                 fond = fond or _melange(self.a, 0.88)
-                if self.theme == "sobre":
-                    fond = "#fafafa"
+                if self.theme == "sobre":                      # une seule couleur
+                    coul, fond = self.a, "#f7f7f7"
                 style = f"border-left: {self.fs * .35:.2f}pt solid {coul}; background-color: {fond}"
+                if self.theme == "fiche":
+                    style += f"; border-top: 0.6pt solid {_melange(coul, 0.6)}; border-right: 0.6pt solid {_melange(coul, 0.6)}; " \
+                             f"border-bottom: 0.6pt solid {_melange(coul, 0.6)}"
             tete = " — ".join(x for x in (libelle_encadre(b["type"]), b["titre"]) if x)
             items = [re.match(r"^([-*•]|\d+[.)])\s+(.*)", l) for l in b["lignes"]]
             if b["lignes"] and all(items):
-                corps = "<ul>" + "".join(f"<li>{_inline(m.group(2))}</li>" for m in items) + "</ul>"
+                corps = "<ul>" + "".join(f'<li><span class="lt">{_inline(m.group(2))}</span></li>' for m in items) + "</ul>"
                 tete_html = f'<p><b style="color:{coul}">{_inline(tete)}</b></p>' if tete else ""
             else:
                 texte = _inline(" ".join(b["lignes"]))

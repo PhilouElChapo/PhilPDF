@@ -10,6 +10,11 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.32
+- Document créé (assistant et Résumé IA), thème « Fiche pratique » plus vivant : sections sur un fond teinté avec
+  un trait de couleur, puces carrées et mots en gras dans la couleur, encadrés bordés, filets assortis. Thème
+  « Sobre » : une seule couleur, avec retenue (titres, sous-titres, puces, en-têtes de tableau, encadrés).
+
 1.27.31
 - Document créé par l'assistant et PDF du Résumé IA : aperçu de la première page à côté des listes « Thème » et
   « Couleur », refait à chaque changement ; un clic (un appui sous Android) montre toutes les pages en grand. Rien
@@ -713,6 +718,14 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.132
+- Document créé (assistant et Résumé IA), thème « Fiche pratique » plus vivant : sections sur un fond teinté avec
+  un trait de couleur, puces carrées et mots en gras dans la couleur, encadrés bordés, filets assortis. Thème
+  « Sobre » : une seule couleur, avec retenue (titres, sous-titres, puces, en-têtes de tableau, encadrés).
+
+- Résumé IA : le PDF du résumé a sa propre ligne encadrée (aperçu, thème, couleur, bouton), visible en entier dans
+  la fenêtre.
 
 0.9.131
 - Document créé par l'assistant et PDF du Résumé IA : aperçu de la première page à côté des listes « Thème » et

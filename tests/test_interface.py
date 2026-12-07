@@ -1606,6 +1606,7 @@ _dr.apercu_pdf.refaire()
 verif(_dr.apercu_pdf.doc is not None and not _dr.apercu_pdf.doc[0].get_drawings() or
       all(not d_.get("fill") or d_["fill"][0] == d_["fill"][1] == d_["fill"][2] for d_ in _dr.apercu_pdf.doc[0].get_drawings()),
       "résumé IA : aperçu en noir et blanc après le choix « Imprimable »")
+capture(_dr, "63_resume_apercu_pdf.png")
 _dr._pdf()
 _dr.close()
 _res_doc = next((x for x in w.documents() if x.nom.startswith("Résumé — ")), None)
