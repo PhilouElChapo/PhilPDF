@@ -2378,6 +2378,7 @@ class Fenetre(MixinCoteACote, QMainWindow):
         d = DialogueNumeriser(self)
         if d.exec() != QDialog.Accepted:
             return None
+        d.memoriser_choix(self.params)              # choix gardes pour la prochaine fois, sur ce poste
         doc = fitz.open()
         ajuster = False
         while True:
@@ -2390,7 +2391,18 @@ class Fenetre(MixinCoteACote, QMainWindow):
                 lot = d.numeriser()
             except Exception as e:
                 prog.close()
-                QMessageBox.warning(self, _('Numériser'), _('La numérisation a échoué :\n{e}', e=e))
+                from moteur.scanner import message_erreur
+                msg = message_erreur(e)
+                if msg is None:                       # numerisation annulee dans la fenetre du scanner
+                    if len(doc) == 0:
+                        return None
+                    break
+                m = QMessageBox(QMessageBox.Warning, _('Numériser'), _('La numérisation a échoué.'), parent=self)
+                m.setInformativeText(msg)
+                if msg != str(e):
+                    m.setDetailedText(str(e))
+                m.setStyleSheet("QLabel{min-width:460px;}")     # lisible : jamais une fenetre etroite
+                m.exec()
                 if len(doc) == 0:
                     return None
                 break

@@ -342,6 +342,20 @@ dr.remp.setText("Montant payé")
 dr.remplacer_tout()
 verif("Net à payer" not in o2.doc[0].get_text(), "remplacer tout")
 dr.close()
+# Numeriser : les choix sont gardes pour la prochaine fois (sur ce poste)
+from app.dialogues import DialogueNumeriser as _DN
+_dn = _DN(w)
+_dn.source.setCurrentIndex(2); _dn.dpi.setCurrentText("200"); _dn.modes.buttons()[2].setChecked(True); _dn.ocr.setChecked(False)
+_dn.memoriser_choix(w.params)
+_dn.close()
+_dn2 = _DN(w)
+verif(_dn2.source.currentIndex() == 2 and _dn2.dpi.currentText() == "200" and _dn2.mode() == "gris"
+      and not _dn2.ocr.isChecked(), f"numériser : choix retrouvés à la fois suivante ({w.params.get('numeriser')})")
+_dn2.close()
+w.params.pop("numeriser", None)
+from moteur.scanner import message_erreur as _me
+verif(_me(Exception("(-2147352567, 'x', (0, None, None, None, 0, -2145320939), None)")).startswith("Windows ne connaît")
+      and _me(Exception("-2145320860")) is None, "numériser : erreurs du scanner expliquées en clair, annulation silencieuse")
 # document scanne (image, sans texte) : la reconnaissance est proposee avant de chercher
 _scan_d = fitz.open()
 for _k in range(2):

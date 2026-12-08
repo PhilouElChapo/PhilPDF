@@ -719,6 +719,16 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.134
+- Numériser : les choix (scanner, source, mode, résolution, cases) sont gardés d'une fois sur l'autre, sur chaque
+  poste.
+- Numériser : « Fenêtre de numérisation de Windows » n'est plus proposée quand Windows ne connaît aucun scanner WIA
+  sur le poste (elle ne pouvait qu'échouer) ; quand elle l'est, elle s'appelle « (réglages avancés) » et une bulle
+  explique ce qu'elle fait.
+- Numériser : les erreurs du scanner s'affichent dans une fenêtre lisible, expliquées en clair (aucun scanner WIA,
+  scanner occupé ou en veille, chargeur vide, papier coincé, hors ligne, capot ouvert) ; le détail technique reste
+  accessible. Une numérisation annulée n'affiche plus d'erreur.
+
 0.9.133
 - Modifier le texte, gras ou italique sur une police absente du PC (par exemple DejaVu, fréquente dans les PDF
   fabriqués par des logiciels) : le gras est maintenant appliqué, avec la police équivalente du PC (Verdana pour

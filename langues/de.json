@@ -3356,5 +3356,15 @@
  "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Klicken Sie auf die Vorschau, um das Dokument groß zu sehen; ändern Sie Design oder Farbe, wenn Ihnen etwas nicht gefällt.",
  "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF dieser Zusammenfassung</b> — klicken Sie auf die Vorschau, um sie groß zu sehen",
  "Enregistré ; {n} champ(s) obligatoire(s) encore vide(s) : {x}": "Gespeichert; {n} Pflichtfeld(er) noch leer: {x}",
- "La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres qu'il utilise) : elles sont écrites avec la police d'origine du texte.": "Der gewählten Schrift fehlen die Buchstaben „{l}“ (Dokumentschrift, auf die verwendeten Buchstaben reduziert): Sie werden mit der ursprünglichen Schrift geschrieben."
+ "La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres qu'il utilise) : elles sont écrites avec la police d'origine du texte.": "Der gewählten Schrift fehlen die Buchstaben „{l}“ (Dokumentschrift, auf die verwendeten Buchstaben reduziert): Sie werden mit der ursprünglichen Schrift geschrieben.",
+ "Fenêtre de numérisation de Windows (réglages avancés)...": "Windows-Scanfenster (erweiterte Einstellungen)...",
+ "La fenêtre standard de Windows pour les scanners WIA : aperçu, zone à numériser, réglages du scanner. Une page à la fois.": "Das Standardfenster von Windows für WIA-Scanner: Vorschau, Scanbereich, Scannereinstellungen. Eine Seite nach der anderen.",
+ "La numérisation a échoué.": "Das Scannen ist fehlgeschlagen.",
+ "Windows ne connaît aucun scanner WIA sur ce poste. Choisissez le scanner dans la liste (réseau ou TWAIN) ; s'il n'y est pas, installez le pilote 64 bits du fabricant.": "Windows kennt auf diesem Rechner keinen WIA-Scanner. Wählen Sie den Scanner in der Liste (Netzwerk oder TWAIN); fehlt er, installieren Sie den 64-Bit-Treiber des Herstellers.",
+ "Le scanner est occupé (une autre numérisation est en cours) ou en veille. Réessayez dans un instant.": "Der Scanner ist beschäftigt (ein anderer Scan läuft) oder im Ruhezustand. Versuchen Sie es gleich noch einmal.",
+ "Le chargeur est vide : posez les feuilles dans le chargeur, ou choisissez la vitre.": "Der Einzug ist leer: Legen Sie die Blätter ein oder wählen Sie das Vorlagenglas.",
+ "Papier coincé dans le scanner : dégagez-le puis recommencez.": "Papierstau im Scanner: Beheben Sie ihn und beginnen Sie erneut.",
+ "Le scanner est hors ligne : vérifiez qu'il est allumé et relié (câble ou réseau).": "Der Scanner ist offline: Prüfen Sie, ob er eingeschaltet und verbunden ist (Kabel oder Netzwerk).",
+ "Le scanner ne répond pas : vérifiez qu'il est allumé et relié (câble ou réseau).": "Der Scanner antwortet nicht: Prüfen Sie, ob er eingeschaltet und verbunden ist (Kabel oder Netzwerk).",
+ "Le capot du scanner est ouvert : refermez-le.": "Der Scannerdeckel ist offen: Schließen Sie ihn."
 }

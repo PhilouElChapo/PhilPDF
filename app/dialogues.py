@@ -1191,8 +1191,12 @@ class DialogueNumeriser(QDialog):
         self.liste = scanner.scanners(reseau=False, fenetre=fen)
         for i, n in self.liste:
             self.app.addItem(n, i)
-        if sys.platform == "win32":
-            self.app.addItem(_('Fenêtre de numérisation de Windows...'), None)
+        if sys.platform == "win32" and any(not str(i).startswith(("twain", "escl", "http")) for i, _n in self.liste):
+            # la fenetre de Windows ne connait que les scanners WIA : proposee seulement s'il y en a un sur ce poste
+            self.app.addItem(_('Fenêtre de numérisation de Windows (réglages avancés)...'), None)
+            self.app.setItemData(self.app.count() - 1,
+                                 _("La fenêtre standard de Windows pour les scanners WIA : aperçu, zone à numériser, "
+                                   "réglages du scanner. Une page à la fois."), Qt.ToolTipRole)
         f.addRow(_('Scanner'), self.app)
         # scanners du reseau sans pilote (eSCL) : cherches a cote, ajoutes des qu'ils repondent
         self.etat_reseau = QLabel(_("Recherche des scanners du réseau..."))
@@ -1262,7 +1266,39 @@ class DialogueNumeriser(QDialog):
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         v.addWidget(bb)
+        self._choix = (getattr(parent, "params", None) or {}).get("numeriser") or {}
+        self._remettre_choix()
         self._estimer()
+
+    # -- choix gardes d'une fois sur l'autre, propres a ce poste (parametres locaux, non synchronises)
+    def _remettre_choix(self):
+        c = self._choix
+        if not c:
+            return
+        i = self.app.findText(c.get("scanner") or "")
+        if i >= 0:
+            self.app.setCurrentIndex(i)
+        if 0 <= int(c.get("source", -1)) < self.source.count():
+            self.source.setCurrentIndex(int(c["source"]))
+        for b in self.modes.buttons():
+            if b.property("cle") == c.get("mode"):
+                b.setChecked(True)
+        if str(c.get("dpi", "")) in [self.dpi.itemText(k) for k in range(self.dpi.count())]:
+            self.dpi.setCurrentText(str(c["dpi"]))
+        for cle, case in (("ocr", self.ocr), ("blanches", self.blanches), ("redresser", self.redresser),
+                          ("interface", self.interface)):
+            if cle in c:
+                case.setChecked(bool(c[cle]))
+
+    def memoriser_choix(self, params):
+        params["numeriser"] = {"scanner": self.app.currentText(), "source": self.source.currentIndex(), "mode": self.mode(),
+                               "dpi": self.dpi.currentText(), "ocr": self.ocr.isChecked(),
+                               "blanches": self.blanches.isChecked(), "redresser": self.redresser.isChecked(),
+                               "interface": self.interface.isChecked()}
+        try:
+            params.enregistrer()
+        except Exception:                               # noqa: BLE001
+            pass
 
     def _reseau_trouve(self):
         if self._reseau is None:
@@ -1276,6 +1312,9 @@ class DialogueNumeriser(QDialog):
         self.liste += nouveaux
         if nouveaux and fenetre_windows and self.app.currentData() is None:
             self.app.setCurrentIndex(0)                 # un vrai scanner plutot que la fenetre de Windows
+        voulu = self._choix.get("scanner") if getattr(self, "_choix", None) else None
+        if voulu and self.app.findText(voulu) >= 0:      # scanner du reseau choisi la derniere fois
+            self.app.setCurrentIndex(self.app.findText(voulu))
         self.etat_reseau.setText(_("{n} scanner(s) trouvé(s) sur le réseau.", n=len(self._reseau)) if self._reseau else
                                  _("Aucun scanner réseau sans pilote trouvé (voir Aide > Journal pour le détail)."))
         if not self.liste:

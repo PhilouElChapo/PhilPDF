@@ -3356,5 +3356,15 @@
  "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Haga clic en la vista previa para ver el documento en grande; cambie el tema o el color si algo no le gusta.",
  "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF de este resumen</b> — haga clic en la vista previa para verla en grande",
  "Enregistré ; {n} champ(s) obligatoire(s) encore vide(s) : {x}": "Guardado; {n} campo(s) obligatorio(s) aún vacío(s): {x}",
- "La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres qu'il utilise) : elles sont écrites avec la police d'origine du texte.": "La fuente elegida no tiene las letras «{l}» (fuente del documento reducida a las letras que usa): se escriben con la fuente original del texto."
+ "La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres qu'il utilise) : elles sont écrites avec la police d'origine du texte.": "La fuente elegida no tiene las letras «{l}» (fuente del documento reducida a las letras que usa): se escriben con la fuente original del texto.",
+ "Fenêtre de numérisation de Windows (réglages avancés)...": "Ventana de escaneo de Windows (ajustes avanzados)...",
+ "La fenêtre standard de Windows pour les scanners WIA : aperçu, zone à numériser, réglages du scanner. Une page à la fois.": "La ventana estándar de Windows para escáneres WIA: vista previa, zona a escanear, ajustes del escáner. Una página a la vez.",
+ "La numérisation a échoué.": "El escaneo ha fallado.",
+ "Windows ne connaît aucun scanner WIA sur ce poste. Choisissez le scanner dans la liste (réseau ou TWAIN) ; s'il n'y est pas, installez le pilote 64 bits du fabricant.": "Windows no conoce ningún escáner WIA en este equipo. Elija el escáner en la lista (red o TWAIN); si no está, instale el controlador de 64 bits del fabricante.",
+ "Le scanner est occupé (une autre numérisation est en cours) ou en veille. Réessayez dans un instant.": "El escáner está ocupado (hay otro escaneo en curso) o en reposo. Vuelva a intentarlo en un momento.",
+ "Le chargeur est vide : posez les feuilles dans le chargeur, ou choisissez la vitre.": "El alimentador está vacío: coloque las hojas en el alimentador o elija el cristal.",
+ "Papier coincé dans le scanner : dégagez-le puis recommencez.": "Papel atascado en el escáner: retírelo y vuelva a empezar.",
+ "Le scanner est hors ligne : vérifiez qu'il est allumé et relié (câble ou réseau).": "El escáner está desconectado: compruebe que está encendido y conectado (cable o red).",
+ "Le scanner ne répond pas : vérifiez qu'il est allumé et relié (câble ou réseau).": "El escáner no responde: compruebe que está encendido y conectado (cable o red).",
+ "Le capot du scanner est ouvert : refermez-le.": "La tapa del escáner está abierta: ciérrela."
 }

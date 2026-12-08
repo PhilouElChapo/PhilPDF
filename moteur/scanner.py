@@ -10,7 +10,7 @@ Modes (reprend la maquette validee) :
   gris     : niveaux de gris (tampons, signatures, documents pales) ;
   couleur  : photos, plans.
 """
-import io, os, shutil, subprocess, sys, tempfile
+import io, os, re, shutil, subprocess, sys, tempfile
 import numpy as np
 import pymupdf as fitz
 from app.langue import _
@@ -510,6 +510,34 @@ def numeriser(device_id, mode="auto", dpi=300, source="chargeur", fenetre=None, 
     return _numeriser_linux(device_id, mode, dpi, source)
 
 
+# codes d'erreur WIA courants -> explication en clair
+ERREURS_WIA = {
+    "0x80210015": "Windows ne connaît aucun scanner WIA sur ce poste. Choisissez le scanner dans la liste (réseau ou "
+                  "TWAIN) ; s'il n'y est pas, installez le pilote 64 bits du fabricant.",
+    "0x80210006": "Le scanner est occupé (une autre numérisation est en cours) ou en veille. Réessayez dans un instant.",
+    "0x80210003": "Le chargeur est vide : posez les feuilles dans le chargeur, ou choisissez la vitre.",
+    "0x80210002": "Papier coincé dans le scanner : dégagez-le puis recommencez.",
+    "0x80210005": "Le scanner est hors ligne : vérifiez qu'il est allumé et relié (câble ou réseau).",
+    "0x8021000a": "Le scanner ne répond pas : vérifiez qu'il est allumé et relié (câble ou réseau).",
+    "0x80210016": "Le capot du scanner est ouvert : refermez-le.",
+}
+ANNULE_WIA = ("0x80210064",)
+
+
+def message_erreur(e):
+    """Explication en clair d'une erreur de numerisation ; None si l'utilisateur a simplement annule."""
+    t = str(e)
+    codes = set(re.findall(r"0x[0-9a-fA-F]{8}", t.lower()))
+    for n in re.findall(r"-21\d{8}", t):
+        codes.add("0x%08x" % (int(n) & 0xFFFFFFFF))
+    if codes & set(ANNULE_WIA):
+        return None
+    for c in codes:
+        if c in ERREURS_WIA:
+            return _(ERREURS_WIA[c])
+    return t
+
+
 def dialogue_windows():
     """Repli : fenetre de numerisation standard de Windows (WIA)."""
     try:
@@ -522,10 +550,6 @@ def dialogue_windows():
     try:
         img = cd.ShowAcquireImage(1, 0, 0, FORMAT_PNG, False, True, False)
     except Exception as e:                              # noqa: BLE001
-        if "-2145320939" in str(e) or "0x80210015" in str(e).lower():
-            raise RuntimeError(_("Windows ne connaît aucun scanner WIA sur ce poste : la fenêtre de numérisation de "
-                                 "Windows ne peut rien faire. Choisissez le scanner dans la liste (réseau ou TWAIN) ; "
-                                 "s'il n'y est pas, installez le pilote 64 bits du fabricant.")) from e
         raise
     return [bytes(img.FileData.BinaryData)] if img else []
 

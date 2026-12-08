@@ -3365,5 +3365,15 @@
  "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Click the preview to see the document full size; change the theme or colour if something doesn't suit you.",
  "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF of this summary</b> — click the preview to see it full size",
  "Enregistré ; {n} champ(s) obligatoire(s) encore vide(s) : {x}": "Saved; {n} required field(s) still empty: {x}",
- "La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres qu'il utilise) : elles sont écrites avec la police d'origine du texte.": "The chosen font lacks the letters “{l}” (a document font reduced to the letters it uses): they are written with the text's original font."
+ "La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres qu'il utilise) : elles sont écrites avec la police d'origine du texte.": "The chosen font lacks the letters “{l}” (a document font reduced to the letters it uses): they are written with the text's original font.",
+ "Fenêtre de numérisation de Windows (réglages avancés)...": "Windows scan window (advanced settings)...",
+ "La fenêtre standard de Windows pour les scanners WIA : aperçu, zone à numériser, réglages du scanner. Une page à la fois.": "The standard Windows window for WIA scanners: preview, area to scan, scanner settings. One page at a time.",
+ "La numérisation a échoué.": "Scanning failed.",
+ "Windows ne connaît aucun scanner WIA sur ce poste. Choisissez le scanner dans la liste (réseau ou TWAIN) ; s'il n'y est pas, installez le pilote 64 bits du fabricant.": "Windows knows no WIA scanner on this computer. Choose the scanner from the list (network or TWAIN); if it is not there, install the manufacturer's 64-bit driver.",
+ "Le scanner est occupé (une autre numérisation est en cours) ou en veille. Réessayez dans un instant.": "The scanner is busy (another scan is running) or asleep. Try again in a moment.",
+ "Le chargeur est vide : posez les feuilles dans le chargeur, ou choisissez la vitre.": "The feeder is empty: put the sheets in the feeder, or choose the glass.",
+ "Papier coincé dans le scanner : dégagez-le puis recommencez.": "Paper jammed in the scanner: clear it and start again.",
+ "Le scanner est hors ligne : vérifiez qu'il est allumé et relié (câble ou réseau).": "The scanner is offline: check that it is switched on and connected (cable or network).",
+ "Le scanner ne répond pas : vérifiez qu'il est allumé et relié (câble ou réseau).": "The scanner does not respond: check that it is switched on and connected (cable or network).",
+ "Le capot du scanner est ouvert : refermez-le.": "The scanner lid is open: close it."
 }
