@@ -103,7 +103,9 @@ def qfont(p, taille=11):
 
 EQUIVALENTS = {"helvetica": ["arial", "liberationsans"], "arialmt": ["arial", "liberationsans"],
                "times": ["timesnewroman", "liberationserif"], "timesnewromanpsmt": ["timesnewroman", "liberationserif"],
-               "courier": ["couriernew", "liberationmono"], "calibri": ["calibri", "carlito"], "cambria": ["cambria", "caladea"]}
+               "courier": ["couriernew", "liberationmono"], "calibri": ["calibri", "carlito"], "cambria": ["cambria", "caladea"],
+               "dejavusans": ["verdana", "bitstreamverasans", "arial", "liberationsans"],
+               "dejavuserif": ["georgia", "bitstreamveraserif", "timesnewroman", "liberationserif"]}
 
 
 def _norme(t):

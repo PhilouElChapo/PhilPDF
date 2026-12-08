@@ -3363,5 +3363,7 @@
  "Aperçu du document": "Document preview",
  "Rien n'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».": "Nothing is created yet: change the theme or colour, or say “Yes, do it”.",
  "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Click the preview to see the document full size; change the theme or colour if something doesn't suit you.",
- "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF of this summary</b> — click the preview to see it full size"
+ "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF of this summary</b> — click the preview to see it full size",
+ "Enregistré ; {n} champ(s) obligatoire(s) encore vide(s) : {x}": "Saved; {n} required field(s) still empty: {x}",
+ "La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres qu'il utilise) : elles sont écrites avec la police d'origine du texte.": "The chosen font lacks the letters “{l}” (a document font reduced to the letters it uses): they are written with the text's original font."
 }

@@ -3354,5 +3354,7 @@
  "Aperçu du document": "Vista previa del documento",
  "Rien n'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».": "Aún no se ha creado nada: cambie el tema o el color, o diga «Sí, hacerlo».",
  "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Haga clic en la vista previa para ver el documento en grande; cambie el tema o el color si algo no le gusta.",
- "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF de este resumen</b> — haga clic en la vista previa para verla en grande"
+ "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF de este resumen</b> — haga clic en la vista previa para verla en grande",
+ "Enregistré ; {n} champ(s) obligatoire(s) encore vide(s) : {x}": "Guardado; {n} campo(s) obligatorio(s) aún vacío(s): {x}",
+ "La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres qu'il utilise) : elles sont écrites avec la police d'origine du texte.": "La fuente elegida no tiene las letras «{l}» (fuente del documento reducida a las letras que usa): se escriben con la fuente original del texto."
 }

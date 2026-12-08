@@ -1228,6 +1228,8 @@ class EditeurParagraphe(QFrame):
         else:
             fam = polices._famille_pdf((self._span0 or {}).get("font", ""))
         familles = [fam] + polices.EQUIVALENTS.get(fam, [])
+        # en dernier recours une police courante du PC (Arial...) : le gras demande est toujours applique
+        familles += [f for f in polices.EQUIVALENTS["helvetica"] if f not in familles]
         for f in familles:
             for p in polices.liste():
                 if polices._norme(p["famille"]) == f and p["gras"] == gras and p["italique"] == italique:
@@ -4673,6 +4675,10 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
                 if c:
                     a.set_colors(stroke=c)
                 a.update()
+        if res.get("lettres_hors_police"):
+            self.message(_("La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres "
+                           "qu'il utilise) : elles sont écrites avec la police d'origine du texte.",
+                           l=" ".join(res["lettres_hors_police"])))
         if res.get("variantes_manquantes"):
             self.message(_("Ce PC n'a pas la version gras ou italique de cette police : une partie du texte garde son "
                            "style d'origine. Choisissez une autre police dans la liste, ou installez la police complète."))

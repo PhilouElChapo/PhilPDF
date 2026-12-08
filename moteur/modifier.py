@@ -896,29 +896,71 @@ class Editeur:
         pol = self._polices(page)
         repli_par_police = {}
         incorporee = PoliceIncorporee(os.path.basename(police), police) if police else None
+        manquantes_choisie = set()
 
         _connus, choisir = self._choix_glyphes(page, [x for l in para["lignes"] for x in l["chars"]])
 
         variantes = {}
         self.variantes_manquantes = set()
+        # lettres a ecrire dans chaque variante (gras / italique) : la police retenue doit toutes les avoir
+        besoin_v = {}
+        if formats and variante:
+            for j, (ch, sp0) in enumerate(zip(nouveau, st)):
+                fm0 = formats[j] if j < len(formats) else None
+                sp0 = sp0 or (styles[-1] if styles else None)
+                if fm0 and ch.strip() and sp0 and (fm0.get("gras"), fm0.get("italique")) != self.style_gras_italique(sp0):
+                    besoin_v.setdefault((police or sp0.get("font"), bool(fm0.get("gras")), bool(fm0.get("italique"))),
+                                        set()).add(ch)
+
+        def base_famille(nom):
+            n = re.sub(r"^[A-Z]{6}\+", "", nom or "")
+            return re.sub(r"[-,]?(Bold|Italic|Oblique|BoldItalic|BoldOblique|Semibold|Black|Heavy)+(MT)?$", "", n,
+                          flags=re.I).lower()
+
+        def choisir_variante(cle_v, sp):
+            """Police du gras / italique demande : 1) installee sur ce PC (meme famille ou equivalente) ; 2) celle du
+            document lui-meme, si elle a toutes les lettres a ecrire ; 3) une police courante du PC (Arial...)."""
+            lettres_v = besoin_v.get(cle_v, set())
+            f_ = None
+            try:
+                f_ = variante(sp, cle_v[1], cle_v[2])
+            except Exception:                            # noqa: BLE001
+                f_ = None
+            if f_:
+                return PoliceIncorporee(os.path.basename(f_), f_)
+            fam = base_famille(sp.get("font"))
+            for q in pol.values():
+                if not isinstance(q, PolicePDF) or base_famille(q.fontname or q.base) != fam:
+                    continue
+                nomq = (q.fontname or q.base or "").lower()
+                if (q.weight >= 600) == cle_v[1] and (("italic" in nomq or "oblique" in nomq) == cle_v[2]) \
+                        and all(q.a(c) for c in lettres_v):
+                    self.journal.append(f"gras / italique : police du document {q.fontname}")
+                    return q
+            try:
+                f_ = variante({"font": "Helvetica"}, cle_v[1], cle_v[2])
+            except Exception:                            # noqa: BLE001
+                f_ = None
+            if f_:
+                self.journal.append(f"gras / italique : police de remplacement {os.path.basename(f_)}")
+                return PoliceIncorporee(os.path.basename(f_), f_)
+            self.variantes_manquantes.add(cle_v[1:])
+            return None
 
         def cible_de(ch, sp, fm=None):
             if fm and variante and (fm.get("gras"), fm.get("italique")) != self.style_gras_italique(sp):
                 cle_v = (police or sp.get("font"), bool(fm.get("gras")), bool(fm.get("italique")))
                 if cle_v not in variantes:
-                    f_ = None
-                    try:
-                        f_ = variante(sp, cle_v[1], cle_v[2])
-                    except Exception:                    # noqa: BLE001
-                        f_ = None
-                    variantes[cle_v] = PoliceIncorporee(os.path.basename(f_), f_) if f_ else None
-                    if not f_:
-                        self.variantes_manquantes.add(cle_v[1:])
+                    variantes[cle_v] = choisir_variante(cle_v, sp)
                 v = variantes[cle_v]
                 if v is not None and v.a(ch):
                     return v
             if incorporee:
-                return incorporee if incorporee.a(ch) else None
+                if incorporee.a(ch):
+                    return incorporee
+                # lettre absente de la police choisie (police du document reduite a ses lettres) : jamais de trou,
+                # la lettre est ecrite avec la police d'origine du texte
+                manquantes_choisie.add(ch)
             p_sp = self._police_du_span(page, sp)
             if p_sp and p_sp.a(ch):
                 return p_sp.variante(ch, choisir(p_sp, ch, sp)) if isinstance(p_sp, PolicePDF) else p_sp
@@ -1089,7 +1131,8 @@ class Editeur:
         cadre = etendu[2] if etendu else (self.limites_ligne(num_page, para)[3] if en_plus > 0 else None)
         deborde = bool(cadre and en_plus > 0 and y - pas + 1 > cadre.y1)
         return {"lignes": len(lignes), "en_plus": en_plus, "bas": y - pas, "deborde_cadre": deborde, "x0": x0, "x1": x1,
-                "reduit": reduit, "traits": traits, "variantes_manquantes": sorted(self.variantes_manquantes), "dans_cadre": bool(etendu and etendu[2] is not None and en_plus > 0 and not deborde)}
+                "reduit": reduit, "traits": traits, "variantes_manquantes": sorted(self.variantes_manquantes),
+                "lettres_hors_police": "".join(sorted(manquantes_choisie)), "dans_cadre": bool(etendu and etendu[2] is not None and en_plus > 0 and not deborde)}
 
     def limites_ligne(self, num_page, para):
         """Place libre sur la ligne d'un paragraphe d'une ligne : (gauche, droite, centre, cadre).

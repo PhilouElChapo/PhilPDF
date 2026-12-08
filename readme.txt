@@ -719,6 +719,16 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.133
+- Modifier le texte, gras ou italique sur une police absente du PC (par exemple DejaVu, fréquente dans les PDF
+  fabriqués par des logiciels) : le gras est maintenant appliqué, avec la police équivalente du PC (Verdana pour
+  DejaVu Sans), la police du document si elle a toutes les lettres, sinon Arial. Avant, rien ne changeait.
+- Une lettre absente de la police choisie (police du document réduite aux lettres qu'il utilise) n'est plus perdue
+  (« Pr t » au lieu de « Prêt ») : elle est écrite avec la police d'origine, et un message le signale. Le paragraphe
+  n'est plus coupé de travers à la modification suivante.
+- Formulaires : l'enregistrement ne demande plus rien quand des champs obligatoires sont vides (comme Acrobat) ; un
+  message dans la barre d'état les signale. Une case à cocher non cochée n'est plus comptée comme vide.
+
 0.9.132
 - Document créé (assistant et Résumé IA), thème « Fiche pratique » plus vivant : sections sur un fond teinté avec
   un trait de couleur, puces carrées et mots en gras dans la couleur, encadrés bordés, filets assortis. Thème

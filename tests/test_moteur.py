@@ -271,3 +271,39 @@ _d2 = fitz.open("pdf", _d.tobytes(garbage=4))
 assert set(_A.analyser(_d2)) == {"liens"}, _A.analyser(_d2)
 assert _d2[0].get_text().strip() == "visible" and not (_d2.metadata or {}).get("author")
 print("Supprimer les informations masquées : OK")
+
+
+# Gras demande sur une police absente du PC (DejaVu sous Windows) : police du document si elle a toutes les
+# lettres, sinon police courante du PC ; aucune lettre perdue (« Pr t » au lieu de « Prêt »).
+def _gras_sans_police():
+    import glob
+    reg = (glob.glob("/usr/share/fonts/**/DejaVuSans.ttf", recursive=True) or [None])[0]
+    gras = (glob.glob("/usr/share/fonts/**/DejaVuSans-Bold.ttf", recursive=True) or [None])[0]
+    if not reg or not gras:
+        print("Gras sans police installée : ignoré (DejaVu absente)")
+        return
+    d = fitz.open()
+    p = d.new_page()
+    p.insert_font(fontname="R", fontfile=reg)
+    p.insert_font(fontname="B", fontfile=gras)
+    p.insert_text((72, 100), "PRÊT RELAIS", fontname="B", fontsize=9)
+    p.insert_text((72, 112), "Prêt bancaire adossé à la part de chacun.", fontname="R", fontsize=9)
+    d.subset_fonts()
+    d = fitz.open("pdf", d.tobytes())
+    from moteur.modifier import Editeur
+    ed = Editeur(d)
+    para = ed.paragraphe_a(0, fitz.Point(75, 109))
+    nouveau = para["texte"].replace("Prêt bancaire", "Prêt hypothécaire")
+    fm = [{"gras": j < 17} for j in range(len(nouveau))]
+    var = lambda sp, g, i: gras if (sp or {}).get("font") == "Helvetica" and g and not i else None   # noqa: E731
+    res = ed.modifier_paragraphe(0, para, nouveau, formats=fm, variante=var)
+    t = d[0].get_text()
+    spans = [s for b in d[0].get_text("dict")["blocks"] for l in b.get("lines", []) for s in l["spans"]
+             if "hypoth" in s["text"]]
+    assert "Prêt hypothécaire adossé" in t.replace("\n", " "), t
+    assert spans and all("Bold" in s["font"] for s in spans), spans
+    assert not res.get("variantes_manquantes"), res
+    print("Gras sans police installée : police de remplacement, aucune lettre perdue : OK")
+
+
+_gras_sans_police()

@@ -363,18 +363,13 @@ class MixinFormulaire:
             self._bulle_aide = None
 
     def avant_enregistrer(self):
-        """Champs obligatoires vides : on le dit (avec leurs messages), on enregistre si vous le voulez."""
+        """Champs obligatoires vides : on enregistre sans rien demander (comme Acrobat) ; un simple message le
+        signale dans la barre d'etat. Une case a cocher non cochee n'est pas un champ « vide »."""
         vides = self.champs_obligatoires_vides()
-        if not vides:
-            return True
-        lignes = []
-        for nom in vides:
-            w = self._widget_nom(nom)
-            msg = ((self.regles_champ(w).get("aide") or {}).get("vide") if w is not None else "") or ""
-            lignes.append(f"• {nom}" + (f" : {msg}" if msg else ""))
-        return QMessageBox.question(self, _("Formulaire"),
-                                    _("Champs obligatoires encore vides :\n{x}\n\nEnregistrer quand même ?",
-                                      x="\n".join(lignes[:15]))) == QMessageBox.Yes
+        if vides:
+            self.message(_("Enregistré ; {n} champ(s) obligatoire(s) encore vide(s) : {x}", n=len(vides),
+                           x=", ".join(vides[:6]) + ("…" if len(vides) > 6 else "")))
+        return True
 
     def _widget_nom(self, nom, n=None):
         for k, p in enumerate(self.doc):
@@ -730,7 +725,8 @@ class MixinFormulaire:
     def champs_obligatoires_vides(self):
         out = []
         for _n, w in C.tous_les_champs(self.doc):
-            if w.field_flags & T.PDF_FIELD_IS_REQUIRED and w.field_type != T.PDF_WIDGET_TYPE_SIGNATURE:
+            if w.field_flags & T.PDF_FIELD_IS_REQUIRED and w.field_type not in (
+                    T.PDF_WIDGET_TYPE_SIGNATURE, T.PDF_WIDGET_TYPE_CHECKBOX, T.PDF_WIDGET_TYPE_RADIOBUTTON):
                 if (w.field_value or "") in ("", "Off"):
                     out.append(w.field_name)
         return list(dict.fromkeys(out))

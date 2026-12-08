@@ -3354,5 +3354,7 @@
  "Aperçu du document": "Dokumentvorschau",
  "Rien n'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».": "Noch ist nichts erstellt: Ändern Sie Design oder Farbe oder sagen Sie „Ja, ausführen“.",
  "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Klicken Sie auf die Vorschau, um das Dokument groß zu sehen; ändern Sie Design oder Farbe, wenn Ihnen etwas nicht gefällt.",
- "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF dieser Zusammenfassung</b> — klicken Sie auf die Vorschau, um sie groß zu sehen"
+ "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF dieser Zusammenfassung</b> — klicken Sie auf die Vorschau, um sie groß zu sehen",
+ "Enregistré ; {n} champ(s) obligatoire(s) encore vide(s) : {x}": "Gespeichert; {n} Pflichtfeld(er) noch leer: {x}",
+ "La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres qu'il utilise) : elles sont écrites avec la police d'origine du texte.": "Der gewählten Schrift fehlen die Buchstaben „{l}“ (Dokumentschrift, auf die verwendeten Buchstaben reduziert): Sie werden mit der ursprünglichen Schrift geschrieben."
 }

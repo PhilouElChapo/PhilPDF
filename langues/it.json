@@ -3354,5 +3354,7 @@
  "Aperçu du document": "Anteprima del documento",
  "Rien n'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».": "Non è ancora stato creato nulla: cambia tema o colore, oppure di' «Sì, fai».",
  "Cliquez sur l'aperçu pour voir le document en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.": "Fare clic sull'anteprima per vedere il documento in grande; cambiare tema o colore se qualcosa non piace.",
- "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF di questo riassunto</b> — fare clic sull'anteprima per vederla in grande"
+ "<b>PDF de ce résumé</b> — cliquez sur l'aperçu pour le voir en grand": "<b>PDF di questo riassunto</b> — fare clic sull'anteprima per vederla in grande",
+ "Enregistré ; {n} champ(s) obligatoire(s) encore vide(s) : {x}": "Salvato; {n} campo/i obbligatorio/i ancora vuoto/i: {x}",
+ "La police choisie n'a pas les lettres « {l} » (police du document réduite aux lettres qu'il utilise) : elles sont écrites avec la police d'origine du texte.": "Il carattere scelto non ha le lettere «{l}» (carattere del documento ridotto alle lettere che usa): sono scritte con il carattere originale del testo."
 }
