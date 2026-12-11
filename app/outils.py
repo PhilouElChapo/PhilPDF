@@ -119,8 +119,9 @@ OUTILS = [
      _('Recompresse les images trop lourdes et nettoie le fichier.'), True),
     ("motdepasse", "optimiser", "motdepasse", _('Mot de passe'), _('Ouverture, impression, copie'),
      _("Protéger l'ouverture, interdire l'impression ou la copie."), True),
-    ("biffer", "optimiser", "biffer", _('Biffer'), _('Effacer pour de vrai un passage'),
-     _('Sélectionnez un passage : il est supprimé du fichier, pas seulement masqué.'), True),
+    ("biffer", "optimiser", "biffer", _('Biffer'), _('Effacer une zone pour de vrai'),
+     _("Tracez un rectangle sur ce qui doit disparaître (texte, image, signature), ou sélectionnez un passage : il "
+       "est supprimé du fichier, pas seulement masqué."), True),
     ("lire", "comparer", "haut_parleur", _('Lire à voix haute'), _('Le document lu par la voix de l\'ordinateur'),
      _("PhilPDF lit le document paragraphe par paragraphe et encadre ce qu'il lit ; pause, vitesse, voix. Clic droit "
        "sur un texte sélectionné : lire seulement lui. Tout reste sur l'ordinateur."), True),

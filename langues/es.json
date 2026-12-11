@@ -3366,5 +3366,7 @@
  "Papier coincé dans le scanner : dégagez-le puis recommencez.": "Papel atascado en el escáner: retírelo y vuelva a empezar.",
  "Le scanner est hors ligne : vérifiez qu'il est allumé et relié (câble ou réseau).": "El escáner está desconectado: compruebe que está encendido y conectado (cable o red).",
  "Le scanner ne répond pas : vérifiez qu'il est allumé et relié (câble ou réseau).": "El escáner no responde: compruebe que está encendido y conectado (cable o red).",
- "Le capot du scanner est ouvert : refermez-le.": "La tapa del escáner está abierta: ciérrela."
+ "Le capot du scanner est ouvert : refermez-le.": "La tapa del escáner está abierta: ciérrela.",
+ "Effacer une zone pour de vrai": "Borrar una zona de verdad",
+ "Tracez un rectangle sur ce qui doit disparaître (texte, image, signature), ou sélectionnez un passage : il est supprimé du fichier, pas seulement masqué.": "Trace un rectángulo sobre lo que debe desaparecer (texto, imagen, firma) o seleccione un pasaje: se elimina del archivo, no solo se oculta."
 }

@@ -719,6 +719,10 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.135
+- Outils > Biffer : la description dit maintenant qu'on trace un rectangle sur la zone à effacer (texte, image,
+  signature), comme sous Android ; elle ne parlait que de sélectionner un passage.
+
 0.9.134
 - Numériser : les choix (scanner, source, mode, résolution, cases) sont gardés d'une fois sur l'autre, sur chaque
   poste.
