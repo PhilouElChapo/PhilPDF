@@ -210,6 +210,12 @@ def main():
         debloquer()
     except Exception:
         pass
+    try:                                               # restes des mises a jour (600 Mo chacune) : en arriere-plan
+        import threading
+        from app.mise_a_jour import nettoyer_temporaires
+        threading.Thread(target=nettoyer_temporaires, daemon=True).start()
+    except Exception:
+        pass
     impressions = [os.path.abspath(sys.argv[i + 1]) for i, a in enumerate(sys.argv[:-1]) if a == "--impression"]
     fichiers = [os.path.abspath(a) for a in sys.argv[1:] if a.lower().endswith(".pdf") and os.path.exists(a)
                 and os.path.abspath(a) not in impressions]

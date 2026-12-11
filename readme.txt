@@ -726,6 +726,12 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.144
+- Mise à jour : chaque mise à jour laissait dans le dossier temporaire de Windows le nouveau PhilPDF décompressé
+  (plus de 600 Mo) et le paquet téléchargé. Ils sont maintenant effacés dès la copie faite. Au lancement, PhilPDF
+  efface aussi les restes des mises à jour précédentes, et ses propres dossiers temporaires de plus de 3 jours
+  (envois, numérisations, partages). Les dossiers des autres logiciels ne sont jamais touchés.
+
 0.9.143
 - La taille, la place et l'état (agrandie ou non) de la fenêtre sont gardés d'une fois sur l'autre, sur chaque
   poste (pas synchronisés : les écrans diffèrent d'un poste à l'autre).

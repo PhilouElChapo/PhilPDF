@@ -135,6 +135,9 @@ jobs:
 
       - name: Test des preferences (export, import)
         run: python tests/test_reglages.py
+
+      - name: Test du nettoyage des restes de mise a jour
+        run: python tests/test_maj.py
       - name: Aucun texte coupe (chaque outil et chaque menu, 5 langues)
         timeout-minutes: 40
         shell: bash

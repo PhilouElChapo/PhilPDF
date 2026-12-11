@@ -2312,7 +2312,7 @@ class Fenetre(MixinCoteACote, QMainWindow):
             import tempfile, logging
             from pdf2docx import Converter
             logging.getLogger().setLevel(logging.ERROR)
-            src = os.path.join(tempfile.mkdtemp(), "source.pdf")
+            src = os.path.join(tempfile.mkdtemp(prefix="philpdf_word_"), "source.pdf")
             o.doc.save(src)
             def convertir():                             # sur une copie : on peut continuer a travailler
                 c = Converter(src)
