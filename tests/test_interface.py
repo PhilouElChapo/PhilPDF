@@ -1423,6 +1423,44 @@ verif(orot_.doc[0].get_pixmap(dpi=36).samples == _vu_avant, "retouche IA : Ctrl+
 orot_.modifie = False
 w.fermer_onglet(w.onglets.indexOf(orot_))
 
+# --- taille de la fenetre gardee ; barre d'outils mesuree comme elle est disposee ; curseur crayon en retouche
+_g0 = w.geometry()
+w.resize(720, 560); app.processEvents()
+w.garder_geometrie()
+from app.config import Parametres as _Prm
+_pp = _Prm(); _pp["geometrie_fenetre"] = w.params["geometrie_fenetre"]; _pp.enregistrer()   # meme fichier que Fenetre() lira
+_wg = Fenetre(); app.processEvents()
+verif((_wg.width(), _wg.height()) == (w.width(), w.height()) and w.params.get("geometrie_fenetre"),
+      f"fenêtre : taille retrouvée au lancement ({_wg.width()} × {_wg.height()})")
+_wg.close(); w.setGeometry(_g0); app.processEvents()
+_ob = w.ouvrir(rp_) if os.path.exists(rp_) else None
+if _ob is not None:
+    for _l in (1480, 1100):
+        w.resize(_l, 900)
+        for _ in range(6): app.processEvents()
+        _fl = _ob.flux_barre
+        _ys = {_fl.itemAt(i).widget().geometry().y() for i in range(_fl.count())
+               if _fl.itemAt(i).widget() is not None and not _fl.itemAt(i).widget().isHidden()}
+        _avec_noms = _ob._mode_compact and _ob._mode_compact[0] is False
+        verif(not (_avec_noms and len(_ys) > 1),
+              f"barre d'outils ({_l} px) : les noms seulement si tout tient sur une ligne ({len(_ys)} ligne(s), noms={_avec_noms})")
+    _ob.changer_mode("modifier")
+    _x0, _r0b = _Ed(_ob.doc).images(0)[0]
+    _ob.objet = {"type": "image", "page": 0, "xref": _x0, "rect": _r0b, "garder_proportions": True}
+    _ob.ouvrir_retouche(_ob.objet); _ob.ret_b_lasso.setChecked(True); app.processEvents()
+    _pw = next(p_ for p_ in _ob.page_widgets if p_.num == 0)
+    from PySide6.QtGui import QMouseEvent as _QME
+    from PySide6.QtCore import QEvent as _QEv, QPointF as _QPF2
+    _c = _pw.vers_ecran(_r0b).center()
+    _pw.mouseMoveEvent(_QME(_QEv.MouseMove, _QPF2(_c.x(), _c.y()), _QPF2(_c.x(), _c.y()), Qt.NoButton, Qt.NoButton, Qt.NoModifier))
+    from app.icones import curseur_crayon
+    verif(_pw.cursor().shape() == Qt.BitmapCursor and _pw.cursor().hotSpot().x() == 4,
+          "retouche : choisir une zone (baguette, entourer, rectangle), le curseur est un crayon")
+    _ob.ret_b_lasso.setChecked(False); _ob.fermer_retouche()
+    _ob.modifie = False
+    w.fermer_onglet(w.onglets.indexOf(_ob))
+w.resize(_g0.width(), _g0.height())
+
 # --- fermeture : une fenetre explique l'attente (preferences, synchronisation)
 ff_ = F.FenetreFermeture(w, "Google Drive (exemple)")
 ff_.etape("Préférences envoyées vers Google Drive (exemple)", lambda: None)

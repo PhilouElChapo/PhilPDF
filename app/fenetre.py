@@ -347,6 +347,13 @@ class Fenetre(MixinCoteACote, QMainWindow):
         self.setWindowIcon(logo(64))
         self.setAcceptDrops(True)                  # deposer des PDF (ou des images) sur la fenetre les ouvre
         self.resize(1400, 900)
+        g = self.params.get("geometrie_fenetre")       # taille et place gardees sur chaque poste (pas synchronisees :
+        if g:                                          # les ecrans different d'un poste a l'autre)
+            from PySide6.QtCore import QByteArray
+            try:
+                self.restoreGeometry(QByteArray.fromBase64(g.encode()))
+            except Exception:                          # noqa: BLE001
+                pass
         self.onglets = QTabWidget()
         self.onglets.setDocumentMode(True)
         self.onglets.setTabsClosable(True)
@@ -1131,6 +1138,10 @@ class Fenetre(MixinCoteACote, QMainWindow):
         for i in range(self.onglets.count() - 1, 1, -1):
             self.fermer_onglet(i)
 
+    def garder_geometrie(self):
+        """Taille, place et etat (agrandie) de la fenetre, retrouves au prochain lancement sur ce poste."""
+        self.params["geometrie_fenetre"] = bytes(self.saveGeometry().toBase64()).decode()
+
     def closeEvent(self, e):
         for o in self.documents():
             if o.modifie:
@@ -1140,6 +1151,7 @@ class Fenetre(MixinCoteACote, QMainWindow):
                     e.ignore()
                     self._redemarrage = None
                     return
+        self.garder_geometrie()
         fen = FenetreFermeture(self, self._lieu_court())
         fen.etape(_("Session enregistrée (fichiers ouverts, pages, zoom)"), lambda: (self._session(), self.params.enregistrer()))
         if reglages.chemin_drive(self.params):

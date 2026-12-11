@@ -521,7 +521,12 @@ class PageWidget(QWidget):
         if self.toolTip() and not (o.mode in (None, "formulaire", "signer_num", "champ_signature")
                                    and o.champ_sous(self.num, pt)):
             self.setToolTip("")
-        if self._sur_rotation(e.position()):
+        rt_ = getattr(o, "retouche", None)
+        if rt_ and rt_["page"] == self.num and any(b_.isChecked() for b_ in (o.ret_b_baguette, o.ret_b_lasso, o.ret_b_cadre)):
+            # retouche, choisir une zone (baguette, entourer, rectangle) : un crayon, pas les fleches de deplacement
+            from .icones import curseur_crayon
+            self.setCursor(curseur_crayon())
+        elif self._sur_rotation(e.position()):
             self.setCursor(Qt.PointingHandCursor)
             self.setToolTip(_("Glissez pour tourner (Maj : par pas de 15°) ; clic droit : 90°"))
         elif self._sur_poignee(e.position()) is not None:
@@ -2564,12 +2569,18 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
                 wd.show()
         self._mode_compact = None
         self._style_barre(False)
-        e = fl.spacing()
-        m = fl.contentsMargins()
-        elems = [fl.itemAt(i).widget() for i in range(fl.count())] + ([fl.droite.widget()] if fl.droite else [])
-        self._largeur_pleine = sum(x.sizeHint().width() + e for x in elems if x is not None) + m.left() + m.right() + 4
+        self._largeur_pleine = self._mesurer_barre()
         self._adapter_barre()
         fl.invalidate()
+
+    def _mesurer_barre(self):
+        """Largeur de la barre sur une seule ligne, mesuree comme la disposition la mesure (taille conseillee de
+        chaque element, minimum compris : la navigation et le zoom sont plus larges que leur « sizeHint »)."""
+        fl = self.flux_barre
+        its = [fl.itemAt(i) for i in range(fl.count())] + ([fl.droite] if fl.droite else [])
+        m = fl.contentsMargins()
+        return sum(it.sizeHint().width() + fl.spacing() for it in its
+                   if it is not None and (it.widget() is None or not it.widget().isHidden())) + m.left() + m.right() + 4
 
     def _style_barre(self, compact):
         """compact : True (icone seule), False (icone et nom) ou "nom" (nom seul)."""
@@ -2587,6 +2598,11 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         if not hasattr(self, "_largeur_pleine"):
             return
         choix = self.params.get("barre_style") or "auto"
+        if getattr(self, "_mode_compact", None) in (None, (False, "auto"), (False, "icone_nom")) and self.barre_w.isVisible():
+            # boutons affiches avec leur nom : on remesure leur largeur reelle (une fois la fenetre affichee, polices,
+            # style et echelle de l'ecran sont appliques ; mesuree avant, elle etait trop petite, la barre se croyait
+            # sur une ligne et passait sur deux avec les noms, jusqu'a ce qu'on retouche la fenetre)
+            self._largeur_pleine = self._mesurer_barre()
         compact = {"icone_nom": False, "icone": True, "nom": "nom"}.get(choix)
         if compact is None:                           # automatique : les noms seulement si toute la barre tient
             compact = self.barre_w.width() < self._largeur_pleine
@@ -2594,6 +2610,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
             self._mode_compact = (compact, choix)
             self._style_barre(compact)
             self.flux_barre.invalidate()
+            self.barre_w.updateGeometry()
 
     def remplir_favoris(self):
         """Compatibilite : sans barre personnalisee, la barre suit les outils epingles du volet."""

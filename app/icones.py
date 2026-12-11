@@ -125,5 +125,25 @@ def icone(nom, couleur="#333333", taille=48, rempli=False):
     return _cache[cle]
 
 
+def curseur_crayon():
+    """Curseur crayon (choisir une zone dans une image : baguette, entourer, rectangle) : pointe en bas a gauche,
+    liseré blanc pour rester visible sur fond sombre."""
+    if "curseur_crayon" not in _cache:
+        from PySide6.QtGui import QCursor
+        trait = '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/><path d="M14.5 5.5l3 3"/>'
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" '
+               'stroke-linejoin="round">'
+               f'<g stroke="#ffffff" stroke-width="4">{trait}</g>'
+               f'<g stroke="#222222" stroke-width="1.8" fill="#fff6c9">{trait}</g></svg>')
+        r = QSvgRenderer(QByteArray(svg.encode()))
+        pm = QPixmap(QSize(32, 32))
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        r.render(p)
+        p.end()
+        _cache["curseur_crayon"] = QCursor(pm, 4, 27)          # la pointe du crayon
+    return _cache["curseur_crayon"]
+
+
 def logo(taille=64):
     return _svg_icon(LOGO, taille)

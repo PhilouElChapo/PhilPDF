@@ -726,6 +726,15 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.143
+- La taille, la place et l'état (agrandie ou non) de la fenêtre sont gardés d'une fois sur l'autre, sur chaque
+  poste (pas synchronisés : les écrans diffèrent d'un poste à l'autre).
+- Barre d'outils : au lancement, elle se croyait sur une ligne et gardait les noms sous les icônes, puis passait
+  sur deux lignes ; il fallait retoucher la fenêtre pour qu'elle se remette en place. Elle est maintenant mesurée
+  comme elle est disposée : les noms seulement si tout tient sur une ligne, sinon les icônes seules.
+- Retouche d'image : pour choisir une zone (baguette magique, entourer à la main, tracer un rectangle), le curseur
+  est un crayon au-dessus de l'image, et non plus les flèches de déplacement, trompeuses.
+
 0.9.142
 - Retouche avec l'IA : bouton « Image de référence… ». On joint une image (fichier, ou celle du presse-papiers)
   qui montre l'objet à reproduire, à dupliquer, dans la photo : Gemini le recopie à l'identique (forme, couleurs,
