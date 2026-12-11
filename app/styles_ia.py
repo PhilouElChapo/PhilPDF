@@ -84,6 +84,8 @@ def consigne_complete(texte, intensite="marquee", garder=True, zones=None):
                         "la deuxième image :"))
         for i, z in enumerate(zones, 1):
             lignes.append("  " + _("cadre {n} ({c}) : {t}", n=i, c=z["couleur_nom"], t=z["consigne"] or texte.strip()))
+        lignes.append(_("Sauf si la consigne dit autrement, ce que tu places est centré dans son cadre et l'occupe "
+                        "largement (sur presque toute sa hauteur), sans en sortir."))
         lignes.append(_("Ce que tu places doit tenir dans son cadre, à une taille et une perspective cohérentes avec la "
                         "photo, avec la même lumière et les mêmes ombres. Tu peux reprendre des éléments visibles "
                         "ailleurs dans la photo. Les cadres et leurs numéros servent seulement à indiquer les endroits : "

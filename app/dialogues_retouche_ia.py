@@ -31,17 +31,19 @@ class VueZones(QWidget):
 
     def __init__(self, img):
         super().__init__()
-        self.img, self.montre = img, qimage(img)
+        self.img, self.montre, self.forme, self.zones_visibles = img, qimage(img), img.shape[:2], True
         self.zones, self.trace, self.actif = [], None, False
         self.setMinimumSize(460, 380)
         self.setMouseTracking(True)
 
-    def montrer(self, img):
-        self.montre = qimage(img)
+    def montrer(self, img, zones=True):
+        """Image affichee ; zones=False : le resultat de l'IA, sans les zones par-dessus (elles le cacheraient).
+        Cote a cote, l'original est a gauche : les zones s'y dessinent a leur place."""
+        self.montre, self.forme, self.zones_visibles = qimage(img), img.shape[:2], zones
         self.update()
 
     def _cadre(self):
-        h, w = self.img.shape[:2]
+        h, w = self.forme
         k = min(self.width() / w, self.height() / h)
         return QRectF((self.width() - w * k) / 2, (self.height() - h * k) / 2, w * k, h * k), k
 
@@ -56,7 +58,7 @@ class VueZones(QWidget):
         p.fillRect(self.rect(), QColor("#e9e9e9"))
         r, k = self._cadre()
         p.drawImage(r, self.montre)
-        for i, z in enumerate(self.zones + ([{"points": self.trace, "couleur": COULEURS[len(self.zones) % 6][0]}] if self.trace else [])):
+        for i, z in enumerate([] if not self.zones_visibles else self.zones + ([{"points": self.trace, "couleur": COULEURS[len(self.zones) % 6][0]}] if self.trace else [])):
             pts = [QPointF(r.x() + q.x() * k, r.y() + q.y() * k) for q in z["points"]]
             if len(pts) < 2:
                 continue
@@ -82,7 +84,7 @@ class VueZones(QWidget):
         p.end()
 
     def mousePressEvent(self, e):
-        if self.actif and e.button() == Qt.LeftButton:
+        if self.actif and self.zones_visibles and e.button() == Qt.LeftButton:
             self.trace = [self.vers_image(e.position())]
 
     def mouseMoveEvent(self, e):
@@ -172,7 +174,8 @@ class DialogueRetoucheIA(QDialog):
         self.b_avant.setToolTip(_("Maintenez enfoncé pour voir l'image d'avant"))
         self.b_avant.setEnabled(False)
         self.b_avant.pressed.connect(lambda: self.vue.montrer(self.img))
-        self.b_avant.released.connect(lambda: self.vue.montrer(self.resultat if self.resultat is not None else self.img))
+        self.b_avant.released.connect(lambda: self.vue.montrer(self.resultat, zones=False) if self.resultat is not None
+                                      else self.vue.montrer(self.img))
         hb.addWidget(self.b_avant)
         self.b_cote = QCheckBox(_("Côte à côte"))
         self.b_cote.setEnabled(False)
@@ -423,25 +426,35 @@ class DialogueRetoucheIA(QDialog):
         zp = getattr(self, "_zones_envoyees", [])
         if zp:                                         # le reste de l'image reste l'original, au pixel pres
             from moteur import zones_ia as Z
-            res = Z.recoller_zones(self.img, res, [[(p.x(), p.y()) for p in z["points"]] for z in zp])
+            pts = [[(p.x(), p.y()) for p in z["points"]] for z in zp]
+            if Z.change_hors_zones(self.img, res, pts):
+                msg = _("Attention : l'IA a aussi posé quelque chose hors des zones (à côté, ou qui déborde). Cette "
+                        "partie a été écartée, le résultat peut donc être incomplet. Réessayez en précisant « au milieu "
+                        "de la zone, sur toute sa hauteur », ou décochez « Ne rien changer hors des zones ».")
+                self._ajouter_suivi("⚠ " + msg)
+                QMessageBox.information(self, self.windowTitle(), msg)
+            res = Z.recoller_zones(self.img, res, pts)
         if self.cb_style.currentData() == styles_ia.DETOURER:
             res = detourer(res)
         else:
             res[:, :, 3] = self.img[:, :, 3]
         self.resultat = res
-        self.vue.montrer(res)
+        if self.b_cote.isChecked():
+            self._cote_a_cote(True)
+        else:
+            self.vue.montrer(res, zones=False)
         self.b_ok.setEnabled(True)
-        self.b_avant.setEnabled(True)
+        self.b_avant.setEnabled(not self.b_cote.isChecked())
         self.b_cote.setEnabled(True)
         self.etat.setText(_("✓ Résultat reçu : comparez (bouton « Voir l'original »), puis gardez-le ou réessayez."))
 
     def _cote_a_cote(self, on):
         if self.resultat is None:
             return
+        # l'original a gauche (avec les zones), le resultat a droite ; « Voir l'original » ne sert pas ici
+        self.b_avant.setEnabled(not on)
         if on:
             sep = np.full((self.img.shape[0], max(4, self.img.shape[1] // 60), 4), 255, np.uint8)
-            self.vue.img = np.hstack([self.img, sep, self.resultat])
-            self.vue.montrer(self.vue.img)
+            self.vue.montrer(np.hstack([self.img, sep, self.resultat]))
         else:
-            self.vue.img = self.img
-            self.vue.montrer(self.resultat)
+            self.vue.montrer(self.resultat, zones=False)

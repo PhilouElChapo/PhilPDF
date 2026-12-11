@@ -25,3 +25,16 @@ def recoller_zones(origine, resultat, zones):
     out[:, :, :3] = np.clip(origine[:, :, :3].astype(np.float32) * (1 - m) + resultat[:, :, :3].astype(np.float32) * m,
                             0, 255).astype(np.uint8)
     return out
+
+
+def change_hors_zones(origine, resultat, zones, seuil=60):
+    """Vrai si l'IA a pose quelque chose de net HORS des zones (a cote, ou qui deborde) : ce serait ecarte par
+    « Ne rien changer hors des zones ». Les petites differences de rendu partout (Gemini redessine toute l'image) et
+    les bords fins decales ne comptent pas."""
+    import cv2
+    h, w = origine.shape[:2]
+    d = np.abs(origine[:, :, :3].astype(np.int16) - resultat[:, :, :3].astype(np.int16)).max(axis=2) > seuil
+    d = cv2.morphologyEx(d.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) > 0
+    dedans = masque_zones(zones, (h, w)) > 0.02
+    hors = d & ~dedans
+    return hors.sum() > max(0.002 * h * w, 0.25 * max(1, (d & dedans).sum()))

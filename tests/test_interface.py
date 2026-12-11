@@ -1363,6 +1363,24 @@ try:
             verif(_r is not None and tuple(_r[90, 290, :3]) == (255, 0, 0) and tuple(_r[200, 100, :3]) == (230, 230, 230)
                   and tuple(_r[90, 230, :3]) == (230, 230, 230),
                   "retouche IA, zones : « Ne rien changer hors des zones », le reste reste l'original")
+            verif("hors des zones" in dz_.suivi.toPlainText(),
+                  "retouche IA, zones : l'IA a posé quelque chose hors des zones, on le dit (partie écartée)")
+            # affichage : le résultat sans les zones par-dessus ; côte à côte, l'original (avec zones) à gauche
+            verif(not dz_.vue.zones_visibles and dz_.vue.forme == (300, 400) and dz_.b_avant.isEnabled(),
+                  "retouche IA : le résultat s'affiche sans les zones par-dessus")
+            dz_.b_avant.pressed.emit(); _o = (dz_.vue.zones_visibles, dz_.vue.forme)
+            dz_.b_avant.released.emit()
+            verif(_o == (True, (300, 400)) and not dz_.vue.zones_visibles, "retouche IA : « Voir l'original » puis retour au résultat")
+            dz_.b_cote.setChecked(True)
+            verif(dz_.vue.forme[1] > 800 and dz_.vue.zones_visibles and not dz_.b_avant.isEnabled(),
+                  "retouche IA : côte à côte, original et résultat ensemble, « Voir l'original » inutile")
+            dz_.b_cote.setChecked(False)
+            verif(dz_.vue.forme == (300, 400) and not dz_.vue.zones_visibles and dz_.b_avant.isEnabled(),
+                  "retouche IA : côte à côte décoché, retour au résultat seul")
+            from moteur import zones_ia as _Z
+            _o2 = _grand.copy(); _r2 = _grand.copy(); _r2[60:120, 270:310, :3] = 40     # lutin dans la zone
+            verif(not _Z.change_hors_zones(_o2, _r2, [[(250, 50), (330, 50), (330, 130), (250, 130)]]),
+                  "retouche IA, zones : objet posé dans la zone, pas d'avertissement")
         else:
             verif(_r is not None and tuple(_r[200, 100, :3]) == (255, 0, 0),
                   "retouche IA, zones : case décochée, le résultat de l'IA est gardé partout (déplacer un objet)")

@@ -726,6 +726,14 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.141
+- Retouche avec l'IA, comparaison : le résultat s'affiche sans les zones par-dessus (elles cachaient ce que l'IA
+  avait posé). « Voir l'original » montre l'original tant qu'on appuie, puis revient au résultat ; en « Côte à
+  côte », l'original (avec ses zones) est à gauche et le résultat à droite, sans mélange d'images.
+- Zones : la consigne demande que ce qui est placé soit centré dans le cadre et l'occupe sur presque toute sa
+  hauteur (sauf consigne contraire). Si l'IA pose quand même quelque chose à côté de la zone, PhilPDF le dit :
+  cette partie est écartée par « Ne rien changer hors des zones » et le résultat peut être incomplet.
+
 0.9.140
 - Retouche avec l'IA, zones entourées : on envoie à Gemini, comme on le ferait à la main, l'image sans cadres et la
   même avec les cadres numérotés, et pour chaque cadre « sur l'image sans cadres, à l'endroit exact du cadre ».
