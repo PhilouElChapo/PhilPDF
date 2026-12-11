@@ -188,6 +188,10 @@ px = _I.open(_io.BytesIO(r_)).convert("RGB").getpixel((5, 5))
 verifie(px == (245, 55, 225), f"image : Gemini renvoie l'image modifiée ({px})")
 verifie(ETAT["image"]["images"] == 2 and "cadre 1 (rouge) : le ciel en orage" in ETAT["image"]["texte"] and "endroit exact" in ETAT["image"]["texte"]
         and "IMAGE" in ETAT["image"]["modalites"] and "léger" in ETAT["image"]["texte"], "image : zones et consigne envoyées")
+cons2 = styles_ia.consigne_complete("", "marquee", False, None, reference=True)
+ia.retoucher_image({"clef_gemini": "CLEF-G"}, _b.getvalue(), cons2, reference_png=_b.getvalue())
+verifie(ETAT["image"]["images"] == 2 and "deuxième image est une image de référence" in ETAT["image"]["texte"]
+        and "place l'objet montré par l'image de référence" in ETAT["image"]["texte"], "image : image de référence envoyée")
 try:
     ia.retoucher_image({"clef_claude": "x"}, _b.getvalue(), "x"); verifie(False, "sans clef Gemini")
 except ia.ErreurIA as e:

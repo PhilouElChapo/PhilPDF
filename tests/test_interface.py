@@ -1337,11 +1337,11 @@ from app import ia as _ia_mod
 from PySide6.QtCore import QPointF as _QPF
 _grand = _np.full((300, 400, 4), 230, _np.uint8); _grand[:, :, 3] = 255
 _envois = []
-def _faux_gemini(params, png_, consigne, zones_png=None, delai=240):
+def _faux_gemini(params, png_, consigne, zones_png=None, delai=240, reference_png=None):
     from PIL import Image as _I
     import io as _io
     im = _np.array(_I.open(_io.BytesIO(png_)).convert("RGBA")); im[:, :, 0] = 255; im[:, :, 1:3] = 0
-    _envois.append((im.shape[:2], consigne, zones_png is not None))
+    _envois.append((im.shape[:2], consigne, zones_png is not None, reference_png))
     b = _io.BytesIO(); _I.fromarray(im).save(b, "PNG"); return b.getvalue()
 _rt0 = _ia_mod.retoucher_image; _ia_mod.retoucher_image = _faux_gemini
 _cl0 = _ia_mod.nettoyer_clef; _ia_mod.nettoyer_clef = lambda c: "x"
@@ -1377,6 +1377,19 @@ try:
             dz_.b_cote.setChecked(False)
             verif(dz_.vue.forme == (300, 400) and not dz_.vue.zones_visibles and dz_.b_avant.isEnabled(),
                   "retouche IA : côte à côte décoché, retour au résultat seul")
+            # image de référence : jointe en dernier, la consigne dit de reproduire l'objet à l'identique
+            from PySide6.QtGui import QImage as _QI
+            _qref = _QI(30, 60, _QI.Format_RGB32); _qref.fill(0x228833)
+            dz_._poser_reference(_qref)
+            verif(dz_.reference is not None and dz_.l_ref.isVisibleTo(dz_) and dz_.b_ref_sup.isVisibleTo(dz_),
+                  "retouche IA : image de référence jointe, vignette affichée")
+            _envois.clear(); dz_.vue.zones[0]["consigne"] = ""; dz_.consigne.setPlainText("")
+            dz_.envoyer(); dz_.tache.wait(20000); app.processEvents(); app.processEvents()
+            verif(_envois and _envois[0][3] and _envois[0][3][:4] == b"\x89PNG" and "troisième image est une image de référence" in _envois[0][1]
+                  and "à l'identique" in _envois[0][1] and "cadre 1 (rouge) : place l'objet montré par l'image de référence" in _envois[0][1],
+                  "retouche IA : la référence part en troisième image, « reproduis cet objet à l'identique » dans le cadre")
+            dz_._poser_reference(None)
+            verif(dz_.reference is None and not dz_.l_ref.isVisibleTo(dz_), "retouche IA : image de référence retirée")
             from moteur import zones_ia as _Z
             _o2 = _grand.copy(); _r2 = _grand.copy(); _r2[60:120, 270:310, :3] = 40     # lutin dans la zone
             verif(not _Z.change_hors_zones(_o2, _r2, [[(250, 50), (330, 50), (330, 130), (250, 130)]]),

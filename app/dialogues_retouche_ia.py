@@ -134,15 +134,16 @@ class TacheIA(QThread):
     fini = Signal(object, str)
     info = Signal(str)
 
-    def __init__(self, params, image_png, consigne, zones_png):
+    def __init__(self, params, image_png, consigne, zones_png, reference_png=None):
         super().__init__()
         self.args = (params, image_png, consigne, zones_png)
+        self.reference = reference_png
 
     def run(self):
         from . import ia
         ia.suivre(self.info.emit)
         try:
-            self.fini.emit(ia.retoucher_image(*self.args), "")
+            self.fini.emit(ia.retoucher_image(*self.args, reference_png=self.reference), "")
         except Exception as e:
             self.fini.emit(None, str(e))
 
@@ -257,6 +258,28 @@ class DialogueRetoucheIA(QDialog):
         self.b_eff_zones.clicked.connect(self._effacer_zones)
         d.addWidget(self.b_eff_zones)
         self.vue.zones_changees.connect(self._maj_zones)
+        # image de reference : un objet a reproduire (dupliquer) dans la photo, a l'identique
+        self.reference = None
+        hr = QHBoxLayout()
+        self.b_ref = QPushButton(_("Image de référence..."))
+        self.b_ref.setToolTip(_("Joignez une image qui montre l'objet à reproduire (dupliquer) dans la photo : l'IA le "
+                                "recopie à l'identique au lieu d'en inventer un. Dites où dans la consigne ou dans les "
+                                "zones (« place l'objet de l'image de référence »)."))
+        self.b_ref.clicked.connect(self._choisir_reference)
+        hr.addWidget(self.b_ref)
+        self.l_ref = QLabel()
+        self.l_ref.setFixedSize(48, 48)
+        self.l_ref.setStyleSheet("border:1px solid #ccc;background:#fafafa")
+        self.l_ref.setAlignment(Qt.AlignCenter)
+        self.l_ref.setVisible(False)
+        hr.addWidget(self.l_ref)
+        self.b_ref_sup = QPushButton(_("Retirer"))
+        self.b_ref_sup.setToolTip(_("Ne plus joindre d'image de référence"))
+        self.b_ref_sup.clicked.connect(lambda: self._poser_reference(None))
+        self.b_ref_sup.setVisible(False)
+        hr.addWidget(self.b_ref_sup)
+        hr.addStretch(1)
+        d.addLayout(hr)
         d.addStretch(1)
         hb2 = QHBoxLayout()
         self.b_env = QPushButton(_("Envoyer à Gemini"))
@@ -353,11 +376,51 @@ class DialogueRetoucheIA(QDialog):
         self._maj_zones()
         self.vue.update()
 
+    # ---- image de reference
+    def _choisir_reference(self):
+        from PySide6.QtWidgets import QApplication, QFileDialog
+        presse = QApplication.clipboard().image()
+        if not presse.isNull() and QMessageBox.question(
+                self, self.windowTitle(), _("Une image est dans le presse-papiers : la prendre comme référence ?"),
+                QMessageBox.Yes | QMessageBox.No) == QMessageBox.Yes:
+            self._poser_reference(presse)
+            return
+        f, _f = QFileDialog.getOpenFileName(self, _("Image de référence"), self.params.get("dossier_reference", ""),
+                                            _("Images") + " (*.png *.jpg *.jpeg *.webp *.bmp *.gif)")
+        if not f:
+            return
+        import os
+        self.params["dossier_reference"] = os.path.dirname(f)
+        q = QImage(f)
+        if q.isNull():
+            QMessageBox.warning(self, self.windowTitle(), _("Cette image ne peut pas être lue."))
+            return
+        self._poser_reference(q)
+
+    def _poser_reference(self, q):
+        """q : QImage (ou None pour retirer). Gardee en PNG, au plus 1536 px de cote."""
+        from PySide6.QtCore import QBuffer, QIODevice
+        from PySide6.QtGui import QPixmap
+        if q is None:
+            self.reference = None
+        else:
+            if max(q.width(), q.height()) > 1536:
+                q = q.scaled(1536, 1536, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            buf = QBuffer()
+            buf.open(QIODevice.WriteOnly)
+            q.save(buf, "PNG")
+            self.reference = bytes(buf.data())
+            self.l_ref.setPixmap(QPixmap.fromImage(q).scaled(46, 46, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        on = self.reference is not None
+        self.l_ref.setVisible(on)
+        self.b_ref_sup.setVisible(on)
+        self.b_ref.setText(_("Changer l'image de référence...") if on else _("Image de référence..."))
+
     # ---- envoi et resultat
     def envoyer(self):
         texte = self.consigne.toPlainText().strip()
         zones = self.vue.zones if self.c_zones.isChecked() else []
-        if not texte and not any(z["consigne"] for z in zones):
+        if not texte and not any(z["consigne"] for z in zones) and self.reference is None:
             QMessageBox.information(self, self.windowTitle(), _("Choisissez un style ou écrivez une consigne."))
             return
         from . import ia
@@ -368,7 +431,7 @@ class DialogueRetoucheIA(QDialog):
         from moteur import retouche as R
         envoi = R.reduire(self.img, 2048)
         consigne = styles_ia.consigne_complete(texte, "legere" if self.r_leg.isChecked() else "marquee",
-                                               self.c_garder.isChecked(), zones)
+                                               self.c_garder.isChecked(), zones, reference=self.reference is not None)
         zones_png = None
         if zones:
             self.vue.img = envoi if envoi.shape == self.img.shape else self.img
@@ -386,7 +449,7 @@ class DialogueRetoucheIA(QDialog):
         self._tic()
         self.chrono.start()
         self._zones_envoyees = [z for z in zones] if zones and self.c_proteger.isChecked() else []
-        self.tache = TacheIA(self.params, png(envoi), consigne, zones_png)
+        self.tache = TacheIA(self.params, png(envoi), consigne, zones_png, self.reference)
         _EN_COURS.add(self.tache)                    # vit jusqu'au bout, meme si la fenetre est fermee pendant l'attente
         self.tache.finished.connect(lambda t=self.tache: _EN_COURS.discard(t))
         self.tache.info.connect(self._ajouter_suivi)

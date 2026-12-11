@@ -726,6 +726,12 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.142
+- Retouche avec l'IA : bouton « Image de référence… ». On joint une image (fichier, ou celle du presse-papiers)
+  qui montre l'objet à reproduire, à dupliquer, dans la photo : Gemini le recopie à l'identique (forme, couleurs,
+  détails, style) au lieu d'en inventer un nouveau à chaque demande. On dit où dans la consigne ou dans les zones ;
+  une zone sans consigne reçoit « place l'objet montré par l'image de référence ». Vignette et bouton « Retirer ».
+
 0.9.141
 - Retouche avec l'IA, comparaison : le résultat s'affiche sans les zones par-dessus (elles cachaient ce que l'IA
   avait posé). « Voir l'original » montre l'original tant qu'on appuie, puis revient au résultat ; en « Côte à

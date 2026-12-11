@@ -68,9 +68,11 @@ def styles():
     ]
 
 
-def consigne_complete(texte, intensite="marquee", garder=True, zones=None):
-    """Texte final envoye a Gemini : consigne + intensite + fidelite + zones + format de reponse."""
-    morceaux = [texte.strip()]
+def consigne_complete(texte, intensite="marquee", garder=True, zones=None, reference=False):
+    """Texte final envoye a Gemini : consigne + intensite + fidelite + zones + image de reference + format de reponse.
+    reference : une image de plus est jointe, en dernier, qui montre l'objet a reproduire (dupliquer)."""
+    defaut = _("place l'objet montré par l'image de référence") if reference else ""
+    morceaux = [texte.strip() or (defaut if not zones else "")]
     if intensite == "legere":
         morceaux.append(_("Effet léger et subtil : l'image doit rester proche de l'original."))
     if garder:
@@ -78,12 +80,13 @@ def consigne_complete(texte, intensite="marquee", garder=True, zones=None):
     if zones:
         # comme on le fait a la main dans Gemini : l'image sans cadres, la meme avec les cadres, et pour chaque cadre
         # « sur l'image sans cadres, a l'endroit exact du cadre »
-        lignes = [_("Je t'envoie deux images. La première est la photo à modifier, sans cadres. La deuxième est la même "
-                    "photo, sur laquelle j'ai tracé des cadres numérotés pour te montrer des endroits précis.")]
+        lignes = [_("La première image est la photo à modifier, sans cadres. La deuxième est la même photo, sur laquelle "
+                    "j'ai tracé des cadres numérotés pour te montrer des endroits précis.")]
         lignes.append(_("Modifie la première image (celle sans cadres), à l'endroit exact où se trouve chaque cadre sur "
                         "la deuxième image :"))
         for i, z in enumerate(zones, 1):
-            lignes.append("  " + _("cadre {n} ({c}) : {t}", n=i, c=z["couleur_nom"], t=z["consigne"] or texte.strip()))
+            quoi = z["consigne"] or texte.strip() or defaut
+            lignes.append("  " + _("cadre {n} ({c}) : {t}", n=i, c=z["couleur_nom"], t=quoi))
         lignes.append(_("Sauf si la consigne dit autrement, ce que tu places est centré dans son cadre et l'occupe "
                         "largement (sur presque toute sa hauteur), sans en sortir."))
         lignes.append(_("Ce que tu places doit tenir dans son cadre, à une taille et une perspective cohérentes avec la "
@@ -91,6 +94,15 @@ def consigne_complete(texte, intensite="marquee", garder=True, zones=None):
                         "ailleurs dans la photo. Les cadres et leurs numéros servent seulement à indiquer les endroits : "
                         "ils ne doivent pas apparaître dans le résultat. Ailleurs, ne change rien."))
         morceaux.append("\n".join(lignes))
+    if reference:
+        rang = _("troisième") if zones else _("deuxième")
+        morceaux.append(_("La {rang} image est une image de référence : elle montre l'objet à reproduire. Reproduis cet "
+                          "objet à l'identique (forme, couleurs, détails, matière, style), sans le réinventer, là où la "
+                          "consigne le demande, à la taille, dans la perspective et sous la lumière de la photo. Elle "
+                          "sert seulement à montrer l'objet : le reste de cette image n'apparaît pas dans le résultat.",
+                          rang=rang))
+    if zones:
         morceaux.append(_("Renvoie la première image modifiée, sans aucun cadre, même cadrage."))
-        return "\n\n".join(m for m in morceaux if m)
+    else:
+        morceaux.append(_("Renvoie seulement la première image, modifiée, même cadrage."))
     return "\n\n".join(m for m in morceaux if m)

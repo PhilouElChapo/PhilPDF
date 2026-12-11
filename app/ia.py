@@ -354,7 +354,7 @@ def modeles_image_gemini(clef):
     return _modeles_trouves["gemini_image"]
 
 
-def retoucher_image(params, png, consigne, zones_png=None, delai=240):
+def retoucher_image(params, png, consigne, zones_png=None, delai=240, reference_png=None):
     """Envoie l'image (PNG) et la consigne a Gemini, qui renvoie l'image modifiee (octets PNG ou JPEG).
     zones_png : la meme image avec les zones entourees et numerotees (la consigne dit quoi faire de chacune).
     Claude ne sait pas produire d'image : seul Gemini est utilise ici."""
@@ -365,6 +365,9 @@ def retoucher_image(params, png, consigne, zones_png=None, delai=240):
     parts = [{"inline_data": {"mime_type": mime, "data": base64.b64encode(png).decode()}}]
     if zones_png:
         parts.append({"inline_data": {"mime_type": "image/png", "data": base64.b64encode(zones_png).decode()}})
+    if reference_png:                   # image de reference (objet a reproduire), en dernier
+        mr = "image/jpeg" if reference_png[:2] == b"\xff\xd8" else "image/png"
+        parts.append({"inline_data": {"mime_type": mr, "data": base64.b64encode(reference_png).decode()}})
     parts.append({"text": consigne})
     corps = {"contents": [{"role": "user", "parts": parts}],
              "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}}
@@ -373,12 +376,12 @@ def retoucher_image(params, png, consigne, zones_png=None, delai=240):
     rapporter(_("Recherche des modèles d'image proposés par votre clef Gemini..."))
     liste = modeles_image_gemini(clef)[:4]
     rapporter(_("Modèles à essayer, dans l'ordre : {l}", l=", ".join(liste)))
-    poids = len(png) + len(zones_png or b"")
+    poids = len(png) + len(zones_png or b"") + len(reference_png or b"")
     refus = []
     for modele in liste:
         rapporter(_("→ Envoi à {m} : image {t}{z}, consigne de {n} caractères. Gemini travaille "
                     "(souvent 10 à 60 s)...", m=modele, t=_taille(poids),
-                    z=_(" + plan des zones") if zones_png else "", n=len(consigne)))
+                    z=(_(" + plan des zones") if zones_png else "") + (_(" + image de référence") if reference_png else ""), n=len(consigne)))
         try:
             t0 = time.monotonic()
             d = _http(f"{GEMINI_API}/models/{modele}:generateContent?key={clef}", corps, delai=delai)
