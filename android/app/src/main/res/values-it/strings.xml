@@ -294,7 +294,6 @@
     <string name="groupe_annoter">Annota</string>
     <string name="groupe_effacer">Cancella</string>
     <string name="groupe_formulaire">Modulo</string>
-    <string name="aide_effacer_zone">Disegni la zona da cancellare: testo, immagini e linee della pagina vengono tolti lì (come il ritocco «cancella» su Windows). «Annulla» li ripristina.</string>
     <string name="gomme_rien">Qui non c\'è nessuna annotazione. Per cancellare il contenuto della pagina: Cancella &gt; «Cancella una zona della pagina».</string>
     <string name="champ_signature_nom">Firma</string>
     <string name="nom_auto">vuoto = nome preso dal testo vicino</string>
@@ -1144,4 +1143,17 @@
     <string name="apercu_document">Anteprima del documento</string>
     <string name="apercu_document_aide">Tocca l\'anteprima per vederla in grande; cambia tema o colore se qualcosa non ti piace.</string>
     <string name="apercu_document_rien">Non è ancora stato creato nulla: cambia tema o colore, oppure di\' «Sì, fai».</string>
+    <string name="effacer_remplir">Riempire la zona cancellata con:</string>
+    <string name="effacer_fond_auto">Colore dello sfondo (automatico)</string>
+    <string name="effacer_blanc">Bianco</string>
+    <string name="effacer_autre_couleur">Altro colore…</string>
+    <string name="effacer_reconstituer">Ricostruire lo sfondo</string>
+    <string name="effacer_pipette">Prendere un colore dalla pagina</string>
+    <string name="effacer_pipette_attente">Tocchi la pagina per prenderne il colore</string>
+    <string name="effacer_pipette_prise">Colore preso: le prossime zone cancellate ne saranno riempite.</string>
+    <string name="effacer_aide_fond">La zona prende il colore che la circonda (sfondo colorato, riquadro, carta colorata).</string>
+    <string name="effacer_aide_blanc">La zona diventa bianca.</string>
+    <string name="effacer_aide_couleur">La zona è riempita con il colore scelto.</string>
+    <string name="effacer_aide_reconstituer">Lo sfondo viene rifatto dai pixel vicini: sfumatura, carta ingiallita, foto o scansione, senza stacchi.</string>
+    <string name="aide_effacer_zone">Disegni la zona da cancellare: testo, immagini e linee della pagina vengono tolti lì, senza riquadro nero. La zona prende il colore dello sfondo, il bianco, un altro colore o lo sfondo ricostruito (scelta qui sopra). «Annulla» li ripristina.</string>
 </resources>

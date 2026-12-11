@@ -10,6 +10,13 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.33
+- Effacer une zone de la page : on choisit de quoi remplir la zone effacée, comme sous Windows. « Couleur du fond
+  (automatique) », par défaut, reprend la couleur qui entoure la zone (fond coloré, encadré, papier teinté) ;
+  « Blanc » ; « Autre couleur… » avec la palette ou une pipette (toucher la page prend sa couleur) ; « Reconstituer
+  le fond » refait le fond à partir des pixels voisins (dégradé, papier jauni, photo, scan), sans cassure. Le choix
+  est gardé sur l'appareil. « Annuler » remet la zone d'un coup.
+
 1.27.32
 - Document créé (assistant et Résumé IA), thème « Fiche pratique » plus vivant : sections sur un fond teinté avec
   un trait de couleur, puces carrées et mots en gras dans la couleur, encadrés bordés, filets assortis. Thème
@@ -718,6 +725,13 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.137
+- Effacer une zone de la page : la barre « Modifier » propose « Remplir : » avec « Couleur du fond (automatique) »
+  (par défaut : la zone prend la couleur qui l'entoure, plus de rectangle blanc sur un fond coloré), « Blanc »,
+  « Autre couleur… » (fenêtre des couleurs, avec « Choisir une couleur à l'écran » comme pipette) et « Reconstituer
+  le fond » (refait à partir des pixels voisins : dégradé, papier jauni, photo, scan). Le choix est gardé sur le
+  poste. Même chose sous Android. Ctrl+Z annule.
 
 0.9.136
 - Nouvel outil « Effacer une zone de la page », comme sous Android : on trace un rectangle, tout ce qu'il couvre

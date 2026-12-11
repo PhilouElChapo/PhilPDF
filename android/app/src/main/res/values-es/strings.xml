@@ -294,7 +294,6 @@
     <string name="groupe_annoter">Anotar</string>
     <string name="groupe_effacer">Borrar</string>
     <string name="groupe_formulaire">Formulario</string>
-    <string name="aide_effacer_zone">Dibuje la zona a borrar: el texto, las imágenes y las líneas de la página se quitan ahí (como el retoque «borrar» en Windows). «Deshacer» los recupera.</string>
     <string name="gomme_rien">Aquí no hay ninguna anotación. Para borrar el contenido de la página: Borrar &gt; «Borrar una zona de la página».</string>
     <string name="champ_signature_nom">Firma</string>
     <string name="nom_auto">vacío = nombre tomado del texto cercano</string>
@@ -1144,4 +1143,17 @@
     <string name="apercu_document">Vista previa del documento</string>
     <string name="apercu_document_aide">Toque la vista previa para verla en grande; cambie el tema o el color si algo no le gusta.</string>
     <string name="apercu_document_rien">Aún no se ha creado nada: cambie el tema o el color, o diga «Sí, hacerlo».</string>
+    <string name="effacer_remplir">Rellenar la zona borrada con:</string>
+    <string name="effacer_fond_auto">Color del fondo (automático)</string>
+    <string name="effacer_blanc">Blanco</string>
+    <string name="effacer_autre_couleur">Otro color…</string>
+    <string name="effacer_reconstituer">Reconstruir el fondo</string>
+    <string name="effacer_pipette">Tomar un color de la página</string>
+    <string name="effacer_pipette_attente">Toque la página para tomar su color</string>
+    <string name="effacer_pipette_prise">Color tomado: las próximas zonas borradas se rellenarán con él.</string>
+    <string name="effacer_aide_fond">La zona toma el color que la rodea (fondo de color, recuadro, papel tintado).</string>
+    <string name="effacer_aide_blanc">La zona queda blanca.</string>
+    <string name="effacer_aide_couleur">La zona se rellena con el color elegido.</string>
+    <string name="effacer_aide_reconstituer">El fondo se rehace a partir de los píxeles vecinos: degradado, papel amarillento, foto o escaneo, sin cortes.</string>
+    <string name="aide_effacer_zone">Dibuje la zona a borrar: el texto, las imágenes y las líneas de la página se quitan ahí, sin recuadro negro. La zona toma el color del fondo, blanco, otro color o el fondo reconstruido (opción de arriba). «Deshacer» los recupera.</string>
 </resources>

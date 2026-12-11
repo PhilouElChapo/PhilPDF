@@ -295,7 +295,6 @@
     <string name="groupe_annoter">Annotate</string>
     <string name="groupe_effacer">Erase</string>
     <string name="groupe_formulaire">Form</string>
-    <string name="aide_effacer_zone">Draw the area to erase: the text, images and lines of the page are removed there (like the “erase” retouch on Windows). “Undo” puts them back.</string>
     <string name="gomme_rien">No annotation here. To erase the page content: Erase > “Erase an area of the page”.</string>
     <string name="champ_signature_nom">Signature</string>
     <string name="nom_auto">empty = name taken from the nearby text</string>
@@ -1145,4 +1144,17 @@
     <string name="apercu_document">Document preview</string>
     <string name="apercu_document_aide">Tap the preview to see it full size; change the theme or colour if something doesn\'t suit you.</string>
     <string name="apercu_document_rien">Nothing is created yet: change the theme or colour, or say “Yes, do it”.</string>
+    <string name="effacer_remplir">Fill the erased area with:</string>
+    <string name="effacer_fond_auto">Background colour (automatic)</string>
+    <string name="effacer_blanc">White</string>
+    <string name="effacer_autre_couleur">Other colour…</string>
+    <string name="effacer_reconstituer">Rebuild the background</string>
+    <string name="effacer_pipette">Pick a colour on the page</string>
+    <string name="effacer_pipette_attente">Touch the page to pick its colour</string>
+    <string name="effacer_pipette_prise">Colour picked: the next erased areas will be filled with it.</string>
+    <string name="effacer_aide_fond">The area takes the colour around it (coloured background, box, tinted paper).</string>
+    <string name="effacer_aide_blanc">The area becomes white.</string>
+    <string name="effacer_aide_couleur">The area is filled with the chosen colour.</string>
+    <string name="effacer_aide_reconstituer">The background is rebuilt from the neighbouring pixels: gradient, yellowed paper, photo or scan, seamlessly.</string>
+    <string name="aide_effacer_zone">Draw the area to erase: the text, images and lines of the page are removed there, with no black box. The area takes the background colour, white, another colour or the rebuilt background (choice above). “Undo” puts them back.</string>
 </resources>

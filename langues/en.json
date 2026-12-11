@@ -3383,5 +3383,12 @@
  "Tracez un rectangle : tout ce qu'il couvre (texte, images, dessins) disparaît du fichier et la zone devient blanche, comme sous Android. Pour cacher sous un pavé noir : Biffer.": "Draw a rectangle: everything it covers (text, images, drawings) disappears from the file and the area becomes blank, as on Android. To hide under a black box: Redact.",
  "Effacer une zone": "Erase an area",
  "Tracez la zone à effacer : texte, images et dessins disparaissent, la zone devient blanche": "Draw the area to erase: text, images and drawings disappear, the area becomes blank",
- "Zone effacée (Ctrl+Z pour annuler)": "Area erased (Ctrl+Z to undo)"
+ "Zone effacée (Ctrl+Z pour annuler)": "Area erased (Ctrl+Z to undo)",
+ "Remplir :": "Fill:",
+ "Couleur du fond (automatique)": "Background colour (automatic)",
+ "Reconstituer le fond": "Rebuild the background",
+ "Couleur du fond : celle qui entoure la zone. Reconstituer : le fond est refait à partir des pixels voisins (dégradé, papier jauni, photo, scan).": "Background colour: the one around the area. Rebuild: the background is redone from the neighbouring pixels (gradient, yellowed paper, photo, scan).",
+ "Couleur de remplissage (pipette comprise)": "Fill colour (eyedropper included)",
+ "Couleur de remplissage": "Fill colour",
+ "Tracez un rectangle : tout ce qu'il couvre (texte, images, dessins) disparaît du fichier. La zone prend la couleur du fond (ou blanc, une autre couleur, ou le fond reconstitué), comme sous Android. Pour cacher sous un pavé noir : Biffer.": "Draw a rectangle: everything it covers (text, images, drawings) is removed from the file. The area takes the background colour (or white, another colour, or the rebuilt background), as on Android. To hide under a black box: Redact."
 }

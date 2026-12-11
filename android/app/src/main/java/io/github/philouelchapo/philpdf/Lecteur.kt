@@ -971,7 +971,7 @@ private fun ImagePage(etat: EtatLecteur, n: Int, largeurPx: Int, w: Float, h: Fl
     var trace by remember { mutableStateOf<List<Offset>>(emptyList()) }
     val r = etat.annot
     Box(modifier.aspectRatio((w / h).coerceIn(0.1f, 10f)).background(Color.White)
-        .then(if (!marques) Modifier else Modifier.pointerInput(r.outil, n, etat.deplacement, etat.champDepl) {
+        .then(if (!marques) Modifier else Modifier.pointerInput(r.outil, n, etat.deplacement, etat.champDepl, r.pipette) {
             val k = { o: Offset -> com.artifex.mupdf.fitz.Point(o.x * w / size.width, o.y * w / size.width) }
             val cd = etat.champDepl
             if (cd != null) {
@@ -1016,6 +1016,17 @@ private fun ImagePage(etat: EtatLecteur, n: Int, largeurPx: Int, w: Float, h: Fl
                         c.consume()
                     }
                 }
+                return@pointerInput
+            }
+            // Effacer une zone, pipette : toucher la page prend sa couleur pour remplir les zones effacees
+            if (r.outil == Outil.EFFACER_ZONE && r.pipette) {
+                detectTapGestures(onTap = { o ->
+                    portee.launch {
+                        d.couleurA(n, k(o))?.let { r.couleurRemplissage = it; r.remplissage = "couleur"; r.garderEffacer(ctx) }
+                        r.pipette = false
+                        etat.message = ctx.getString(R.string.effacer_pipette_prise)
+                    }
+                })
                 return@pointerInput
             }
             when (r.outil) {
@@ -1160,7 +1171,8 @@ private fun ImagePage(etat: EtatLecteur, n: Int, largeurPx: Int, w: Float, h: Fl
                                     true
                                 }
                                 Outil.EFFACER_ZONE -> d.effacerZone(n, com.artifex.mupdf.fitz.Rect(minOf(pts.first().x, pts.last().x),
-                                    minOf(pts.first().y, pts.last().y), maxOf(pts.first().x, pts.last().x), maxOf(pts.first().y, pts.last().y)))
+                                    minOf(pts.first().y, pts.last().y), maxOf(pts.first().x, pts.last().x), maxOf(pts.first().y, pts.last().y)),
+                                    r.remplissage, r.couleurRemplissage)
                                 Outil.CHAMP_LISTE -> {
                                     val a = pts.first(); val b = pts.last()
                                     etat.nouvelleListe = n to com.artifex.mupdf.fitz.Rect(minOf(a.x, b.x), minOf(a.y, b.y),

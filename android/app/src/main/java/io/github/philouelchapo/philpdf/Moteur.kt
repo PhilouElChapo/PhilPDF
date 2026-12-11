@@ -1557,13 +1557,103 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
         return n
     }
 
-    /** Effacer le contenu de la page dans la zone (texte, images, traits), comme la retouche « effacer » de Windows. */
-    suspend fun effacerZone(n: Int, r: Rect): Boolean = operation("Effacer") { p ->
+    /** Effacer le contenu de la page dans la zone (texte, images, traits), comme « Effacer une zone » de Windows ; la
+     *  zone est ensuite remplie selon « mode » (voir EffacerFond) : couleur du fond, blanc, couleur choisie (0xRRGGBB)
+     *  ou fond reconstitue. Une seule etape annulable. */
+    suspend fun effacerZone(n: Int, r0: Rect, mode: String = "fond", couleur: Int? = null): Boolean = operation("Effacer") { p ->
         surPage(p, n) { page ->
+            val bp = page.bounds
+            val r = Rect(maxOf(r0.x0, bp.x0), maxOf(r0.y0, bp.y0), minOf(r0.x1, bp.x1), minOf(r0.y1, bp.y1))
+            if (r.x1 - r.x0 < 1f || r.y1 - r.y0 < 1f) return@surPage false
+            // le remplissage deborde d'un demi-point : pas de liseré blanc au bord (pixels d'image coupes)
+            val large = Rect(maxOf(r.x0 - 0.5f, bp.x0), maxOf(r.y0 - 0.5f, bp.y0), minOf(r.x1 + 0.5f, bp.x1), minOf(r.y1 + 0.5f, bp.y1))
+            var m = if (mode in EffacerFond.MODES) mode else "fond"
+            var png: ByteArray? = null
+            var fill: Int? = null
+            if (m == "reconstituer") {
+                png = try { fondReconstitue(page, large) } catch (e: Exception) { Journal.ecrire("effacer", e.toString()); null }
+                if (png == null) m = "fond"
+            }
+            if (m == "fond") {
+                fill = couleurDuFond(page, r)
+                if (((fill shr 16) and 255) > 251 && ((fill shr 8) and 255) > 251 && (fill and 255) > 251) fill = null   // fond blanc
+            } else if (m == "couleur") fill = couleur
             val an = page.createAnnotation(PDFAnnotation.TYPE_REDACT)
             an.setRect(r)
             an.update()
             page.applyRedactions(false, PDFPage.REDACT_IMAGE_PIXELS, PDFPage.REDACT_LINE_ART_REMOVE_IF_COVERED, PDFPage.REDACT_TEXT_REMOVE)
+            // repere de la page affichee (y vers le bas) -> repere PDF (pages tournees comprises)
+            val inv = page.getTransform().invert()
+            fun f(v: Float) = String.format(java.util.Locale.US, "%.4f", v)
+            val cm = "${f(inv.a)} ${f(inv.b)} ${f(inv.c)} ${f(inv.d)} ${f(inv.e)} ${f(inv.f)} cm"
+            val lw = large.x1 - large.x0; val lh = large.y1 - large.y0
+            if (png != null) {
+                val res = Pagination.ressources(p, page)
+                val xo = Pagination.dico(p, res, "XObject")
+                val nm = Pagination.nom(xo, "PhilEf")
+                val img = com.artifex.mupdf.fitz.Image(png)
+                try { xo.put(nm, p.addImage(img)) } finally { img.destroy() }
+                Pagination.ajouterFlux(p, page, "q $cm ${f(lw)} 0 0 ${f(-lh)} ${f(large.x0)} ${f(large.y1)} cm /$nm Do Q\n")
+            } else if (fill != null) {
+                Pagination.ajouterFlux(p, page, "q $cm ${Pagination.rgb(fill)} ${f(large.x0)} ${f(large.y0)} ${f(lw)} ${f(lh)} re f Q\n")
+            }
+            true
+        }
+    }
+
+    /** Contenu de la page (sans les annotations) dans la zone, en pixels ARGB : pixels, largeur, hauteur, zoom et
+     *  coin haut gauche (en points) du premier pixel. */
+    private class Rendu(val px: IntArray, val w: Int, val h: Int, val z: Float, val ox: Float, val oy: Float)
+
+    private fun rendreZone(page: PDFPage, zone0: Rect, maxPx: Float): Rendu {
+        val bp = page.bounds
+        val zone = Rect(maxOf(zone0.x0, bp.x0), maxOf(zone0.y0, bp.y0), minOf(zone0.x1, bp.x1), minOf(zone0.y1, bp.y1))
+        val z = minOf(4f, maxOf(1f, kotlin.math.sqrt(maxPx / maxOf(1f, (zone.x1 - zone.x0) * (zone.y1 - zone.y0)))))
+        val x0 = kotlin.math.floor(zone.x0 * z); val y0 = kotlin.math.floor(zone.y0 * z)
+        val w = maxOf(1, kotlin.math.ceil(zone.x1 * z - x0).toInt()); val h = maxOf(1, kotlin.math.ceil(zone.y1 * z - y0).toInt())
+        val bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        try {
+            bm.eraseColor(Color.WHITE)
+            val dev = AndroidDrawDevice(bm, 0, 0)
+            try { page.runPageContents(dev, Matrix(z, 0f, 0f, z, -x0, -y0), null as Cookie?); dev.close() } finally { dev.destroy() }
+            val px = IntArray(w * h)
+            bm.getPixels(px, 0, w, 0, 0, w, h)
+            return Rendu(px, w, h, z, x0 / z, y0 / z)
+        } finally { bm.recycle() }
+    }
+
+    /** Couleur (0xRRGGBB) du fond juste autour du rectangle : mediane d'un liseré exterieur de 5 points. */
+    private fun couleurDuFond(page: PDFPage, r: Rect): Int {
+        val e = 5f
+        val d = rendreZone(page, Rect(r.x0 - e, r.y0 - e, r.x1 + e, r.y1 + e), 400_000f)
+        return EffacerFond.couleurFond(d.px, d.w, d.h, Math.round((r.x0 - d.ox) * d.z), Math.round((r.y0 - d.oy) * d.z),
+            Math.round((r.x1 - d.ox) * d.z), Math.round((r.y1 - d.oy) * d.z))
+    }
+
+    /** Image PNG du fond refait dans le rectangle a partir des pixels autour. */
+    private fun fondReconstitue(page: PDFPage, r: Rect): ByteArray? {
+        val e = 6f
+        val d = rendreZone(page, Rect(r.x0 - e, r.y0 - e, r.x1 + e, r.y1 + e), 2_000_000f)
+        val x0 = maxOf(0, ((r.x0 - d.ox) * d.z).toInt()); val y0 = maxOf(0, ((r.y0 - d.oy) * d.z).toInt())
+        val x1 = minOf(d.w, kotlin.math.ceil((r.x1 - d.ox) * d.z).toInt()); val y1 = minOf(d.h, kotlin.math.ceil((r.y1 - d.oy) * d.z).toInt())
+        if (x1 <= x0 || y1 <= y0) return null
+        EffacerFond.coons(d.px, d.w, d.h, x0, y0, x1, y1)
+        val bm = Bitmap.createBitmap(d.px, y0 * d.w + x0, d.w, x1 - x0, y1 - y0, Bitmap.Config.ARGB_8888)
+        try {
+            val o = java.io.ByteArrayOutputStream()
+            bm.compress(Bitmap.CompressFormat.PNG, 100, o)
+            return o.toByteArray()
+        } finally { bm.recycle() }
+    }
+
+    /** Couleur (0xRRGGBB) de la page au point touche (pipette de « Effacer une zone »). */
+    suspend fun couleurA(n: Int, pt: Point): Int? = verrou.withLock {
+        withContext(Dispatchers.IO) {
+            val page = doc.loadPage(n) as? PDFPage ?: return@withContext null
+            try {
+                val d = rendreZone(page, Rect(pt.x - 1f, pt.y - 1f, pt.x + 1f, pt.y + 1f), 64f)
+                d.px[(d.h / 2) * d.w + d.w / 2] and 0xFFFFFF
+            } catch (_: Exception) { null } finally { page.destroy() }
         }
     }
 

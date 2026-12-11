@@ -3374,5 +3374,12 @@
  "Tracez un rectangle : tout ce qu'il couvre (texte, images, dessins) disparaît du fichier et la zone devient blanche, comme sous Android. Pour cacher sous un pavé noir : Biffer.": "Ziehen Sie ein Rechteck: Alles, was es bedeckt (Text, Bilder, Zeichnungen), verschwindet aus der Datei und der Bereich wird weiß, wie unter Android. Zum Verdecken mit schwarzem Balken: Schwärzen.",
  "Effacer une zone": "Bereich löschen",
  "Tracez la zone à effacer : texte, images et dessins disparaissent, la zone devient blanche": "Ziehen Sie den zu löschenden Bereich: Text, Bilder und Zeichnungen verschwinden, der Bereich wird weiß",
- "Zone effacée (Ctrl+Z pour annuler)": "Bereich gelöscht (Strg+Z zum Rückgängigmachen)"
+ "Zone effacée (Ctrl+Z pour annuler)": "Bereich gelöscht (Strg+Z zum Rückgängigmachen)",
+ "Remplir :": "Füllen:",
+ "Couleur du fond (automatique)": "Hintergrundfarbe (automatisch)",
+ "Reconstituer le fond": "Hintergrund wiederherstellen",
+ "Couleur du fond : celle qui entoure la zone. Reconstituer : le fond est refait à partir des pixels voisins (dégradé, papier jauni, photo, scan).": "Hintergrundfarbe: die Farbe um den Bereich. Wiederherstellen: der Hintergrund wird aus den benachbarten Pixeln neu aufgebaut (Verlauf, vergilbtes Papier, Foto, Scan).",
+ "Couleur de remplissage (pipette comprise)": "Füllfarbe (mit Pipette)",
+ "Couleur de remplissage": "Füllfarbe",
+ "Tracez un rectangle : tout ce qu'il couvre (texte, images, dessins) disparaît du fichier. La zone prend la couleur du fond (ou blanc, une autre couleur, ou le fond reconstitué), comme sous Android. Pour cacher sous un pavé noir : Biffer.": "Zeichnen Sie ein Rechteck: alles, was es abdeckt (Text, Bilder, Zeichnungen), wird aus der Datei entfernt. Der Bereich erhält die Hintergrundfarbe (oder Weiß, eine andere Farbe oder den wiederhergestellten Hintergrund), wie unter Android. Zum Verbergen unter einem schwarzen Balken: Schwärzen."
 }

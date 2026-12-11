@@ -102,6 +102,7 @@ object Icones {
         "attention" to listOf("M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", "M12 9v4M12 17h.01"),
         "erreur" to listOf("M2.0 12.0a10.0 10.0 0 1 0 20.0 0a10.0 10.0 0 1 0 -20.0 0", "M15 9l-6 6M9 9l6 6"),
         "fermer" to listOf("M6 6l12 12M18 6L6 18"),
+        "pipette" to listOf("M2 22l1-1h3l9-9", "M3 21v-3l9-9", "M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4z"),
     )
     private val cache = HashMap<String, ImageVector>()
 

@@ -294,7 +294,6 @@
     <string name="groupe_annoter">Kommentieren</string>
     <string name="groupe_effacer">Löschen</string>
     <string name="groupe_formulaire">Formular</string>
-    <string name="aide_effacer_zone">Zeichnen Sie den zu löschenden Bereich: Text, Bilder und Linien der Seite werden dort entfernt (wie die Retusche „Löschen“ unter Windows). „Rückgängig“ stellt sie wieder her.</string>
     <string name="gomme_rien">Hier ist keine Anmerkung. Um den Seiteninhalt zu löschen: Löschen &gt; „Bereich der Seite löschen“.</string>
     <string name="champ_signature_nom">Unterschrift</string>
     <string name="nom_auto">leer = Name aus dem Text daneben</string>
@@ -1144,4 +1143,17 @@
     <string name="apercu_document">Dokumentvorschau</string>
     <string name="apercu_document_aide">Tippen Sie auf die Vorschau, um sie groß zu sehen; ändern Sie Design oder Farbe, wenn Ihnen etwas nicht gefällt.</string>
     <string name="apercu_document_rien">Noch ist nichts erstellt: Ändern Sie Design oder Farbe oder sagen Sie „Ja, ausführen“.</string>
+    <string name="effacer_remplir">Gelöschten Bereich füllen mit:</string>
+    <string name="effacer_fond_auto">Hintergrundfarbe (automatisch)</string>
+    <string name="effacer_blanc">Weiß</string>
+    <string name="effacer_autre_couleur">Andere Farbe…</string>
+    <string name="effacer_reconstituer">Hintergrund wiederherstellen</string>
+    <string name="effacer_pipette">Farbe auf der Seite aufnehmen</string>
+    <string name="effacer_pipette_attente">Berühren Sie die Seite, um ihre Farbe aufzunehmen</string>
+    <string name="effacer_pipette_prise">Farbe aufgenommen: die nächsten gelöschten Bereiche werden damit gefüllt.</string>
+    <string name="effacer_aide_fond">Der Bereich erhält die umgebende Farbe (farbiger Hintergrund, Kasten, getöntes Papier).</string>
+    <string name="effacer_aide_blanc">Der Bereich wird weiß.</string>
+    <string name="effacer_aide_couleur">Der Bereich wird mit der gewählten Farbe gefüllt.</string>
+    <string name="effacer_aide_reconstituer">Der Hintergrund wird aus den benachbarten Pixeln neu aufgebaut: Verlauf, vergilbtes Papier, Foto oder Scan, ohne Bruch.</string>
+    <string name="aide_effacer_zone">Zeichnen Sie den zu löschenden Bereich: Text, Bilder und Linien der Seite werden dort entfernt, ohne schwarzen Balken. Der Bereich erhält die Hintergrundfarbe, Weiß, eine andere Farbe oder den wiederhergestellten Hintergrund (Auswahl oben). „Rückgängig“ stellt sie wieder her.</string>
 </resources>

@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -93,6 +94,23 @@ class ReglagesAnnot {
     fun couleur(o: Outil = outil): Color = couleurs[o] ?: couleurDefaut(o)
     fun choisirCouleur(c: Color) { couleurs[outil] = c }
     fun opacite(o: Outil = outil): Float = if (o == Outil.SURLIGNER) opaciteSurlignage else 1f
+    /** Effacer une zone : de quoi remplir la zone (EffacerFond.MODES), couleur choisie (0xRRGGBB), pipette en cours.
+     *  Gardes sur l'appareil, comme sous Windows. */
+    var remplissage by mutableStateOf("fond")
+    var couleurRemplissage by mutableIntStateOf(0xFFFFFF)
+    var pipette by mutableStateOf(false)
+    private var charge = false
+    fun chargerEffacer(ctx: android.content.Context) {
+        if (charge) return
+        charge = true
+        val p = ctx.getSharedPreferences("effacer_zone", android.content.Context.MODE_PRIVATE)
+        remplissage = p.getString("remplissage", "fond")?.takeIf { it in EffacerFond.MODES } ?: "fond"
+        couleurRemplissage = p.getInt("couleur", 0xFFFFFF)
+    }
+    fun garderEffacer(ctx: android.content.Context) {
+        ctx.getSharedPreferences("effacer_zone", android.content.Context.MODE_PRIVATE).edit()
+            .putString("remplissage", remplissage).putInt("couleur", couleurRemplissage).apply()
+    }
 }
 
 /** Volet (tablette) ou tiroir (telephone) « Annoter » : outils, couleur, epaisseur, opacite. */
@@ -158,6 +176,7 @@ fun PanneauAnnoter(etat: EtatLecteur, choisi: () -> Unit = {}) {
             TexteAjuste(stringResource(R.string.ordre_tabulation), 14.sp)
         }
         }
+        if (r.outil == Outil.EFFACER_ZONE) RemplissageEffacer(r, choisi)
         if (r.outil != Outil.MAIN && r.outil != Outil.GOMME && r.outil != Outil.POSER && r.outil != Outil.TEXTE && !r.outil.cadre) {
             Spacer(Modifier.height(14.dp))
             Text(stringResource(R.string.couleur), fontSize = 13.sp)
@@ -176,6 +195,42 @@ fun PanneauAnnoter(etat: EtatLecteur, choisi: () -> Unit = {}) {
         Spacer(Modifier.height(12.dp))
         Text(stringResource(aideOutil(r.outil)), fontSize = 12.sp, color = Color.Gray)
     }
+}
+
+/** Effacer une zone : remplir avec la couleur du fond (par defaut), du blanc, une autre couleur (palette ou pipette
+ *  sur la page) ou le fond reconstitue, comme sous Windows. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun RemplissageEffacer(r: ReglagesAnnot, choisi: () -> Unit) {
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) { r.chargerEffacer(ctx) }
+    Spacer(Modifier.height(14.dp))
+    Text(stringResource(R.string.effacer_remplir), fontSize = 13.sp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        listOf("fond" to R.string.effacer_fond_auto, "blanc" to R.string.effacer_blanc,
+            "couleur" to R.string.effacer_autre_couleur, "reconstituer" to R.string.effacer_reconstituer).forEach { (m, t) ->
+            FilterChip(selected = r.remplissage == m, onClick = { r.remplissage = m; r.pipette = false; r.garderEffacer(ctx) },
+                label = { Text(stringResource(t), fontSize = 12.sp) })
+        }
+    }
+    if (r.remplissage == "couleur") {
+        Palette(Color(0xFF000000.toInt() or r.couleurRemplissage)) {
+            r.couleurRemplissage = (it.value shr 32).toInt() and 0xFFFFFF; r.pipette = false; r.garderEffacer(ctx)
+        }
+        Spacer(Modifier.height(6.dp))
+        OutlinedButton(onClick = { r.pipette = true; choisi() }) {
+            Icon(Icones.get("pipette", ROUGE), null, tint = Color.Unspecified)
+            Spacer(Modifier.width(8.dp))
+            TexteAjuste(stringResource(if (r.pipette) R.string.effacer_pipette_attente else R.string.effacer_pipette), 13.sp)
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+    Text(stringResource(when (r.remplissage) {
+        "blanc" -> R.string.effacer_aide_blanc
+        "couleur" -> R.string.effacer_aide_couleur
+        "reconstituer" -> R.string.effacer_aide_reconstituer
+        else -> R.string.effacer_aide_fond
+    }), fontSize = 12.sp, color = Color.Gray)
 }
 
 fun aideOutil(o: Outil): Int = when {

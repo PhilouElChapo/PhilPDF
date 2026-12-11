@@ -3374,5 +3374,12 @@
  "Tracez un rectangle : tout ce qu'il couvre (texte, images, dessins) disparaît du fichier et la zone devient blanche, comme sous Android. Pour cacher sous un pavé noir : Biffer.": "Trace un rectángulo: todo lo que cubre (texto, imágenes, dibujos) desaparece del archivo y la zona queda en blanco, como en Android. Para ocultar bajo un recuadro negro: Tachar.",
  "Effacer une zone": "Borrar una zona",
  "Tracez la zone à effacer : texte, images et dessins disparaissent, la zone devient blanche": "Trace la zona a borrar: el texto, las imágenes y los dibujos desaparecen, la zona queda en blanco",
- "Zone effacée (Ctrl+Z pour annuler)": "Zona borrada (Ctrl+Z para deshacer)"
+ "Zone effacée (Ctrl+Z pour annuler)": "Zona borrada (Ctrl+Z para deshacer)",
+ "Remplir :": "Rellenar:",
+ "Couleur du fond (automatique)": "Color del fondo (automático)",
+ "Reconstituer le fond": "Reconstruir el fondo",
+ "Couleur du fond : celle qui entoure la zone. Reconstituer : le fond est refait à partir des pixels voisins (dégradé, papier jauni, photo, scan).": "Color del fondo: el que rodea la zona. Reconstruir: el fondo se rehace a partir de los píxeles vecinos (degradado, papel amarillento, foto, escaneo).",
+ "Couleur de remplissage (pipette comprise)": "Color de relleno (cuentagotas incluido)",
+ "Couleur de remplissage": "Color de relleno",
+ "Tracez un rectangle : tout ce qu'il couvre (texte, images, dessins) disparaît du fichier. La zone prend la couleur du fond (ou blanc, une autre couleur, ou le fond reconstitué), comme sous Android. Pour cacher sous un pavé noir : Biffer.": "Dibuje un rectángulo: todo lo que cubre (texto, imágenes, dibujos) desaparece del archivo. La zona toma el color del fondo (o blanco, otro color, o el fondo reconstruido), como en Android. Para ocultar bajo un recuadro negro: Tachar."
 }

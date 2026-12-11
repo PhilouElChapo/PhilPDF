@@ -922,4 +922,39 @@ class TestsMoteur {
         runBlocking { o.annuler() }
         assertTrue(runBlocking { o.texteDocument() }.contains("Virement bancaire"))
     }
+
+    /** Effacer une zone sur fond vert : texte retire, zone remplie de la couleur du fond ; « reconstituer » pose une
+     *  image du fond refait ; couleur choisie ; une seule etape annulable a chaque fois. */
+    @Test fun effacerZoneRemplissages() {
+        val pdf = PDFDocument()
+        val res = pdf.newDictionary(); val fonts = pdf.newDictionary()
+        fonts.put("F1", police(pdf, "Helvetica")); res.put("Font", fonts)
+        val contenu = "0.85 0.93 0.85 rg 20 600 480 200 re f 0 g\n" +
+            "BT /F1 14 Tf 40 700 Td (Texte sur fond vert) Tj ET\nBT /F1 14 Tf 40 650 Td (Autre texte) Tj ET"
+        pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, 595f, 842f), 0, res, contenu))
+        val f = File(dossier, "effacer_fond.pdf"); pdf.save(f.absolutePath, ""); pdf.destroy()
+        val o = ouvrir(f)
+        // « Texte sur fond vert » : ligne de base y = 842 - 700 = 142 (page affichee, y vers le bas)
+        assertTrue(runBlocking { o.effacerZone(0, Rect(35f, 125f, 220f, 148f), "fond") })
+        assertFalse(runBlocking { o.texteDocument() }.contains("fond vert"))
+        val bm = runBlocking { o.imageContenu(0, 595) }
+        val c = bm.getPixel(100, 137)
+        assertTrue("couleur ${Integer.toHexString(c)}", kotlin.math.abs(((c shr 8) and 255) - 237) < 6 && ((c shr 16) and 255) < 230)
+        assertTrue(runBlocking { o.effacerZone(0, Rect(35f, 175f, 200f, 198f), "reconstituer") })
+        assertFalse(runBlocking { o.texteDocument() }.contains("Autre texte"))
+        val c2 = runBlocking { o.imageContenu(0, 595) }.getPixel(100, 187)
+        assertTrue("reconstitue ${Integer.toHexString(c2)}", kotlin.math.abs(((c2 shr 8) and 255) - 237) < 6)
+        assertEquals(0xFFFFFF, runBlocking { o.couleurA(0, Point(300f, 20f)) })
+        assertTrue(runBlocking { o.effacerZone(0, Rect(300f, 300f, 400f, 400f), "couleur", 0x3366CC) })
+        assertEquals(0x3366CC, runBlocking { o.couleurA(0, Point(350f, 350f)) })
+        runBlocking { o.annuler(); o.annuler(); o.annuler() }
+        assertTrue(runBlocking { o.texteDocument() }.contains("Texte sur fond vert"))
+        // calcul seul : degrade horizontal prolonge sans cassure
+        val w = 40; val h = 20
+        val px = IntArray(w * h) { k -> val x = k % w; val g = x * 6; (0xFF shl 24) or (g shl 16) or (g shl 8) or g }
+        for (y in 5 until 15) for (x in 10 until 30) px[y * w + x] = 0xFF000000.toInt()
+        EffacerFond.coons(px, w, h, 10, 5, 30, 15)
+        assertTrue(kotlin.math.abs(((px[10 * w + 20] shr 8) and 255) - 120) < 8)
+        assertEquals(0xD9EDD9, EffacerFond.couleurFond(IntArray(100) { 0xFFD9EDD9.toInt() }, 10, 10, 3, 3, 6, 6))
+    }
 }

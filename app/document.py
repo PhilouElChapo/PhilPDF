@@ -2654,6 +2654,30 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
             b.clicked.connect(lambda _x=False, c=cle: self._action_modifier(c))
             self.boutons_modif[cle] = b
             h.addWidget(b)
+        # Effacer une zone : de quoi remplir la zone effacee (visible seulement dans ce mode)
+        self.w_effacer = QWidget()
+        he = QHBoxLayout(self.w_effacer)
+        he.setContentsMargins(6, 0, 6, 0)
+        he.addWidget(QLabel(_("Remplir :")))
+        self.choix_effacer = QComboBox()
+        self.choix_effacer.setObjectName("choix_effacer")
+        for t, c in ((_("Couleur du fond (automatique)"), "fond"), (_("Blanc"), "blanc"),
+                     (_("Autre couleur..."), "couleur"), (_("Reconstituer le fond"), "reconstituer")):
+            self.choix_effacer.addItem(t, c)
+        self.choix_effacer.setToolTip(_("Couleur du fond : celle qui entoure la zone. Reconstituer : le fond est refait "
+                                        "à partir des pixels voisins (dégradé, papier jauni, photo, scan)."))
+        k = self.choix_effacer.findData(self.params.get("effacer_remplissage", "fond"))
+        self.choix_effacer.setCurrentIndex(max(0, k))
+        self.choix_effacer.activated.connect(self._choix_effacer)
+        he.addWidget(self.choix_effacer)
+        self.pastille_effacer = QPushButton()
+        self.pastille_effacer.setFixedSize(22, 22)
+        self.pastille_effacer.setToolTip(_("Couleur de remplissage (pipette comprise)"))
+        self.pastille_effacer.clicked.connect(lambda: self._choix_effacer(self.choix_effacer.findData("couleur"), True))
+        he.addWidget(self.pastille_effacer)
+        self._maj_pastille_effacer()
+        self.w_effacer.hide()
+        h.addWidget(self.w_effacer)
         h.addStretch()
         fin = QPushButton(_('Terminer'))
         fin.setStyleSheet("QPushButton{background:#b0186b;color:#fff;border:none;border-radius:6px;padding:7px 14px;font-weight:600}")
@@ -2661,6 +2685,26 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         h.addWidget(fin)
         self.bandeau.hide()
         return self.bandeau
+
+    def _maj_pastille_effacer(self):
+        c = self.params.get("effacer_couleur") or [1, 1, 1]
+        self.pastille_effacer.setStyleSheet("background:%s;border:1px solid #999;border-radius:4px"
+                                            % QColor.fromRgbF(*c[:3]).name())
+        self.pastille_effacer.setVisible(self.choix_effacer.currentData() == "couleur")
+
+    def _choix_effacer(self, i, forcer=False):
+        mode = self.choix_effacer.itemData(i)
+        if mode == "couleur" and (forcer or not self.params.get("effacer_couleur")):
+            from PySide6.QtWidgets import QColorDialog
+            c0 = QColor.fromRgbF(*(self.params.get("effacer_couleur") or [1, 1, 1])[:3])
+            c = QColorDialog.getColor(c0, self, _("Couleur de remplissage"))   # « Choisir une couleur à l'écran » = pipette
+            if c.isValid():
+                self.params["effacer_couleur"] = [c.redF(), c.greenF(), c.blueF()]
+            elif not self.params.get("effacer_couleur"):
+                mode = "fond"
+        self.choix_effacer.setCurrentIndex(max(0, self.choix_effacer.findData(mode)))
+        self.params["effacer_remplissage"] = mode
+        self._maj_pastille_effacer()
 
     def _action_modifier(self, cle):
         if cle in ("modifier", "ajout_texte", "lien", "recadrer", "effacer_zone"):
@@ -4512,15 +4556,14 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         self.rafraichir_pages()
 
     def effacer_zone_page(self, n, r):
-        """Efface pour de vrai tout ce que couvre le rectangle (texte, images, dessins) ; la zone devient blanche, sans
-        pave noir (comme « Effacer une zone de la page » sous Android). Annulable."""
+        """Efface pour de vrai tout ce que couvre le rectangle (texte, images, dessins), sans pave noir ; la zone prend
+        la couleur du fond, du blanc, une couleur choisie, ou le fond reconstitue (comme sous Android). Annulable."""
         if r.width < 2 or r.height < 2:
             return
+        from moteur.effacer import effacer_zone
         self.memoriser(_("Effacer une zone"))
-        page = self.doc[n]
-        page.add_redact_annot(r, fill=False)
-        page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_PIXELS,
-                              graphics=getattr(fitz, "PDF_REDACT_LINE_ART_REMOVE_IF_COVERED", 1))
+        mode = self.params.get("effacer_remplissage", "fond")
+        effacer_zone(self.doc[n], r, mode, self.params.get("effacer_couleur"))
         self.apres_modif([_("Zone effacée (Ctrl+Z pour annuler)")])
 
     def appliquer_biffage(self):
@@ -5259,6 +5302,8 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         modif = mode in ("modifier", "ajout_texte", "ajout_image", "lien", "recadrer", "effacer_zone")
         self._zone_bandeau.setVisible(modif)
         self.bandeau.setVisible(modif)
+        if hasattr(self, "w_effacer"):
+            self.w_effacer.setVisible(mode == "effacer_zone")
         for cle, b in self.boutons_modif.items():
             if b.isCheckable():
                 b.setChecked(cle == mode)

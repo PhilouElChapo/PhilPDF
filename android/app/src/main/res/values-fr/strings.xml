@@ -295,7 +295,6 @@
     <string name="groupe_annoter">Annoter</string>
     <string name="groupe_effacer">Effacer</string>
     <string name="groupe_formulaire">Formulaire</string>
-    <string name="aide_effacer_zone">Tracez la zone à effacer : le texte, les images et les traits de la page y sont retirés (comme la retouche « effacer » de Windows). « Annuler » les remet.</string>
     <string name="gomme_rien">Aucune annotation à cet endroit. Pour effacer le contenu de la page : Effacer > « Effacer une zone de la page ».</string>
     <string name="champ_signature_nom">Signature</string>
     <string name="nom_auto">vide = nom pris dans le texte voisin</string>
@@ -1145,4 +1144,17 @@
     <string name="apercu_document">Aperçu du document</string>
     <string name="apercu_document_aide">Touchez l\'aperçu pour le voir en grand ; changez le thème ou la couleur si quelque chose ne vous plaît pas.</string>
     <string name="apercu_document_rien">Rien n\'est encore créé : changez le thème ou la couleur, ou dites « Oui, faire ».</string>
+    <string name="effacer_remplir">Remplir la zone effacée avec :</string>
+    <string name="effacer_fond_auto">Couleur du fond (automatique)</string>
+    <string name="effacer_blanc">Blanc</string>
+    <string name="effacer_autre_couleur">Autre couleur…</string>
+    <string name="effacer_reconstituer">Reconstituer le fond</string>
+    <string name="effacer_pipette">Prendre une couleur sur la page</string>
+    <string name="effacer_pipette_attente">Touchez la page pour prendre sa couleur</string>
+    <string name="effacer_pipette_prise">Couleur prise : les prochaines zones effacées en seront remplies.</string>
+    <string name="effacer_aide_fond">La zone prend la couleur qui l’entoure (fond coloré, encadré, papier teinté).</string>
+    <string name="effacer_aide_blanc">La zone devient blanche.</string>
+    <string name="effacer_aide_couleur">La zone est remplie de la couleur choisie.</string>
+    <string name="effacer_aide_reconstituer">Le fond est refait à partir des pixels voisins : dégradé, papier jauni, photo ou scan, sans cassure.</string>
+    <string name="aide_effacer_zone">Tracez la zone à effacer : le texte, les images et les traits de la page y sont retirés, sans pavé noir. La zone prend la couleur du fond, du blanc, une autre couleur ou le fond reconstitué (choix ci-dessus). « Annuler » les remet.</string>
 </resources>
