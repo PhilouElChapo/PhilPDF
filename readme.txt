@@ -726,6 +726,16 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.138
+- Retouche avec l'IA (Gemini) : « Garder le résultat » pose maintenant le résultat dans l'image du PDF (Ctrl+Z
+  remet l'original). Avant, il restait dans un aperçu qui affichait… l'original, et l'on croyait le résultat perdu.
+- Retouche d'image : après une première retouche, les suivantes (IA comprise) modifiaient parfois une copie
+  invisible de l'image, et la page gardait l'original. Corrigé : c'est toujours l'image affichée qui change.
+- Retouche avec l'IA, zones entourées : chaque zone part seule chez Gemini, découpée avec un peu d'image autour,
+  et le résultat n'est recollé qu'à l'intérieur du contour tracé (bord adouci). Ce qu'on demande d'ajouter dans
+  une zone (« un lutin ici ») tombe donc dans la zone, et le reste de l'image ne bouge plus d'un pixel. Une zone
+  après l'autre, le suivi montre où on en est.
+
 0.9.137
 - Effacer une zone de la page : la barre « Modifier » propose « Remplir : » avec « Couleur du fond (automatique) »
   (par défaut : la zone prend la couleur qui l'entoure, plus de rectangle blanc sur un fond coloré), « Blanc »,

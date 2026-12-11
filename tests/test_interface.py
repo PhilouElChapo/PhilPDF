@@ -1329,6 +1329,58 @@ capture(dri_, "55_retouche_ia.png")
 verif("fusain" in dri_.consigne.toPlainText().lower() and dri_.t_zones.rowCount() == 1 and len(dri_.vue.image_zones()) > 100,
       "retouche IA : style rempli dans la consigne, zones entourées et numérotées")
 dri_.close()
+# zones : chaque zone part seule, découpée ; le résultat n'est recollé QUE dans le contour (Gemini simulé, qui
+# repeint tout le morceau en rouge : seul l'intérieur de la zone doit changer)
+import numpy as _np
+from app import ia as _ia_mod
+from PySide6.QtCore import QPointF as _QPF
+_grand = _np.full((300, 400, 4), 230, _np.uint8); _grand[:, :, 3] = 255
+_envois = []
+def _faux_gemini(params, png_, consigne, zones_png=None, delai=240):
+    from PIL import Image as _I
+    import io as _io
+    im = _np.array(_I.open(_io.BytesIO(png_)).convert("RGBA")); im[:, :, 0] = 255; im[:, :, 1:3] = 0
+    _envois.append((im.shape[:2], consigne, zones_png is not None))
+    b = _io.BytesIO(); _I.fromarray(im).save(b, "PNG"); return b.getvalue()
+_rt0 = _ia_mod.retoucher_image; _ia_mod.retoucher_image = _faux_gemini
+_cl0 = _ia_mod.nettoyer_clef; _ia_mod.nettoyer_clef = lambda c: "x"
+try:
+    dz_ = _DRI.DialogueRetoucheIA(w, _grand, w.params)
+    dz_.c_zones.setChecked(True)
+    dz_.vue.zones = [{"points": [_QPF(x, y) for x, y in ((250, 50), (330, 50), (330, 130), (250, 130))],
+                      "couleur": "#e53935", "couleur_nom": "rouge", "consigne": "ajoute un lutin dans la zone"}]
+    dz_._maj_zones(); dz_.consigne.setPlainText(""); dz_.show()
+    dz_.envoyer(); dz_.tache.wait(20000); app.processEvents(); app.processEvents()
+    _r = dz_.resultat
+    verif(_r is not None and _envois and _envois[0][0][1] < 200 and _envois[0][2] and "lutin" in _envois[0][1]
+          and "zone entourée" in _envois[0][1],
+          f"retouche IA, zones : la zone part seule, découpée autour d'elle, avec sa consigne ({_envois[:1]})")
+    verif(_r is not None and tuple(_r[90, 290, :3]) == (255, 0, 0) and tuple(_r[200, 100, :3]) == (230, 230, 230)
+          and tuple(_r[90, 240, :3]) == (230, 230, 230),
+          "retouche IA, zones : le résultat n'est posé que dans la zone, le reste de l'image ne bouge pas")
+    dz_.close()
+finally:
+    _ia_mod.retoucher_image = _rt0; _ia_mod.nettoyer_clef = _cl0
+# « Garder le résultat » : le résultat de l'IA remplace l'image dans le PDF (pas seulement l'aperçu)
+_ia_res = arr_.copy(); _ia_res[:, :, :3] = 200; _ia_res[:, :, 3] = 255
+_exec0 = _DRI.DialogueRetoucheIA.exec
+def _exec_ia(self_):
+    self_.resultat = _ia_res
+    return QDialog.Accepted
+_DRI.DialogueRetoucheIA.exec = _exec_ia
+try:
+    orot_.ouvrir_retouche(orot_.objet)
+    _vu_avant = orot_.doc[0].get_pixmap(dpi=36).samples
+    orot_.retouche_ia()
+finally:
+    _DRI.DialogueRetoucheIA.exec = _exec0
+# ce que montre la page : le résultat (gris 200), pas l'original ; Ctrl+Z remet l'original
+_vu3 = orot_.doc[0].get_pixmap(dpi=36).samples
+verif(_vu3 != _vu_avant and orot_.retouche is not None and abs(orot_.retouche["src"][:, :, :3].mean() - 200) < 3
+      and abs(_RT.depuis_pdf(orot_.doc, orot_.retouche["xref"])[:, :, :3].mean() - 200) < 3,
+      "retouche IA : « Garder le résultat » remplace l'image dans le PDF (page affichée comprise)")
+orot_.annuler()
+verif(orot_.doc[0].get_pixmap(dpi=36).samples == _vu_avant, "retouche IA : Ctrl+Z remet l'original")
 orot_.modifie = False
 w.fermer_onglet(w.onglets.indexOf(orot_))
 

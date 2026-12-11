@@ -3325,8 +3325,12 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
                 c.blockSignals(True)
                 c.setChecked(False)
                 c.blockSignals(False)
-            self._calcul_apercu()
-            self.message(_("Résultat de l'IA dans l'aperçu : « Appliquer à l'image » pour le garder."))
+            # « Garder le résultat » : il va directement dans l'image du PDF (Ctrl+Z pour revenir a l'original).
+            # Avant, il n'etait que dans l'apercu, et l'apercu, croyant n'avoir rien a montrer, affichait l'original.
+            rt["masque"] = None
+            rt["modifiee"] = True
+            self.appliquer_retouche()
+            self.message(_("Résultat de l'IA posé dans l'image (Ctrl+Z pour revenir à l'original)."))
 
     def _volet_format(self):
         w = QWidget()

@@ -68,6 +68,21 @@ def styles():
     ]
 
 
+def consigne_zone(consigne, intensite="marquee", garder=True):
+    """Consigne pour UNE zone envoyee seule (morceau de l'image decoupe autour de la zone)."""
+    morceaux = [_("La première image est un morceau d'une photo. La deuxième est le même morceau avec une zone "
+                  "entourée en rouge. Fais ceci, à l'intérieur de la zone entourée uniquement : {c}", c=consigne.strip())]
+    morceaux.append(_("Ce que tu ajoutes doit tenir entièrement dans la zone entourée, à une taille et une perspective "
+                      "cohérentes avec le reste du morceau, avec la même lumière et les mêmes ombres. Hors de la zone, "
+                      "ne change rien."))
+    if intensite == "legere":
+        morceaux.append(_("Effet léger et subtil : l'image doit rester proche de l'original."))
+    if garder:
+        morceaux.append(_("Garde exactement le cadrage, la composition, les proportions et les visages (traits, expressions)."))
+    morceaux.append(_("Renvoie seulement le morceau modifié (la première image, sans le contour rouge), même cadrage."))
+    return "\n\n".join(m for m in morceaux if m)
+
+
 def consigne_complete(texte, intensite="marquee", garder=True, zones=None):
     """Texte final envoye a Gemini : consigne + intensite + fidelite + zones + format de reponse."""
     morceaux = [texte.strip()]

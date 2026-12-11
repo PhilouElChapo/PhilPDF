@@ -212,12 +212,26 @@ def effacer(img, masque, mode="fond"):
 
 
 def remplacer_dans_pdf(doc, num_page, xref, img):
-    """Remet l'image retouchee a la meme place (meme taille, meme angle) dans le PDF."""
+    """Remet l'image retouchee a la meme place (meme taille, meme angle) dans le PDF. PyMuPDF garde le numero de
+    l'image (l'objet est reecrit sur place ; la copie de travail qu'il ajoute ne sert a rien) : on renvoie donc le
+    meme numero. Le chercher par la position trompait : la copie, identique, a la meme « empreinte », et la retouche
+    suivante (IA comprise) modifiait cette copie invisible ; la page gardait l'original."""
     page = doc[num_page]
-    avant = next((fitz.Rect(i["bbox"]) for i in page.get_image_info(xrefs=True) if i.get("xref") == xref), None)
-    png = vers_png(img)
-    page.replace_image(xref, stream=png)
-    infos = [i for i in doc[num_page].get_image_info(xrefs=True) if i.get("xref") and i.get("width", 0) > 1]
-    if avant is not None and infos:                       # l'image a un nouveau numero : on le rend
-        return min(infos, key=lambda i: abs(fitz.Rect(i["bbox"]).x0 - avant.x0) + abs(fitz.Rect(i["bbox"]).y0 - avant.y0))["xref"]
+    avant = {i[0] for i in page.get_images()}
+    page.replace_image(xref, stream=vers_png(img))
+    _retirer_copies(doc, doc[num_page], avant)
     return xref
+
+
+def _retirer_copies(doc, page, avant):
+    """Retire des ressources de la page les images ajoutees par replace_image (copies jamais dessinees) : sinon
+    PyMuPDF, qui reconnait les images a leur contenu, prend la copie pour l'image de la page."""
+    for i in page.get_images():
+        if i[0] in avant or not i[7]:
+            continue
+        nom = i[7]
+        t, v = doc.xref_get_key(page.xref, "Resources")
+        if t == "xref":
+            doc.xref_set_key(int(v.split()[0]), "XObject/" + nom, "null")
+        else:
+            doc.xref_set_key(page.xref, "Resources/XObject/" + nom, "null")

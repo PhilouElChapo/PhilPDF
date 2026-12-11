@@ -145,6 +145,41 @@ class TacheIA(QThread):
             self.fini.emit(None, str(e))
 
 
+class TacheZones(QThread):
+    """Mode zones : chaque zone part seule (decoupee avec un peu d'image autour) et son resultat n'est recolle que dans
+    le contour trace. Renvoie l'image entiere en PNG, comme TacheIA."""
+    fini = Signal(object, str)
+    info = Signal(str)
+
+    def __init__(self, params, img, zones, consignes):
+        super().__init__()
+        self.params, self.img, self.zones, self.consignes = params, img, zones, consignes
+
+    def run(self):
+        from . import ia
+        from moteur import retouche as R, zones_ia as Z
+        from PIL import Image
+        ia.suivre(self.info.emit)
+        try:
+            out = self.img.copy()
+            h, w = out.shape[:2]
+            for i, (z, consigne) in enumerate(zip(self.zones, self.consignes), 1):
+                pts = [(p.x(), p.y()) for p in z["points"]]
+                cadre = Z.cadre_zone(pts, w, h)
+                x0, y0, x1, y1 = cadre
+                morceau = out[y0:y1, x0:x1]
+                self.info.emit(_("Zone {i} sur {n} : morceau de {l} × {h} px autour de la zone", i=i, n=len(self.zones),
+                                 l=x1 - x0, h=y1 - y0))
+                plan = Z.contour_sur(morceau, pts, cadre)
+                octets = ia.retoucher_image(self.params, R.vers_png(R.reduire(morceau, 2048)), consigne,
+                                            R.vers_png(R.reduire(plan, 2048)))
+                res = np.array(Image.open(io.BytesIO(octets)).convert("RGBA"))
+                out = Z.recoller(out, res, cadre, pts)
+            self.fini.emit(R.vers_png(out), "")
+        except Exception as e:
+            self.fini.emit(None, str(e))
+
+
 def detourer(img):
     """Fond vert uni demande a l'IA -> transparent (et les bords verts adoucis)."""
     import cv2
@@ -374,7 +409,15 @@ class DialogueRetoucheIA(QDialog):
                             (_(", {n} zone(s)", n=len(zones)) if zones else ""))
         self._tic()
         self.chrono.start()
-        self.tache = TacheIA(self.params, png(envoi), consigne, zones_png)
+        zones = [z for z in zones if z["consigne"] or texte]
+        if zones:
+            # une zone a la fois, decoupee : ce qui est ajoute tombe dans la zone, le reste ne bouge pas
+            inten = "legere" if self.r_leg.isChecked() else "marquee"
+            self.tache = TacheZones(self.params, self.img, zones,
+                                    [styles_ia.consigne_zone(z["consigne"] or texte, inten, self.c_garder.isChecked())
+                                     for z in zones])
+        else:
+            self.tache = TacheIA(self.params, png(envoi), consigne, zones_png)
         _EN_COURS.add(self.tache)                    # vit jusqu'au bout, meme si la fenetre est fermee pendant l'attente
         self.tache.finished.connect(lambda t=self.tache: _EN_COURS.discard(t))
         self.tache.info.connect(self._ajouter_suivi)
