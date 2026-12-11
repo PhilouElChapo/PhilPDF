@@ -68,24 +68,6 @@ def styles():
     ]
 
 
-def consigne_zone(consigne, intensite="marquee", garder=True):
-    """Consigne pour UNE zone : photo entiere (pour tout voir), morceau a modifier, meme morceau avec la zone en rouge."""
-    morceaux = [_("La première image est la photo entière. La deuxième est un morceau de cette photo, et la troisième "
-                  "est le même morceau avec une zone entourée en rouge. Fais ceci, à l'intérieur de la zone entourée "
-                  "uniquement : {c}", c=consigne.strip())]
-    morceaux.append(_("Tu peux reprendre des éléments visibles n'importe où dans la photo entière (objet, personne, "
-                      "texture, couleur) pour les mettre dans la zone."))
-    morceaux.append(_("Ce que tu ajoutes doit tenir entièrement dans la zone entourée, à une taille et une perspective "
-                      "cohérentes avec le reste du morceau, avec la même lumière et les mêmes ombres. Hors de la zone, "
-                      "ne change rien."))
-    if intensite == "legere":
-        morceaux.append(_("Effet léger et subtil : l'image doit rester proche de l'original."))
-    if garder:
-        morceaux.append(_("Garde exactement le cadrage, la composition, les proportions et les visages (traits, expressions)."))
-    morceaux.append(_("Renvoie seulement le morceau modifié (la deuxième image, sans le contour rouge), même cadrage."))
-    return "\n\n".join(m for m in morceaux if m)
-
-
 def consigne_complete(texte, intensite="marquee", garder=True, zones=None):
     """Texte final envoye a Gemini : consigne + intensite + fidelite + zones + format de reponse."""
     morceaux = [texte.strip()]
@@ -94,10 +76,19 @@ def consigne_complete(texte, intensite="marquee", garder=True, zones=None):
     if garder:
         morceaux.append(_("Garde exactement le cadrage, la composition, les proportions et les visages (traits, expressions)."))
     if zones:
-        lignes = [_("La deuxième image montre des zones entourées et numérotées. Ne modifie que ces zones, comme suit :")]
+        # comme on le fait a la main dans Gemini : l'image sans cadres, la meme avec les cadres, et pour chaque cadre
+        # « sur l'image sans cadres, a l'endroit exact du cadre »
+        lignes = [_("Je t'envoie deux images. La première est la photo à modifier, sans cadres. La deuxième est la même "
+                    "photo, sur laquelle j'ai tracé des cadres numérotés pour te montrer des endroits précis.")]
+        lignes.append(_("Modifie la première image (celle sans cadres), à l'endroit exact où se trouve chaque cadre sur "
+                        "la deuxième image :"))
         for i, z in enumerate(zones, 1):
-            lignes.append(f"  {_('zone')} {i} ({z['couleur_nom']}) : {z['consigne'] or texte.strip()}")
-        lignes.append(_("Le reste de l'image doit rester strictement identique."))
+            lignes.append("  " + _("cadre {n} ({c}) : {t}", n=i, c=z["couleur_nom"], t=z["consigne"] or texte.strip()))
+        lignes.append(_("Ce que tu places doit tenir dans son cadre, à une taille et une perspective cohérentes avec la "
+                        "photo, avec la même lumière et les mêmes ombres. Tu peux reprendre des éléments visibles "
+                        "ailleurs dans la photo. Les cadres et leurs numéros servent seulement à indiquer les endroits : "
+                        "ils ne doivent pas apparaître dans le résultat. Ailleurs, ne change rien."))
         morceaux.append("\n".join(lignes))
-    morceaux.append(_("Renvoie seulement l'image modifiée (la première image, sans les contours des zones), même cadrage."))
+        morceaux.append(_("Renvoie la première image modifiée, sans aucun cadre, même cadrage."))
+        return "\n\n".join(m for m in morceaux if m)
     return "\n\n".join(m for m in morceaux if m)

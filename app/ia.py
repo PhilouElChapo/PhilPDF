@@ -337,15 +337,24 @@ def modeles_image_gemini(clef):
     except ErreurIA:
         ids = []
 
-    def rang(i):
+    def version(i):
         m = re.search(r"gemini-(\d+(?:\.\d+)?)", i)
-        return ("preview" not in i and "exp" not in i, float(m.group(1)) if m else 0, "pro" not in i)
-    img = sorted([i for i in ids if i.startswith("gemini") and "image" in i and "imagen" not in i], key=rang, reverse=True)
+        if m:
+            return float(m.group(1))
+        m = re.search(r"nano-banana-(\d+(?:\.\d+)?)", i)       # « Nano Banana 2.1 » vient apres Gemini 3.1 Image
+        return float(m.group(1)) + 1.05 if m else 0
+
+    def rang(i):
+        # le plus recent d'abord, la version stable avant l'apercu, puis « pro » (suit mieux les consignes
+        # compliquees : zones, elements a reprendre) avant « flash » ; « lite » en dernier
+        return (version(i), "preview" not in i and "exp" not in i, "lite" not in i, "pro" in i)
+    img = sorted([i for i in ids if i.startswith("gemini") and ("image" in i or "nano-banana" in i) and "imagen" not in i],
+                 key=rang, reverse=True)
     _modeles_trouves["gemini_image"] = img or ["gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"]
     return _modeles_trouves["gemini_image"]
 
 
-def retoucher_image(params, png, consigne, zones_png=None, delai=240, contexte_png=None):
+def retoucher_image(params, png, consigne, zones_png=None, delai=240):
     """Envoie l'image (PNG) et la consigne a Gemini, qui renvoie l'image modifiee (octets PNG ou JPEG).
     zones_png : la meme image avec les zones entourees et numerotees (la consigne dit quoi faire de chacune).
     Claude ne sait pas produire d'image : seul Gemini est utilise ici."""
@@ -354,8 +363,6 @@ def retoucher_image(params, png, consigne, zones_png=None, delai=240, contexte_p
         raise ErreurIA(_("Il faut une clef Gemini (Edition › Préférences › IA) : Claude ne sait pas modifier une image."))
     mime = "image/jpeg" if png[:2] == b"\xff\xd8" else "image/png"
     parts = [{"inline_data": {"mime_type": mime, "data": base64.b64encode(png).decode()}}]
-    if contexte_png:                    # mode zones : la photo entiere d'abord (Gemini voit tout ce qu'il peut reprendre)
-        parts.insert(0, {"inline_data": {"mime_type": "image/png", "data": base64.b64encode(contexte_png).decode()}})
     if zones_png:
         parts.append({"inline_data": {"mime_type": "image/png", "data": base64.b64encode(zones_png).decode()}})
     parts.append({"text": consigne})
@@ -366,7 +373,7 @@ def retoucher_image(params, png, consigne, zones_png=None, delai=240, contexte_p
     rapporter(_("Recherche des modèles d'image proposés par votre clef Gemini..."))
     liste = modeles_image_gemini(clef)[:4]
     rapporter(_("Modèles à essayer, dans l'ordre : {l}", l=", ".join(liste)))
-    poids = len(png) + len(zones_png or b"") + len(contexte_png or b"")
+    poids = len(png) + len(zones_png or b"")
     refus = []
     for modele in liste:
         rapporter(_("→ Envoi à {m} : image {t}{z}, consigne de {n} caractères. Gemini travaille "

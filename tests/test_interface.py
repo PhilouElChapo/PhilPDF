@@ -1329,41 +1329,44 @@ capture(dri_, "55_retouche_ia.png")
 verif("fusain" in dri_.consigne.toPlainText().lower() and dri_.t_zones.rowCount() == 1 and len(dri_.vue.image_zones()) > 100,
       "retouche IA : style rempli dans la consigne, zones entourées et numérotées")
 dri_.close()
-# zones : chaque zone part seule, découpée ; le résultat n'est recollé QUE dans le contour (Gemini simulé, qui
-# repeint tout le morceau en rouge : seul l'intérieur de la zone doit changer)
+# zones, comme à la main dans Gemini : l'image sans cadres + la même avec les cadres, et pour chaque cadre « à
+# l'endroit exact du cadre » ; « Ne rien changer hors des zones » : seul l'intérieur des zones prend le résultat
+# (Gemini simulé, qui repeint toute l'image en rouge)
 import numpy as _np
 from app import ia as _ia_mod
 from PySide6.QtCore import QPointF as _QPF
 _grand = _np.full((300, 400, 4), 230, _np.uint8); _grand[:, :, 3] = 255
 _envois = []
-def _faux_gemini(params, png_, consigne, zones_png=None, delai=240, contexte_png=None):
+def _faux_gemini(params, png_, consigne, zones_png=None, delai=240):
     from PIL import Image as _I
     import io as _io
     im = _np.array(_I.open(_io.BytesIO(png_)).convert("RGBA")); im[:, :, 0] = 255; im[:, :, 1:3] = 0
-    _envois.append((im.shape[:2], consigne, zones_png is not None and contexte_png is not None))
+    _envois.append((im.shape[:2], consigne, zones_png is not None))
     b = _io.BytesIO(); _I.fromarray(im).save(b, "PNG"); return b.getvalue()
 _rt0 = _ia_mod.retoucher_image; _ia_mod.retoucher_image = _faux_gemini
 _cl0 = _ia_mod.nettoyer_clef; _ia_mod.nettoyer_clef = lambda c: "x"
 try:
-    dz_ = _DRI.DialogueRetoucheIA(w, _grand, w.params)
-    dz_.c_zones.setChecked(True)
-    dz_.vue.zones = [{"points": [_QPF(x, y) for x, y in ((250, 50), (330, 50), (330, 130), (250, 130))],
-                      "couleur": "#e53935", "couleur_nom": "rouge", "consigne": "ajoute un lutin dans la zone"}]
-    dz_._maj_zones(); dz_.consigne.setPlainText(""); dz_.show()
-    dz_.envoyer(); dz_.tache.wait(20000); app.processEvents(); app.processEvents()
-    _r = dz_.resultat
-    verif(_r is not None and _envois and _envois[0][0][1] < 200 and _envois[0][2] and "lutin" in _envois[0][1]
-          and "zone entourée" in _envois[0][1],
-          f"retouche IA, zones : la zone part seule, découpée autour d'elle, avec sa consigne ({_envois[:1]})")
-    verif(_r is not None and tuple(_r[90, 290, :3]) == (255, 0, 0) and tuple(_r[200, 100, :3]) == (230, 230, 230)
-          and tuple(_r[90, 240, :3]) == (230, 230, 230),
-          "retouche IA, zones : le résultat n'est posé que dans la zone, le reste de l'image ne bouge pas")
-    from moteur import zones_ia as _Z
-    _photo = _np.zeros((300, 400, 4), _np.uint8); _photo[60:120, 260:320] = 77
-    _m = _Z.morceau_renvoye(_photo, (250, 50, 330, 130), (300, 400))
-    verif(_m.shape[:2] == (80, 80) and _m[30, 30, 0] == 77,
-          "retouche IA, zones : photo entière renvoyée par Gemini, le morceau y est repris au bon endroit")
-    dz_.close()
+    for _prot in (True, False):
+        _envois.clear()
+        dz_ = _DRI.DialogueRetoucheIA(w, _grand, w.params)
+        dz_.c_zones.setChecked(True); dz_.c_proteger.setChecked(_prot)
+        dz_.vue.zones = [{"points": [_QPF(x, y) for x, y in ((250, 50), (330, 50), (330, 130), (250, 130))],
+                          "couleur": "#e53935", "couleur_nom": "rouge", "consigne": "place le lutin de la machine"}]
+        dz_._maj_zones(); dz_.consigne.setPlainText(""); dz_.show()
+        dz_.envoyer(); dz_.tache.wait(20000); app.processEvents(); app.processEvents()
+        _r = dz_.resultat
+        if _prot:
+            verif(_r is not None and len(_envois) == 1 and _envois[0][0] == (300, 400) and _envois[0][2]
+                  and "cadre 1 (rouge) : place le lutin de la machine" in _envois[0][1] and "endroit exact" in _envois[0][1]
+                  and "sans cadres" in _envois[0][1],
+                  "retouche IA, zones : image sans cadres + image avec cadres, « à l'endroit exact du cadre » pour chacun")
+            verif(_r is not None and tuple(_r[90, 290, :3]) == (255, 0, 0) and tuple(_r[200, 100, :3]) == (230, 230, 230)
+                  and tuple(_r[90, 230, :3]) == (230, 230, 230),
+                  "retouche IA, zones : « Ne rien changer hors des zones », le reste reste l'original")
+        else:
+            verif(_r is not None and tuple(_r[200, 100, :3]) == (255, 0, 0),
+                  "retouche IA, zones : case décochée, le résultat de l'IA est gardé partout (déplacer un objet)")
+        dz_.close()
 finally:
     _ia_mod.retoucher_image = _rt0; _ia_mod.nettoyer_clef = _cl0
 # « Garder le résultat » : le résultat de l'IA remplace l'image dans le PDF (pas seulement l'aperçu)

@@ -186,7 +186,7 @@ cons = styles_ia.consigne_complete("Transforme en aquarelle.", "legere", True,
 r_ = ia.retoucher_image({"clef_gemini": "CLEF-G"}, _b.getvalue(), cons, zones_png=_b.getvalue())
 px = _I.open(_io.BytesIO(r_)).convert("RGB").getpixel((5, 5))
 verifie(px == (245, 55, 225), f"image : Gemini renvoie l'image modifiée ({px})")
-verifie(ETAT["image"]["images"] == 2 and "zone 1 (rouge) : le ciel en orage" in ETAT["image"]["texte"]
+verifie(ETAT["image"]["images"] == 2 and "cadre 1 (rouge) : le ciel en orage" in ETAT["image"]["texte"] and "endroit exact" in ETAT["image"]["texte"]
         and "IMAGE" in ETAT["image"]["modalites"] and "léger" in ETAT["image"]["texte"], "image : zones et consigne envoyées")
 try:
     ia.retoucher_image({"clef_claude": "x"}, _b.getvalue(), "x"); verifie(False, "sans clef Gemini")

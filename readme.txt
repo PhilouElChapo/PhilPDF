@@ -726,6 +726,15 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.140
+- Retouche avec l'IA, zones entourées : on envoie à Gemini, comme on le ferait à la main, l'image sans cadres et la
+  même avec les cadres numérotés, et pour chaque cadre « sur l'image sans cadres, à l'endroit exact du cadre ».
+  Il place ainsi les choses au bon endroit, et peut reprendre un élément visible ailleurs dans l'image.
+- Nouvelle case « Ne rien changer hors des zones » (cochée) : le résultat n'est gardé que dans les zones, le reste
+  reste l'original au pixel près. La décocher pour déplacer un objet (il disparaît alors de sa place d'origine).
+- IA d'image : PhilPDF prend le modèle Gemini le plus récent proposé par la clef (Nano Banana 2.1, Gemini 3.1
+  Flash Image, Gemini 3 Pro Image…) ; les nouveaux noms n'étaient pas reconnus et l'ancien modèle passait avant.
+
 0.9.139
 - Retouche avec l'IA, zones entourées : pour chaque zone, Gemini reçoit aussi la photo entière. Une consigne qui
   reprend un élément de l'image (« mets ici le même lutin que sur la machine ») fonctionne donc, même si cet
