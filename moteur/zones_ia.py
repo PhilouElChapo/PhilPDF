@@ -1,5 +1,5 @@
-"""Retouche IA par zones : chaque zone entouree part seule chez Gemini, decoupee avec un peu d'image autour (pour le
-contexte et l'echelle), puis le resultat n'est recolle QUE dans le contour trace, avec un bord adouci. Ce qui est
+"""Retouche IA par zones : pour chaque zone, Gemini recoit la photo entiere (il voit tout ce qu'il peut reprendre),
+le morceau autour de la zone et ce morceau avec la zone en rouge ; puis le resultat n'est recolle QUE dans le contour trace, avec un bord adouci. Ce qui est
 ajoute (« un lutin dans cette zone ») tombe donc forcement dans la zone, et le reste de l'image ne bouge pas d'un
 pixel. Envoyer l'image entiere avec un plan des zones laissait Gemini poser l'objet ou bon lui semblait."""
 import numpy as np
@@ -41,11 +41,25 @@ def contour_sur(img, points, cadre, couleur=(229, 57, 53)):
     return out
 
 
+def morceau_renvoye(res, cadre, forme_base):
+    """Gemini renvoie normalement le morceau ; s'il renvoie la photo entiere (proportions de la photo, pas du
+    morceau), on y decoupe le morceau au meme endroit."""
+    x0, y0, x1, y1 = cadre
+    H, W = forme_base
+    r_res = res.shape[1] / max(1, res.shape[0])
+    r_morceau, r_photo = (x1 - x0) / max(1, y1 - y0), W / max(1, H)
+    if abs(r_res - r_photo) < abs(r_res - r_morceau) * 0.5 and abs(r_photo - r_morceau) > 0.05:
+        sx, sy = res.shape[1] / W, res.shape[0] / H
+        return res[int(y0 * sy):max(int(y0 * sy) + 1, int(y1 * sy)), int(x0 * sx):max(int(x0 * sx) + 1, int(x1 * sx))]
+    return res
+
+
 def recoller(base, morceau, cadre, points):
     """Recolle le resultat de Gemini (morceau RGBA, toute taille) dans « base », a l'interieur du contour seulement."""
     import cv2
     x0, y0, x1, y1 = cadre
     w, h = x1 - x0, y1 - y0
+    morceau = morceau_renvoye(morceau, cadre, base.shape[:2])
     if morceau.shape[:2] != (h, w):
         morceau = cv2.resize(morceau, (w, h), interpolation=cv2.INTER_AREA if morceau.shape[1] > w else cv2.INTER_CUBIC)
     m = masque_zone(points, cadre, (h, w))[:, :, None]

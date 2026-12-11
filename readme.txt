@@ -726,6 +726,12 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.139
+- Retouche avec l'IA, zones entourées : pour chaque zone, Gemini reçoit aussi la photo entière. Une consigne qui
+  reprend un élément de l'image (« mets ici le même lutin que sur la machine ») fonctionne donc, même si cet
+  élément est loin de la zone. Le résultat n'est toujours recollé que dans le contour tracé ; si Gemini renvoie
+  la photo entière au lieu du morceau, le morceau y est repris au bon endroit.
+
 0.9.138
 - Retouche avec l'IA (Gemini) : « Garder le résultat » pose maintenant le résultat dans l'image du PDF (Ctrl+Z
   remet l'original). Avant, il restait dans un aperçu qui affichait… l'original, et l'on croyait le résultat perdu.

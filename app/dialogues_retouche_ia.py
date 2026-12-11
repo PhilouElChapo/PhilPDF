@@ -146,8 +146,8 @@ class TacheIA(QThread):
 
 
 class TacheZones(QThread):
-    """Mode zones : chaque zone part seule (decoupee avec un peu d'image autour) et son resultat n'est recolle que dans
-    le contour trace. Renvoie l'image entiere en PNG, comme TacheIA."""
+    """Mode zones : pour chaque zone, la photo entiere (Gemini peut en reprendre des elements), le morceau autour de la
+    zone et ce morceau avec la zone en rouge ; le resultat n'est recolle que dans le contour trace. Renvoie l'image entiere en PNG, comme TacheIA."""
     fini = Signal(object, str)
     info = Signal(str)
 
@@ -172,7 +172,8 @@ class TacheZones(QThread):
                                  l=x1 - x0, h=y1 - y0))
                 plan = Z.contour_sur(morceau, pts, cadre)
                 octets = ia.retoucher_image(self.params, R.vers_png(R.reduire(morceau, 2048)), consigne,
-                                            R.vers_png(R.reduire(plan, 2048)))
+                                            R.vers_png(R.reduire(plan, 2048)),
+                                            contexte_png=R.vers_png(R.reduire(out, 1536)))
                 res = np.array(Image.open(io.BytesIO(octets)).convert("RGBA"))
                 out = Z.recoller(out, res, cadre, pts)
             self.fini.emit(R.vers_png(out), "")

@@ -69,9 +69,12 @@ def styles():
 
 
 def consigne_zone(consigne, intensite="marquee", garder=True):
-    """Consigne pour UNE zone envoyee seule (morceau de l'image decoupe autour de la zone)."""
-    morceaux = [_("La première image est un morceau d'une photo. La deuxième est le même morceau avec une zone "
-                  "entourée en rouge. Fais ceci, à l'intérieur de la zone entourée uniquement : {c}", c=consigne.strip())]
+    """Consigne pour UNE zone : photo entiere (pour tout voir), morceau a modifier, meme morceau avec la zone en rouge."""
+    morceaux = [_("La première image est la photo entière. La deuxième est un morceau de cette photo, et la troisième "
+                  "est le même morceau avec une zone entourée en rouge. Fais ceci, à l'intérieur de la zone entourée "
+                  "uniquement : {c}", c=consigne.strip())]
+    morceaux.append(_("Tu peux reprendre des éléments visibles n'importe où dans la photo entière (objet, personne, "
+                      "texture, couleur) pour les mettre dans la zone."))
     morceaux.append(_("Ce que tu ajoutes doit tenir entièrement dans la zone entourée, à une taille et une perspective "
                       "cohérentes avec le reste du morceau, avec la même lumière et les mêmes ombres. Hors de la zone, "
                       "ne change rien."))
@@ -79,7 +82,7 @@ def consigne_zone(consigne, intensite="marquee", garder=True):
         morceaux.append(_("Effet léger et subtil : l'image doit rester proche de l'original."))
     if garder:
         morceaux.append(_("Garde exactement le cadrage, la composition, les proportions et les visages (traits, expressions)."))
-    morceaux.append(_("Renvoie seulement le morceau modifié (la première image, sans le contour rouge), même cadrage."))
+    morceaux.append(_("Renvoie seulement le morceau modifié (la deuxième image, sans le contour rouge), même cadrage."))
     return "\n\n".join(m for m in morceaux if m)
 
 

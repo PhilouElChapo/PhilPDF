@@ -1336,11 +1336,11 @@ from app import ia as _ia_mod
 from PySide6.QtCore import QPointF as _QPF
 _grand = _np.full((300, 400, 4), 230, _np.uint8); _grand[:, :, 3] = 255
 _envois = []
-def _faux_gemini(params, png_, consigne, zones_png=None, delai=240):
+def _faux_gemini(params, png_, consigne, zones_png=None, delai=240, contexte_png=None):
     from PIL import Image as _I
     import io as _io
     im = _np.array(_I.open(_io.BytesIO(png_)).convert("RGBA")); im[:, :, 0] = 255; im[:, :, 1:3] = 0
-    _envois.append((im.shape[:2], consigne, zones_png is not None))
+    _envois.append((im.shape[:2], consigne, zones_png is not None and contexte_png is not None))
     b = _io.BytesIO(); _I.fromarray(im).save(b, "PNG"); return b.getvalue()
 _rt0 = _ia_mod.retoucher_image; _ia_mod.retoucher_image = _faux_gemini
 _cl0 = _ia_mod.nettoyer_clef; _ia_mod.nettoyer_clef = lambda c: "x"
@@ -1358,6 +1358,11 @@ try:
     verif(_r is not None and tuple(_r[90, 290, :3]) == (255, 0, 0) and tuple(_r[200, 100, :3]) == (230, 230, 230)
           and tuple(_r[90, 240, :3]) == (230, 230, 230),
           "retouche IA, zones : le résultat n'est posé que dans la zone, le reste de l'image ne bouge pas")
+    from moteur import zones_ia as _Z
+    _photo = _np.zeros((300, 400, 4), _np.uint8); _photo[60:120, 260:320] = 77
+    _m = _Z.morceau_renvoye(_photo, (250, 50, 330, 130), (300, 400))
+    verif(_m.shape[:2] == (80, 80) and _m[30, 30, 0] == 77,
+          "retouche IA, zones : photo entière renvoyée par Gemini, le morceau y est repris au bon endroit")
     dz_.close()
 finally:
     _ia_mod.retoucher_image = _rt0; _ia_mod.nettoyer_clef = _cl0
