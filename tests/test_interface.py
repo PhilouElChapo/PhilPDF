@@ -342,6 +342,34 @@ dr.remp.setText("Montant payé")
 dr.remplacer_tout()
 verif("Net à payer" not in o2.doc[0].get_text(), "remplacer tout")
 dr.close()
+# Effacer une zone de la page (comme Android) : tout ce que couvre le rectangle disparait, zone blanche, pas de pave noir
+_ez = fitz.open(); _pz = _ez.new_page()
+_pz.insert_text((72, 100), "Texte a effacer ici", fontsize=14)
+_pz.insert_text((72, 300), "Texte a garder", fontsize=14)
+_pz.draw_rect(fitz.Rect(300, 80, 400, 120), color=(1, 0, 0), fill=(1, 0, 0))
+_ez.save(os.path.join(TRAVAIL, "Effacer_zone.pdf"))
+_oz = w.ouvrir(os.path.join(TRAVAIL, "Effacer_zone.pdf"))
+w.lancer_outil("effacer_zone")
+verif(_oz.mode == "effacer_zone" and _oz.bandeau.isVisible(), "effacer une zone : mode et barre Modifier affichés")
+_oz.zone_tracee(0, fitz.Rect(60, 70, 420, 130))
+_tz = _oz.doc[0].get_text()
+_noirs = [d_ for d_ in _oz.doc[0].get_drawings() if d_.get("fill") and max(d_["fill"]) < 0.1]
+verif("effacer" not in _tz and "garder" in _tz and not _oz.doc[0].get_drawings() and not _noirs,
+      f"effacer une zone : texte et dessin effacés, zone blanche sans pavé noir ({_tz!r})")
+_oz.annuler()
+verif("effacer" in _oz.doc[0].get_text(), "effacer une zone : Ctrl+Z remet la zone")
+_oz.changer_mode(None)
+# fenetre etroite : les boutons du bandeau Biffer passent a la ligne au lieu de sortir de l'ecran
+_taille_av = w.size()
+w.resize(760, 700); app.processEvents()
+_oz.changer_mode("biffer"); app.processEvents(); app.processEvents()
+_bb = _oz.bandeau_biffer
+from PySide6.QtWidgets import QPushButton as _QPB
+_hors = [b_.text() for b_ in _bb.findChildren(_QPB) if b_.isVisible() and b_.geometry().right() > _bb.width()]
+capture(_oz, "64_biffer_fenetre_etroite.png")
+verif(not _hors and _bb.height() > 50 and _oz.lbl_biffer.geometry().right() <= _bb.width(), f"bandeau Biffer, fenêtre étroite : boutons à la ligne, rien de coupé ({_hors}, h={_bb.height()})")
+_oz.changer_mode(None)
+w.resize(_taille_av); app.processEvents()
 # Numeriser : les choix sont gardes pour la prochaine fois (sur ce poste)
 from app.dialogues import DialogueNumeriser as _DN
 _dn = _DN(w)

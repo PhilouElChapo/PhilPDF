@@ -41,6 +41,9 @@ OUTILS = [
      _("Cliquez sur une ligne pour la corriger : PhilPDF réutilise les lettres d'origine du fichier."), True),
     ("remplacer", "modifier", "remplacer", _('Rechercher et remplacer'), _("Une par une ou tout d'un coup"),
      _("Comme dans Word : nombre d'occurrences, casse et accents au choix, police conservée."), True),
+    ("effacer_zone", "modifier", "nettoyer", _('Effacer une zone de la page'), _('Texte, images et dessins, sans pavé noir'),
+     _("Tracez un rectangle : tout ce qu'il couvre (texte, images, dessins) disparaît du fichier et la zone devient "
+       "blanche, comme sous Android. Pour cacher sous un pavé noir : Biffer."), True),
     ("entete", "modifier", "entete", _('En-tête et pied de page'), _('Numéros de page, dates'),
      _('Ajouter numéros de page, date ou numérotation Bates.'), True),
     ("filigrane", "modifier", "filigrane", _('Filigrane et fond'), _('Modèles prêts ou les vôtres, synchronisés'),

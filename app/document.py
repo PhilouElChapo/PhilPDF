@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QScrollArea, Q
                                QMessageBox, QLineEdit, QDialog, QDialogButtonBox, QCheckBox, QFormLayout,
                                QAbstractItemView, QComboBox, QSpinBox, QStackedWidget, QColorDialog, QFileDialog,
                                QDoubleSpinBox, QApplication)
+from .flux import FluxBandeau
 from .icones import icone
 from .outils import outil, famille
 from .dialogues import boutons_fr, DialogueBibliotheque
@@ -405,7 +406,7 @@ class PageWidget(QWidget):
                 else:
                     o.regler_champ_signature(self.num, w)
                 return
-        if o.mode in ("lien", "recadrer", "biffer", "formulaire", "signer_num", "champ_signature"):
+        if o.mode in ("lien", "recadrer", "biffer", "effacer_zone", "formulaire", "signer_num", "champ_signature"):
             self.glisse = {"genre": "zone", "debut": pt, "fantome": fitz.Rect(pt, pt)}
             return
         if o.mode is None:
@@ -556,7 +557,7 @@ class PageWidget(QWidget):
             meme = bool(ch) and ch.get("type") == sous.get("type") and ch.get("page") == sous.get("page") and \
                 (ch.get("xref") == sous.get("xref") if "xref" in sous else fitz.Rect(ch.get("rect")) == fitz.Rect(sous.get("rect")))
             self.setCursor(Qt.SizeAllCursor if meme else Qt.PointingHandCursor)
-        elif o.mode in ("poser", "ajout_texte", "ajout_image", "lien", "recadrer", "biffer", "formulaire",
+        elif o.mode in ("poser", "ajout_texte", "ajout_image", "lien", "recadrer", "biffer", "effacer_zone", "formulaire",
                         "signer_num", "champ_signature"):
             self.setCursor(Qt.CrossCursor)
         elif o.mode is None and o.mot_sous(self.num, pt) is not None:
@@ -2273,7 +2274,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         self.bandeau_biffer.setObjectName("bandeaubiffer")
         self.bandeau_biffer.setStyleSheet("QFrame#bandeaubiffer{background:#2b2b2b;border-bottom:1px solid #111}"
                                           "QLabel{color:#fff} QPushButton{padding:4px 12px}")
-        hb = QHBoxLayout(self.bandeau_biffer)
+        hb = FluxBandeau(self.bandeau_biffer)            # boutons a la ligne si la fenetre est etroite
         hb.setContentsMargins(16, 6, 16, 6)
         self.lbl_biffer = QLabel()
         hb.addWidget(self.lbl_biffer, 1)
@@ -2299,7 +2300,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         self.bandeau_form.setObjectName("bandeauform")
         self.bandeau_form.setStyleSheet("QFrame#bandeauform{background:#fdf1e2;border-bottom:1px solid #f0d3a8}"
                                         "QLabel{color:#5c3400} QPushButton{padding:4px 12px}")
-        hf = QHBoxLayout(self.bandeau_form)
+        hf = FluxBandeau(self.bandeau_form)            # boutons a la ligne si la fenetre est etroite
         hf.setContentsMargins(16, 6, 16, 6)
         self.lbl_form = QLabel()
         self.lbl_form.setWordWrap(True)
@@ -2627,7 +2628,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         self.bandeau.setStyleSheet("QFrame#bandeau{background:#fbe8f2;border-bottom:1px solid #efc7dc}"
                                    "QToolButton{color:#6b0f41;font-size:11px;padding:2px 6px;border-radius:6px}"
                                    "QToolButton:checked{background:#f3c9df} QToolButton:hover{background:#f6d6e7}")
-        h = QHBoxLayout(self.bandeau)
+        h = FluxBandeau(self.bandeau)            # boutons a la ligne si la fenetre est etroite
         h.setContentsMargins(12, 2, 12, 2)
         h.setSpacing(2)
         lbl = QLabel(_('<b>Modifier le PDF</b>'))
@@ -2639,6 +2640,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
                                    ("ajout_image", "exporter", _('Ajouter une image'), _('Choisissez une image puis cliquez où la placer')),
                                    ("lien", "lien", _('Lien'), _('Tracez la zone du lien, ou clic droit sur un texte sélectionné')),
                                    ("recadrer", "organiser", _('Recadrer les pages'), _('Tracez la zone à garder')),
+                                   ("effacer_zone", "nettoyer", _('Effacer une zone'), _("Tracez la zone à effacer : texte, images et dessins disparaissent, la zone devient blanche")),
                                    ("entete", "entete", _('En-tête et pied de page'), None),
                                    ("filigrane", "filigrane", _('Filigrane'), None),
                                    ("fond", "nettoyer", _('Arrière-plan'), _('Couleur de fond des pages'))]:
@@ -2648,7 +2650,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
             b.setText(txt)
             b.setToolTip(aide or txt)
             b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-            b.setCheckable(cle in ("modifier", "ajout_texte", "ajout_image", "lien", "recadrer"))
+            b.setCheckable(cle in ("modifier", "ajout_texte", "ajout_image", "lien", "recadrer", "effacer_zone"))
             b.clicked.connect(lambda _x=False, c=cle: self._action_modifier(c))
             self.boutons_modif[cle] = b
             h.addWidget(b)
@@ -2661,7 +2663,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         return self.bandeau
 
     def _action_modifier(self, cle):
-        if cle in ("modifier", "ajout_texte", "lien", "recadrer"):
+        if cle in ("modifier", "ajout_texte", "lien", "recadrer", "effacer_zone"):
             self.changer_mode(cle)
         elif cle == "ajout_image":
             f, _x = QFileDialog.getOpenFileName(self, _('Image à ajouter'), "", _('Images (*.png *.jpg *.jpeg *.bmp *.tif *.gif)'))
@@ -4378,7 +4380,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         f.setObjectName("bandeaulecture")
         f.setStyleSheet("QFrame#bandeaulecture{background:#e2f4f4;border-bottom:1px solid #b7e0e0}"
                         "QLabel{color:#064e52} QPushButton{padding:4px 10px}")
-        h = QHBoxLayout(f)
+        h = FluxBandeau(f)            # boutons a la ligne si la fenetre est etroite
         h.setContentsMargins(16, 5, 16, 5)
         ic = QLabel()
         ic.setPixmap(icone("haut_parleur", "#0b7a80").pixmap(20, 20))
@@ -4508,6 +4510,18 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
                                   "signature...), ou « Rechercher et marquer ». {n} zone(s) marquée(s).", n=n))
         self.b_appliquer_biffage.setEnabled(n > 0)
         self.rafraichir_pages()
+
+    def effacer_zone_page(self, n, r):
+        """Efface pour de vrai tout ce que couvre le rectangle (texte, images, dessins) ; la zone devient blanche, sans
+        pave noir (comme « Effacer une zone de la page » sous Android). Annulable."""
+        if r.width < 2 or r.height < 2:
+            return
+        self.memoriser(_("Effacer une zone"))
+        page = self.doc[n]
+        page.add_redact_annot(r, fill=False)
+        page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_PIXELS,
+                              graphics=getattr(fitz, "PDF_REDACT_LINE_ART_REMOVE_IF_COVERED", 1))
+        self.apres_modif([_("Zone effacée (Ctrl+Z pour annuler)")])
 
     def appliquer_biffage(self):
         if not self.marques_biffage:
@@ -4823,6 +4837,9 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         if self.mode == "biffer":
             self.marques_biffage.append((n, fitz.Rect(r)))
             self._maj_biffer()
+            return
+        if self.mode == "effacer_zone":
+            self.effacer_zone_page(n, fitz.Rect(r))
             return
         if self.mode == "lien":
             self.creer_lien(n, [r])
@@ -5239,7 +5256,7 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         self.champ_choisi = None
         if mode == "formulaire":
             self._maj_form()
-        modif = mode in ("modifier", "ajout_texte", "ajout_image", "lien", "recadrer")
+        modif = mode in ("modifier", "ajout_texte", "ajout_image", "lien", "recadrer", "effacer_zone")
         self._zone_bandeau.setVisible(modif)
         self.bandeau.setVisible(modif)
         for cle, b in self.boutons_modif.items():

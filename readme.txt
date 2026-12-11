@@ -719,6 +719,13 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.136
+- Nouvel outil « Effacer une zone de la page », comme sous Android : on trace un rectangle, tout ce qu'il couvre
+  (texte, images, dessins) disparaît du fichier et la zone devient blanche, sans pavé noir. Dans Outils (groupe
+  Modifier) et dans la barre « Modifier ». Ctrl+Z l'annule. Biffer reste là pour cacher sous un pavé noir.
+- Fenêtre étroite : les bandeaux (Biffer, Formulaire, Modifier, Signature, Commentaires, Mesurer, Lecture à voix
+  haute) passent sur deux lignes au lieu de couper leurs boutons ; leur texte va à la ligne.
+
 0.9.135
 - Outils > Biffer : la description dit maintenant qu'on trace un rectangle sur la zone à effacer (texte, image,
   signature), comme sous Android ; elle ne parlait que de sélectionner un passage.

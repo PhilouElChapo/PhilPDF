@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt, QPointF, QRectF
 from PySide6.QtGui import QColor, QPen, QPolygonF, QFont
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QCheckBox, QButtonGroup, QDialog, QMenu,
                                QInputDialog)
+from .flux import FluxBandeau
 
 from moteur import mesure as M
 from .langue import _
@@ -23,7 +24,7 @@ class MixinMesure:
         b.setStyleSheet("QFrame#bandeaumesure{background:#e8f1fb;border-bottom:1px solid #c5d9f1}"
                         "QLabel{color:#123a66} QPushButton{padding:4px 12px}"
                         "QPushButton:checked{background:#1462c2;color:#fff;border-color:#1462c2}")
-        h = QHBoxLayout(b)
+        h = FluxBandeau(b)            # boutons a la ligne si la fenetre est etroite
         h.setContentsMargins(16, 6, 16, 6)
         t = QLabel("<b>" + _("Mesure") + "</b>")
         h.addWidget(t)

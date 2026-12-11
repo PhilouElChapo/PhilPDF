@@ -11,6 +11,7 @@ from PySide6.QtGui import QColor, QPen, QPainterPath, QPixmap, QPainter, QIcon
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QButtonGroup, QComboBox,
                                QCheckBox, QInputDialog, QColorDialog, QWidget, QLineEdit, QListWidget,
                                QListWidgetItem, QToolButton, QMenu)
+from .flux import FluxBandeau
 
 from .langue import _
 
@@ -62,7 +63,7 @@ class MixinCommentaires:
         b.setStyleSheet("QFrame#bandeaucomm{background:#f1ebfc;border-bottom:1px solid #ddd0f6}"
                         "QLabel{color:#3f2380} QPushButton{padding:4px 10px}"
                         "QPushButton:checked{background:#6d3fc6;color:#fff;border-color:#6d3fc6}")
-        h = QHBoxLayout(b)
+        h = FluxBandeau(b)            # boutons a la ligne si la fenetre est etroite
         h.setContentsMargins(16, 6, 16, 6)
         h.addWidget(QLabel("<b>" + _("Commenter") + "</b>"))
         self.groupe_comm = QButtonGroup(b)

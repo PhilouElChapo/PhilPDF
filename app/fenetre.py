@@ -1980,6 +1980,8 @@ class Fenetre(MixinCoteACote, QMainWindow):
                     o.detecter_champs()
         elif oid == "biffer":
             o.changer_mode("biffer")
+        elif oid == "effacer_zone":
+            o.changer_mode("effacer_zone")
         elif oid == "mesure":
             o.changer_mode("mesure")
         elif oid == "commentaires":

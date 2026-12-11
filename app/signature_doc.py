@@ -10,6 +10,7 @@ import pymupdf as fitz
 from PySide6.QtCore import Qt, QThread, Signal, QEventLoop, QTimer
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QFileDialog, QMessageBox, QDialog,
                                QApplication, QProgressDialog)
+from .flux import FluxBandeau
 
 from .langue import _
 from .icones import icone
@@ -62,7 +63,7 @@ class MixinSignature:
         self.signatures, self.champs_sig_vides, self.champs_verrouilles = [], [], set()
         self.bandeau_sig = QFrame()
         self.bandeau_sig.setObjectName("bandeausig")
-        h = QHBoxLayout(self.bandeau_sig)
+        h = FluxBandeau(self.bandeau_sig)            # boutons a la ligne si la fenetre est etroite
         h.setContentsMargins(16, 5, 16, 5)
         self.ico_sig = QLabel()
         h.addWidget(self.ico_sig)

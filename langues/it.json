@@ -3368,5 +3368,11 @@
  "Le scanner ne répond pas : vérifiez qu'il est allumé et relié (câble ou réseau).": "Lo scanner non risponde: verifica che sia acceso e collegato (cavo o rete).",
  "Le capot du scanner est ouvert : refermez-le.": "Il coperchio dello scanner è aperto: chiudilo.",
  "Effacer une zone pour de vrai": "Cancellare davvero una zona",
- "Tracez un rectangle sur ce qui doit disparaître (texte, image, signature), ou sélectionnez un passage : il est supprimé du fichier, pas seulement masqué.": "Traccia un rettangolo su ciò che deve sparire (testo, immagine, firma) o seleziona un passaggio: viene eliminato dal file, non solo nascosto."
+ "Tracez un rectangle sur ce qui doit disparaître (texte, image, signature), ou sélectionnez un passage : il est supprimé du fichier, pas seulement masqué.": "Traccia un rettangolo su ciò che deve sparire (testo, immagine, firma) o seleziona un passaggio: viene eliminato dal file, non solo nascosto.",
+ "Effacer une zone de la page": "Cancellare una zona della pagina",
+ "Texte, images et dessins, sans pavé noir": "Testo, immagini e disegni, senza riquadro nero",
+ "Tracez un rectangle : tout ce qu'il couvre (texte, images, dessins) disparaît du fichier et la zone devient blanche, comme sous Android. Pour cacher sous un pavé noir : Biffer.": "Traccia un rettangolo: tutto ciò che copre (testo, immagini, disegni) sparisce dal file e la zona diventa bianca, come su Android. Per nascondere sotto un riquadro nero: Oscura.",
+ "Effacer une zone": "Cancella una zona",
+ "Tracez la zone à effacer : texte, images et dessins disparaissent, la zone devient blanche": "Traccia la zona da cancellare: testo, immagini e disegni spariscono, la zona diventa bianca",
+ "Zone effacée (Ctrl+Z pour annuler)": "Zona cancellata (Ctrl+Z per annullare)"
 }
