@@ -114,6 +114,63 @@ def _resolve(doc, xref, key):
     return v if t != "null" else None
 
 
+def _glyphes_presents(doc, xref, sub, fd):
+    """Fonction (code, caractere) -> le glyphe est-il vraiment dessine dans la police incorporee ? None si on ne
+    sait pas le dire (police non lue) : on fait alors confiance a la table des caracteres, comme avant."""
+    import io
+    try:
+        from fontTools.ttLib import TTFont
+    except ImportError:
+        return None
+    try:
+        ff2 = doc.xref_get_key(fd, "FontFile2")
+        ff3 = doc.xref_get_key(fd, "FontFile3")
+        if ff2[0] == "xref":                                     # TrueType
+            t = TTFont(io.BytesIO(doc.xref_stream(int(ff2[1].split()[0]))), lazy=True)
+            ordre = t.getGlyphOrder()
+            glyf = t["glyf"] if "glyf" in t else None
+
+            def dessine(gid):
+                if gid is None or gid < 0 or gid >= len(ordre):
+                    return False
+                if glyf is None:
+                    return True
+                g = glyf[ordre[gid]]
+                return g.numberOfContours != 0 or g.isComposite()
+            if sub == "Type0":
+                desc = int(doc.xref_get_key(xref, "DescendantFonts")[1].strip("[] ").split()[0])
+                cg = doc.xref_get_key(desc, "CIDToGIDMap")
+                if cg[0] == "xref":
+                    m = doc.xref_stream(int(cg[1].split()[0]))
+                    return lambda code, ch: 2 * code + 1 < len(m) and dessine(m[2 * code] << 8 | m[2 * code + 1])
+                return lambda code, ch: dessine(code)
+            # TrueType simple : le glyphe se trouve par la table cmap de la police elle-meme
+            tables = {(c.platformID, c.platEncID): c.cmap for c in t["cmap"].tables} if "cmap" in t else {}
+            noms = {n: i for i, n in enumerate(ordre)}
+
+            def gid_simple(code, ch):
+                for cle, cle_code in (((3, 1), ord(ch)), ((3, 0), 0xF000 + code), ((1, 0), code), ((3, 0), code)):
+                    nom = tables.get(cle, {}).get(cle_code)
+                    if nom is not None:
+                        return noms.get(nom)
+                return None
+            if not tables:
+                return None
+            return lambda code, ch: dessine(gid_simple(code, ch))
+        if ff3[0] == "xref" and sub == "Type0":                  # CFF a CID (Acrobat, InDesign...)
+            from fontTools.cffLib import CFFFontSet
+            c = CFFFontSet()
+            c.decompile(io.BytesIO(doc.xref_stream(int(ff3[1].split()[0]))), None)
+            td = c[c.fontNames[0]]
+            if not hasattr(td, "ROS"):
+                return None
+            noms = set(td.charset)
+            return lambda code, ch: code == 0 or f"cid{code:05d}" in noms
+    except Exception:                                            # noqa: BLE001 - police illisible : on ne juge pas
+        return None
+    return None
+
+
 class PolicePDF:
     """Une police deja presente dans la page, reutilisable telle quelle."""
 
@@ -189,6 +246,23 @@ class PolicePDF:
                 if ch not in self.code_of:
                     self.code_of[ch] = code
         self.fontname = doc.xref_get_key(fd, "FontName")[1].lstrip("/") if fd else self.base
+        # police reduite (« ABCDEF+Nom ») : sa table des caracteres peut en annoncer bien plus que les glyphes
+        # gardes (PyMuPDF, et donc PhilPDF a l'enregistrement, garde la table complete). Une lettre annoncee mais
+        # sans glyphe s'ecrivait invisible : « à » tape, rien sur la page. On ne garde que les lettres dessinees.
+        if re.match(r"^[A-Z]{6}\+", self.fontname or self.base or "") and fd:
+            present = _glyphes_presents(doc, xref, self.sub, fd)
+            if present is not None:
+                for ch in list(self.code_of):
+                    if ch.isspace():
+                        continue
+                    gardes = [c for c in self.codes_of.get(ch, [self.code_of[ch]]) if present(c, ch)]
+                    if gardes:
+                        self.codes_of[ch] = gardes
+                        if self.code_of[ch] not in gardes:
+                            self.code_of[ch] = gardes[0]
+                    else:
+                        del self.code_of[ch]
+                        self.codes_of.pop(ch, None)
         wt = doc.xref_get_key(fd, "FontWeight")[1] if fd else ""
         self.weight = int(float(wt)) if wt and wt != "null" else (700 if "Bold" in self.base else 400)
 
@@ -301,7 +375,11 @@ class Editeur:
         return None
 
     def _lignes(self, page):
+        """Lignes de texte de la page : [(caractere, span)]. Des morceaux poses a la suite sur la meme ligne de base
+        (une lettre accentuee ecrite avec une autre police, un mot ajoute plus tard dans le fichier) ne forment
+        qu'une ligne, dans l'ordre de lecture : sinon le paragraphe se coupait au premier « à »."""
         d = page.get_text("rawdict", flags=fitz.TEXT_PRESERVE_WHITESPACE)
+        brutes = []
         for b in d["blocks"]:
             for l in b.get("lines", []):
                 chars = []
@@ -309,7 +387,36 @@ class Editeur:
                     for c in s["chars"]:
                         chars.append((c, s))
                 if chars:
-                    yield chars
+                    brutes.append((l, chars))
+        horiz, autres = [], []
+        for l, chars in brutes:
+            vis = [c for c, _s in chars if c["c"].strip()]
+            if abs(l["dir"][0] - 1) < 1e-3 and abs(l["dir"][1]) < 1e-3:
+                ref = vis or [c for c, _s in chars]             # un espace seul se range aussi a sa place
+                horiz.append({"chars": chars, "base": ref[0]["origin"][1], "x0": ref[0]["bbox"][0],
+                              "x1": max(c["bbox"][2] for c in ref), "t": max(s["size"] for _c, s in chars),
+                              "vide": not vis})
+            else:
+                autres.append(chars)
+        horiz.sort(key=lambda h: (round(h["base"], 1), h["x0"]))
+        fusion = []
+        for h in horiz:
+            prec = next((f for f in reversed(fusion) if abs(f["base"] - h["base"]) < 0.3 * min(f["t"], h["t"])), None)
+            if prec is not None and -0.5 <= h["x0"] - prec["x1"] < 0.6 * max(prec["t"], h["t"]):
+                ecart = h["x0"] - prec["x1"]
+                c_av, s_av = prec["chars"][-1]
+                if ecart > 0.15 * max(prec["t"], h["t"]) and c_av["c"] != " " and h["chars"][0][0]["c"] != " ":
+                    # PhilPDF n'ecrit pas les espaces : entre deux morceaux, l'ecart en tient lieu
+                    o = c_av["origin"]
+                    esp = {"c": " ", "origin": (prec["x1"], o[1]),
+                           "bbox": (prec["x1"], c_av["bbox"][1], h["x0"], c_av["bbox"][3])}
+                    prec["chars"] = prec["chars"] + [(esp, s_av)]
+                prec["chars"] = prec["chars"] + h["chars"]
+                prec["x1"] = max(prec["x1"], h["x1"])
+                continue
+            fusion.append(dict(h))
+        for chars in [f["chars"] for f in fusion] + autres:
+            yield chars
 
     def _choisir_par_rendu(self, page, chars, exclure=()):
         """Compare le rendu des lettres d'origine avec chaque police candidate."""
@@ -1566,7 +1673,13 @@ class Editeur:
             if isinstance(cible, PoliceIncorporee):
                 alias = incorporees.get(cible.fichier)
                 if alias is None:
-                    alias = f"PhilF{len(incorporees)}"
+                    # un nom libre sur la page : « PhilF0 » peut deja y etre (une modification precedente, police
+                    # reduite a l'enregistrement) et PyMuPDF reprendrait cette police-la, sans les nouvelles lettres
+                    pris = {f[4] for f in page.get_fonts()} | set(incorporees.values())
+                    k = 0
+                    while f"PhilF{k}" in pris:
+                        k += 1
+                    alias = f"PhilF{k}"
                     page.insert_font(fontname=alias, fontfile=cible.fichier)
                     incorporees[cible.fichier] = alias
                 flux.append(None)  # marqueur : on ecrira via insert_text apres

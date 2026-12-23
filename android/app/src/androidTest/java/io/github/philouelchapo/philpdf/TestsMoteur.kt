@@ -957,4 +957,16 @@ class TestsMoteur {
         assertTrue(kotlin.math.abs(((px[10 * w + 20] shr 8) and 255) - 120) < 8)
         assertEquals(0xD9EDD9, EffacerFond.couleurFond(IntArray(100) { 0xFFD9EDD9.toInt() }, 10, 10, 3, 3, 6, 6))
     }
+
+    /** Police reduite : les glyphes vraiment dessines se lisent dans la police (table loca) ; un glyphe vide
+     *  (retire a la reduction) est reconnu, et la lettre n'est plus ecrite avec cette police-la. */
+    @Test fun glyphesDessinesPoliceTrueType() {
+        val f = listOf("/system/fonts/Roboto-Regular.ttf", "/system/fonts/DroidSans.ttf", "/system/fonts/NotoSerif-Regular.ttf")
+            .map { File(it) }.firstOrNull { it.exists() } ?: return
+        val b = f.readBytes()
+        val l = PolicesTrueType.longueurs(b) ?: return            // police sans table loca (CFF) : rien a verifier
+        assertTrue(l.size > 100)
+        assertTrue(l.count { it > 0 } > 50)
+        assertTrue(l.any { it == 0 })                             // au moins un glyphe vide (espace)
+    }
 }

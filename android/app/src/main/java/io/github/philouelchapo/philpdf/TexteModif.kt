@@ -340,9 +340,41 @@ object TexteModif {
                 for (c in 32..126) if (c != 0x27 && c != 0x60) codes.putIfAbsent(c.toChar(), c)
             }
         }
-        if (codes.isEmpty()) return null
         val base = (try { f.get("BaseFont").asName() } catch (_: Exception) { null }) ?: ""
+        // police reduite (« ABCDEF+Nom ») : sa table peut annoncer bien plus de lettres que de glyphes gardes (PDF
+        // enregistre par PhilPDF Windows / PyMuPDF) ; une lettre sans glyphe s'ecrivait invisible (« à » perdu)
+        if (sous == "Type0" && Regex("^[A-Z]{6}\\+").containsMatchIn(base)) {
+            try {
+                val d = f.get("DescendantFonts").resolve().get(0).resolve()
+                glyphesDessines(d)?.let { dessine ->
+                    val retirer = codes.keys.filter { !it.isWhitespace() && !dessine(codes[it]!!) }
+                    for (ch in retirer) {
+                        val autres = tous[ch]?.filter { dessine(it) }
+                        if (autres.isNullOrEmpty()) { codes.remove(ch); tous.remove(ch) }
+                        else { codes[ch] = autres[0]; tous[ch] = autres.toMutableList() }
+                    }
+                }
+            } catch (_: Exception) { }
+        }
+        if (codes.isEmpty()) return null
         return TablePolice(nom, f0, octets, codes, largeurs, dw, base).also { it.tous = tous }
+    }
+
+    /** Pour une police CID TrueType incorporee : code -> le glyphe est-il vraiment dessine ? (table loca : un glyphe
+     *  retire par la reduction a une longueur nulle). null si on ne sait pas lire la police. */
+    fun glyphesDessines(desc: PDFObject): ((Int) -> Boolean)? {
+        val fd = desc.get("FontDescriptor").resolve()
+        val ff = fd.get("FontFile2")
+        if (!ff.isStream) return null
+        val tt = PolicesTrueType.longueurs(ff.readStream()) ?: return null
+        val cg = desc.get("CIDToGIDMap")
+        val carte = if (cg.isStream) cg.readStream() else null
+        return { code ->
+            val gid = if (carte != null) {
+                if (2 * code + 1 < carte.size) ((carte[2 * code].toInt() and 255) shl 8) or (carte[2 * code + 1].toInt() and 255) else -1
+            } else code
+            gid in tt.indices && tt[gid] > 0
+        }
     }
 
     // ------------------------------------------------------------ ecriture

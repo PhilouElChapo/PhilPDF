@@ -307,3 +307,43 @@ def _gras_sans_police():
 
 
 _gras_sans_police()
+
+# --- police reduite qui annonce toutes les lettres mais n'en dessine que quelques-unes (PDF deja enregistre par
+# PhilPDF ou PyMuPDF) : « à », « é », « ç » tapes doivent apparaitre, et rester apres un second passage
+import glob as _glob
+_dv = (_glob.glob("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") + _glob.glob("C:/Windows/Fonts/arial.ttf"))
+if _dv:
+    import tempfile as _tf
+    _dossier = _tf.mkdtemp()
+    _d = fitz.open(); _p = _d.new_page(); _p.insert_font(fontname="R", fontfile=_dv[0])
+    _p.insert_text((72, 100), "Bonjour Paris, le dossier est complet.", fontname="R", fontsize=11)
+    _d.subset_fonts(); _src = os.path.join(_dossier, "reduite.pdf"); _d.save(_src); _d.close()
+
+    def _encre(page, ch):
+        """Chaque occurrence de ch est vraiment dessinee (des pixels sombres dans sa boite)."""
+        vus = 0
+        for b in page.get_text("rawdict")["blocks"]:
+            for l in b.get("lines", []):
+                for sp in l["spans"]:
+                    for c in sp["chars"]:
+                        if c["c"] == ch:
+                            pm = page.get_pixmap(dpi=200, clip=fitz.Rect(c["bbox"]))
+                            if min(pm.samples) > 128:
+                                return False
+                            vus += 1
+        return vus > 0
+    _e = Editeur(fitz.open(_src))
+    _pa = _e.paragraphe_a(0, fitz.Point(100, 97))
+    _e.modifier_paragraphe(0, _pa, _pa["texte"].replace("Bonjour Paris", "Bonjour à Paris"))
+    _e1 = os.path.join(_dossier, "e1.pdf"); _e.enregistrer(_e1)
+    _d1 = fitz.open(_e1)
+    assert _encre(_d1[0], "à"), "« à » invisible (glyphe absent de la police reduite)"
+    _e = Editeur(_d1)
+    _pa = _e.paragraphe_a(0, fitz.Point(100, 97))
+    assert _pa["texte"].startswith("Bonjour à Paris"), _pa["texte"]
+    _e.modifier_paragraphe(0, _pa, _pa["texte"].replace("complet", "complété, reçu"))
+    _e2 = os.path.join(_dossier, "e2.pdf"); _e.enregistrer(_e2)
+    _d2 = fitz.open(_e2)
+    assert all(_encre(_d2[0], c) for c in "àéç"), "accents perdus au second passage"
+    print("Police reduite : lettres accentuees dessinees, aussi apres un second passage : OK")
+

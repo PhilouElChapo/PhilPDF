@@ -10,6 +10,12 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.34
+- Modifier un texte : une lettre accentuée (à, é, ç…) tapée dans un PDF déjà enregistré par PhilPDF Windows
+  pouvait disparaître une fois posée. La police du document annonçait la lettre sans plus la contenir (police
+  réduite à l'enregistrement) ; PhilPDF vérifie maintenant que la lettre est vraiment dessinée, sinon il prend
+  une police qui l'a.
+
 1.27.33
 - Effacer une zone de la page : on choisit de quoi remplir la zone effacée, comme sous Windows. « Couleur du fond
   (automatique) », par défaut, reprend la couleur qui entoure la zone (fond coloré, encadré, papier teinté) ;
@@ -725,6 +731,16 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.146
+- Modifier un texte : les lettres accentuées (à, é, ç, ê…) tapées disparaissaient une fois le texte posé, sur
+  les PDF déjà enregistrés par PhilPDF (ou faits avec PyMuPDF). À l'enregistrement, la police est réduite aux
+  seules lettres utilisées, mais sa table annonce encore toutes les autres : PhilPDF croyait pouvoir écrire « à »
+  avec elle, et la lettre restait invisible. Il vérifie maintenant que chaque lettre est vraiment dessinée dans la
+  police, et prend sinon la même police installée sur le poste.
+- Dans la foulée : un mot ou une lettre ajoutés sur une ligne ne coupent plus le paragraphe en morceaux à la
+  modification suivante, et une deuxième modification n'écrase plus la police ajoutée par la première.
+- Moteur PDF : PyMuPDF 2.3.
 
 0.9.144
 - Mise à jour : chaque mise à jour laissait dans le dossier temporaire de Windows le nouveau PhilPDF décompressé
