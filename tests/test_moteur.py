@@ -334,7 +334,8 @@ if _dv:
         return vus > 0
     _e = Editeur(fitz.open(_src))
     _pa = _e.paragraphe_a(0, fitz.Point(100, 97))
-    _e.modifier_paragraphe(0, _pa, _pa["texte"].replace("Bonjour Paris", "Bonjour à Paris"))
+    # (Arial de Windows : l'espace revient en espace insecable, la table de la police reduite les confond)
+    _e.modifier_paragraphe(0, _pa, _pa["texte"].replace("\xa0", " ").replace("Bonjour Paris", "Bonjour à Paris"))
     _e1 = os.path.join(_dossier, "e1.pdf"); _e.enregistrer(_e1)
     _d1 = fitz.open(_e1)
     if not _encre(_d1[0], "à"):                       # de quoi comprendre sur la machine ou ca echoue
@@ -356,8 +357,8 @@ if _dv:
     assert _encre(_d1[0], "à"), "« à » invisible (glyphe absent de la police reduite)"
     _e = Editeur(_d1)
     _pa = _e.paragraphe_a(0, fitz.Point(100, 97))
-    assert _pa["texte"].startswith("Bonjour à Paris"), _pa["texte"]
-    _e.modifier_paragraphe(0, _pa, _pa["texte"].replace("complet", "complété, reçu"))
+    assert _pa["texte"].replace("\xa0", " ").startswith("Bonjour à Paris"), _pa["texte"]
+    _e.modifier_paragraphe(0, _pa, _pa["texte"].replace("\xa0", " ").replace("complet", "complété, reçu"))
     _e2 = os.path.join(_dossier, "e2.pdf"); _e.enregistrer(_e2)
     _d2 = fitz.open(_e2)
     assert all(_encre(_d2[0], c) for c in "àéç"), "accents perdus au second passage"
