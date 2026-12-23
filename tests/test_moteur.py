@@ -337,6 +337,22 @@ if _dv:
     _e.modifier_paragraphe(0, _pa, _pa["texte"].replace("Bonjour Paris", "Bonjour à Paris"))
     _e1 = os.path.join(_dossier, "e1.pdf"); _e.enregistrer(_e1)
     _d1 = fitz.open(_e1)
+    if not _encre(_d1[0], "à"):                       # de quoi comprendre sur la machine ou ca echoue
+        import moteur.modifier as _MM
+        _ds = fitz.open(_src)
+        for _f in _ds[0].get_fonts(full=True):
+            _pp = _MM.PolicePDF(_ds, _f[0], _f[4])
+            print("DIAG police", _f, "annonce à :", "à" in _pp.code_of, "code", _pp.code_of.get("à"),
+                  "lettres", len(_pp.code_of))
+            _desc = int(_ds.xref_get_key(_f[0], "DescendantFonts")[1].strip("[] ").split()[0])
+            _fd = int(_ds.xref_get_key(_desc, "FontDescriptor")[1].split()[0])
+            print("DIAG desc", _ds.xref_object(_desc)[:400].replace("\n", " "))
+            print("DIAG fd", _ds.xref_object(_fd)[:400].replace("\n", " "))
+            _pr = _MM._glyphes_presents(_ds, _f[0], "Type0", _fd)
+            print("DIAG verif", _pr, _pr and [(c, _pr(_pp.codes_of.get(c, [0])[0], c)) for c in "aBàé"])
+        print("DIAG journal", _e.journal)
+        print("DIAG apres", [(sp["font"], sp["text"]) for b in _d1[0].get_text("dict")["blocks"] for l in b.get("lines", [])
+                             for sp in l["spans"]][:12], [(f[3], f[4]) for f in _d1[0].get_fonts()])
     assert _encre(_d1[0], "à"), "« à » invisible (glyphe absent de la police reduite)"
     _e = Editeur(_d1)
     _pa = _e.paragraphe_a(0, fitz.Point(100, 97))
