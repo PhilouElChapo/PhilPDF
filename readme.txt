@@ -10,6 +10,11 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.36
+- Affichage de bord à bord (Android 15 et plus) : PhilPDF n'utilise plus la couleur de barre d'état, devenue
+  obsolète, et passe à la version de la bibliothèque Android qui gère le bord à bord sans les anciennes fonctions
+  (recommandations de la Play Console).
+
 1.27.35
 - Filigrane, en-tête : PhilPDF trouve maintenant aussi les filigranes écrits dans le document par le logiciel qui
   l'a fait (« DUPLICATA », « COPIE »… en grand et en diagonale) et propose « Retirer ce filigrane ». Il est effacé
