@@ -2352,8 +2352,12 @@ class Fenetre(MixinCoteACote, QMainWindow):
                     if cand:
                         t, ok = QInputDialog.getItem(self, _('Retirer un filigrane'), _('Filigrane trouvé :'), cand, 0, False)
                         if ok:
-                            objets.retirer_texte_penche(o.doc, t)
+                            perdues = objets.retirer_texte_penche(o.doc, t)
                             n = len(o.doc)
+                            if perdues:                        # ne devrait pas arriver : on le dit
+                                QMessageBox.warning(self, _('Filigrane'), _(
+                                    "Le filigrane est retiré, mais {k} lettre(s) d'autres textes, posées exactement "
+                                    "sous ses lettres, ont été emportées. Ctrl+Z pour revenir en arrière.", k=perdues))
                 if n:
                     o.apres_modif([_("Filigrane retiré ({n} page{s}).", n=n, s='s' if n > 1 else '')], reconstruire=True)
                 else:

@@ -3404,5 +3404,6 @@
  "La {rang} image est une image de référence : elle montre l'objet à reproduire. Reproduis cet objet à l'identique (forme, couleurs, détails, matière, style), sans le réinventer, là où la consigne le demande, à la taille, dans la perspective et sous la lumière de la photo. Elle sert seulement à montrer l'objet : le reste de cette image n'apparaît pas dans le résultat.": "La {rang} imagen es una imagen de referencia: muestra el objeto a reproducir. Reproduce este objeto idéntico (forma, colores, detalles, material, estilo), sin reinventarlo, donde la consigna lo pida, al tamaño, en la perspectiva y con la luz de la foto. Solo sirve para mostrar el objeto: el resto de esta imagen no aparece en el resultado.",
  "troisième": "tercera",
  "deuxième": "segunda",
- "Renvoie seulement la première image, modifiée, même cadrage.": "Devuelve solo la primera imagen, modificada, mismo encuadre."
+ "Renvoie seulement la première image, modifiée, même cadrage.": "Devuelve solo la primera imagen, modificada, mismo encuadre.",
+ "Le filigrane est retiré, mais {k} lettre(s) d'autres textes, posées exactement sous ses lettres, ont été emportées. Ctrl+Z pour revenir en arrière.": "La marca de agua se ha quitado, pero {k} letra(s) de otros textos, situadas justo debajo de sus letras, se han perdido. Ctrl+Z para volver atrás."
 }

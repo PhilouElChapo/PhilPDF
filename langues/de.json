@@ -3404,5 +3404,6 @@
  "La {rang} image est une image de référence : elle montre l'objet à reproduire. Reproduis cet objet à l'identique (forme, couleurs, détails, matière, style), sans le réinventer, là où la consigne le demande, à la taille, dans la perspective et sous la lumière de la photo. Elle sert seulement à montrer l'objet : le reste de cette image n'apparaît pas dans le résultat.": "Das {rang} Bild ist ein Referenzbild: es zeigt das zu reproduzierende Objekt. Reproduziere dieses Objekt originalgetreu (Form, Farben, Details, Material, Stil), ohne es neu zu erfinden, dort, wo die Anweisung es verlangt, in der Größe, Perspektive und dem Licht des Fotos. Es dient nur dazu, das Objekt zu zeigen: der Rest dieses Bildes erscheint nicht im Ergebnis.",
  "troisième": "dritte",
  "deuxième": "zweite",
- "Renvoie seulement la première image, modifiée, même cadrage.": "Gib nur das erste Bild zurück, geändert, gleicher Bildausschnitt."
+ "Renvoie seulement la première image, modifiée, même cadrage.": "Gib nur das erste Bild zurück, geändert, gleicher Bildausschnitt.",
+ "Le filigrane est retiré, mais {k} lettre(s) d'autres textes, posées exactement sous ses lettres, ont été emportées. Ctrl+Z pour revenir en arrière.": "Das Wasserzeichen ist entfernt, aber {k} Buchstabe(n) anderer Texte, genau unter seinen Buchstaben, wurden mitentfernt. Strg+Z zum Rückgängigmachen."
 }

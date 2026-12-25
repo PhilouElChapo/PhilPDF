@@ -289,28 +289,72 @@ def retirer_filigranes(doc):
 
 
 def filigranes_texte_probables(doc):
-    """Textes penches repetes sur la plupart des pages (filigranes non marques)."""
-    compte = {}
+    """Textes penches repetes sur la plupart des pages (filigranes non marques), les plus gros d'abord. Un texte
+    vertical de petite taille (mentions legales en marge) n'est pas un filigrane : il n'est pas propose."""
+    compte, taille = {}, {}
     for page in doc:
         vus = set()
         for b in page.get_text("dict")["blocks"]:
             for l in b.get("lines", []):
                 dx, dy = l["dir"]
                 t = "".join(s["text"] for s in l["spans"]).strip()
-                if t and abs(dy) > 0.2 and t not in vus:
+                gros = max((s["size"] for s in l["spans"]), default=0)
+                if t and abs(dy) > 0.2 and (abs(dy) < 0.97 or gros >= 36) and t not in vus:
                     vus.add(t)
                     compte[t] = compte.get(t, 0) + 1
-    return [t for t, c in compte.items() if c >= max(1, len(doc) // 2)]
+                    taille[t] = max(taille.get(t, 0), gros)
+    return sorted([t for t, c in compte.items() if c >= max(1, len(doc) // 2)], key=lambda t: -taille[t])
 
 
 def retirer_texte_penche(doc, texte):
-    """Efface un texte penche donne sur toutes les pages (biffage sans rectangle)."""
+    """Efface un texte penche donne (filigrane « DUPLICATA », « COPIE »...) sur toutes les pages, et lui seul.
+    Le cadre d'un grand texte en diagonale couvre presque toute la page : l'effacer par ce cadre emportait tout le
+    texte de la page. On efface donc lettre par lettre, par un point minuscule pose au milieu de chaque lettre du
+    filigrane, a un endroit qu'aucun autre texte ne touche. Renvoie le nombre de lettres d'autres textes perdues
+    (0 attendu)."""
+    perdues = 0
     for page in doc:
-        for b in page.get_text("dict")["blocks"]:
+        raw = page.get_text("rawdict", flags=fitz.TEXT_PRESERVE_WHITESPACE)
+        cibles, autres = [], []
+        for b in raw["blocks"]:
             for l in b.get("lines", []):
-                if abs(l["dir"][1]) > 0.2 and "".join(s["text"] for s in l["spans"]).strip() == texte:
-                    page.add_redact_annot(fitz.Rect(l["bbox"]), fill=False)
+                t = "".join(c["c"] for s in l["spans"] for c in s["chars"])
+                est = abs(l["dir"][1]) > 0.2 and t.strip() == texte
+                for s in l["spans"]:
+                    for c in s["chars"]:
+                        if est:
+                            if c["c"].strip():
+                                cibles.append(fitz.recover_char_quad(l["dir"], s, c))
+                        else:                       # espaces compris : en perdre un colle deux mots
+                            autres.append(fitz.Rect(c["bbox"]))
+        if not cibles:
+            continue
+        avant = _lettres_hors(page, texte)
+        for q in cibles:
+            # points le long du milieu de la lettre : le premier qu'aucune autre lettre ne recouvre
+            haut = (q.ul + q.ur) * 0.5
+            bas = (q.ll + q.lr) * 0.5
+            gauche = (q.ul + q.ll) * 0.5
+            droite = (q.ur + q.lr) * 0.5
+            essais = [(haut + bas) * 0.5] + [bas + (haut - bas) * f for f in (0.35, 0.65, 0.25, 0.75)] + \
+                     [gauche + (droite - gauche) * f for f in (0.3, 0.7)]
+            pt = next((e for e in essais if not any(r.contains(e) for r in autres)), essais[0])
+            page.add_redact_annot(fitz.Rect(pt.x - 0.25, pt.y - 0.25, pt.x + 0.25, pt.y + 0.25), fill=False)
         page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_NONE)
+        perdues += max(0, avant - _lettres_hors(page, texte))
+    return perdues
+
+
+def _lettres_hors(page, texte):
+    """Nombre de lettres de la page hors du texte penche donne (controle : rien d'autre ne doit disparaitre)."""
+    n = 0
+    for b in page.get_text("rawdict")["blocks"]:
+        for l in b.get("lines", []):
+            t = "".join(c["c"] for s in l["spans"] for c in s["chars"])
+            if abs(l["dir"][1]) > 0.2 and t.strip() == texte:
+                continue
+            n += sum(1 for s in l["spans"] for c in s["chars"] if c["c"].strip())
+    return n
 
 
 def appliquer_filigrane(doc, pages, texte=None, image=None, couleur=(0.6, 0.6, 0.6), opacite=0.25,

@@ -732,6 +732,14 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.147
+- Retirer un filigrane texte (« DUPLICATA », « COPIE »… en grand et en diagonale) : tout le texte de la page
+  disparaissait avec lui. Le cadre d'un grand texte en diagonale couvre presque toute la page, et c'est ce cadre
+  qui était effacé. Le filigrane est maintenant effacé lettre par lettre, au milieu de chaque lettre, sans
+  toucher au reste du texte ; si une lettre d'un autre texte devait quand même partir, PhilPDF le dit.
+- Les mentions légales écrites à la verticale dans la marge ne sont plus proposées comme filigrane ; le plus
+  gros texte penché est proposé en premier.
+
 0.9.146
 - Modifier un texte : les lettres accentuées (à, é, ç, ê…) tapées disparaissaient une fois le texte posé, sur
   les PDF déjà enregistrés par PhilPDF (ou faits avec PyMuPDF). À l'enregistrement, la police est réduite aux

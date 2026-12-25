@@ -3413,5 +3413,6 @@
  "La {rang} image est une image de référence : elle montre l'objet à reproduire. Reproduis cet objet à l'identique (forme, couleurs, détails, matière, style), sans le réinventer, là où la consigne le demande, à la taille, dans la perspective et sous la lumière de la photo. Elle sert seulement à montrer l'objet : le reste de cette image n'apparaît pas dans le résultat.": "The {rang} image is a reference image: it shows the object to reproduce. Reproduce this object identically (shape, colours, details, material, style), without reinventing it, where the instruction asks, at the size, in the perspective and under the light of the photo. It only serves to show the object: the rest of this image does not appear in the result.",
  "troisième": "third",
  "deuxième": "second",
- "Renvoie seulement la première image, modifiée, même cadrage.": "Return only the first image, modified, same framing."
+ "Renvoie seulement la première image, modifiée, même cadrage.": "Return only the first image, modified, same framing.",
+ "Le filigrane est retiré, mais {k} lettre(s) d'autres textes, posées exactement sous ses lettres, ont été emportées. Ctrl+Z pour revenir en arrière.": "The watermark is removed, but {k} letter(s) of other texts, lying exactly under its letters, were removed too. Ctrl+Z to go back."
 }

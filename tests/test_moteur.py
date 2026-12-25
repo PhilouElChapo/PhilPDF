@@ -364,3 +364,21 @@ if _dv:
     assert all(_encre(_d2[0], c) for c in "àéç"), "accents perdus au second passage"
     print("Police reduite : lettres accentuees dessinees, aussi apres un second passage : OK")
 
+# --- filigrane texte non marque (« DUPLICATA » en diagonale, 150 pt) : lui seul est retire, tout le reste du
+# texte reste ; une mention verticale en marge n'est pas proposee comme filigrane
+from moteur import objets as _obj
+_d = fitz.open()
+for _k in range(2):
+    _p = _d.new_page()
+    for _i in range(40):
+        _p.insert_text((50, 60 + 18 * _i), f"Ligne {_i} : consommation 953 kWh, montant 312,55 EUR", fontsize=10)
+    _p.insert_text((20, 700), "Mention legale verticale en marge", fontsize=6, rotate=90)
+    _p.insert_text((110, 720), "DUPLICATA", fontsize=70, color=(0.7, 0.7, 0.7), morph=(fitz.Point(110, 720), fitz.Matrix(55)))
+_cand = _obj.filigranes_texte_probables(_d)
+assert _cand and _cand[0] == "DUPLICATA" and not any("verticale" in c for c in _cand), _cand
+_avant = [pg.get_text().replace("DUPLICATA", "").split() for pg in _d]
+_perdues = _obj.retirer_texte_penche(_d, "DUPLICATA")
+_apres = [pg.get_text().split() for pg in _d]
+assert _perdues == 0 and _avant == _apres and not any("DUPLICATA" in pg.get_text() for pg in _d), (_perdues, len(_avant[0]), len(_apres[0]))
+print("Filigrane DUPLICATA retire seul, tout le texte garde, mention verticale non proposee : OK")
+
