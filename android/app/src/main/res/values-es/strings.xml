@@ -1156,4 +1156,8 @@
     <string name="effacer_aide_couleur">La zona se rellena con el color elegido.</string>
     <string name="effacer_aide_reconstituer">El fondo se rehace a partir de los píxeles vecinos: degradado, papel amarillento, foto o escaneo, sin cortes.</string>
     <string name="aide_effacer_zone">Dibuje la zona a borrar: el texto, las imágenes y las líneas de la página se quitan ahí, sin recuadro negro. La zona toma el color del fondo, blanco, otro color o el fondo reconstruido (opción de arriba). «Deshacer» los recupera.</string>
+    <string name="fil_trouve">Marca de agua escrita en el documento (añadida por el programa que lo creó):</string>
+    <string name="fil_retirer_ce">Quitar esta marca de agua</string>
+    <string name="fil_texte_retire">«%1$s» quitada de %2$d página(s), el resto del texto se conserva.</string>
+    <string name="fil_texte_retire_pertes">Marca de agua quitada de %1$d página(s), pero %2$d letra(s) de otros textos, justo debajo de sus letras, se han perdido. «Deshacer» para volver atrás.</string>
 </resources>

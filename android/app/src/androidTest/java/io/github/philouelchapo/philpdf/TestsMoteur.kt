@@ -969,4 +969,28 @@ class TestsMoteur {
         assertTrue(l.count { it > 0 } > 50)
         assertTrue(l.any { it == 0 })                             // au moins un glyphe vide (espace)
     }
+
+    /** Filigrane texte non marque (« DUPLICATA » en grand, en diagonale) : trouve, propose avant la mention verticale,
+     *  retire seul ; tout le reste du texte reste (avant, son cadre emportait tout le texte de la page sous Windows). */
+    @Test fun filigraneTexteRetireSeul() {
+        val pdf = PDFDocument()
+        val res = pdf.newDictionary(); val fonts = pdf.newDictionary()
+        fonts.put("F1", police(pdf, "Helvetica")); res.put("Font", fonts)
+        val sb = StringBuilder()
+        for (i in 0 until 40) sb.append("BT /F1 10 Tf 50 ${780 - 18 * i} Td (Ligne $i consommation 953 kWh montant 312,55 EUR) Tj ET\n")
+        sb.append("BT /F1 6 Tf 0 1 -1 0 20 150 Tm (Mention legale verticale en marge) Tj ET\n")
+        sb.append("0.7 g BT /F1 70 Tf 0.5736 0.8192 -0.8192 0.5736 150 150 Tm (DUPLICATA) Tj ET\n")
+        for (k in 0 until 2) pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, 595f, 842f), 0, res, sb.toString()))
+        val f = File(dossier, "filigrane_texte.pdf"); pdf.save(f.absolutePath, ""); pdf.destroy()
+        val o = ouvrir(f)
+        val cand = runBlocking { o.filigranesTexte() }
+        assertTrue("candidats $cand", cand.isNotEmpty() && cand[0] == "DUPLICATA" && cand.none { it.contains("verticale") })
+        val avant = runBlocking { o.texteDocument() }.replace("DUPLICATA", "").split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val (pages, perdues) = runBlocking { o.retirerFiligraneTexte("DUPLICATA") }
+        val apres = runBlocking { o.texteDocument() }.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        assertEquals(2, pages)
+        assertEquals(0, perdues)
+        assertFalse(apres.contains("DUPLICATA"))
+        assertEquals(avant.sorted(), apres.sorted())
+    }
 }

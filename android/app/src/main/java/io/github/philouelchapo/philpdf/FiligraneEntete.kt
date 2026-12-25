@@ -193,7 +193,13 @@ fun FiligraneEnteteUi(etat: EtatLecteur, fermer: () -> Unit) {
     var taille by remember { mutableFloatStateOf(9f) }
     var dejaF by remember { mutableStateOf(false) }
     var dejaE by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { dejaF = etat.doc.aPagination(true); dejaE = etat.doc.aPagination(false) }
+    var trouves by remember { mutableStateOf<List<String>>(emptyList()) }
+    var choisiF by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        dejaF = etat.doc.aPagination(true); dejaE = etat.doc.aPagination(false)
+        // filigranes texte non marques (« DUPLICATA »...) : proposes au retrait, comme sous Windows
+        trouves = etat.doc.filigranesTexte(); choisiF = trouves.firstOrNull() ?: ""
+    }
 
     fun fini(msg: String) { occupe = false; etat.message = msg; fermer() }
 
@@ -232,6 +238,23 @@ fun FiligraneEnteteUi(etat: EtatLecteur, fermer: () -> Unit) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(toutes, { toutes = true }, { Text(stringResource(R.string.toutes_pages)) })
                         FilterChip(!toutes, { toutes = false }, { Text(stringResource(R.string.redresser_cette_page)) })
+                    }
+                    if (trouves.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.fil_trouve), fontSize = 13.sp, color = Color.Gray)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            trouves.take(4).forEach { t ->
+                                FilterChip(choisiF == t, { choisiF = t }, { Text(if (t.length > 40) t.take(40) + "…" else t, fontSize = 12.sp) })
+                            }
+                        }
+                        TextButton(onClick = {
+                            occupe = true
+                            portee.launch {
+                                val (n, perdues) = etat.doc.retirerFiligraneTexte(choisiF)
+                                fini(if (perdues > 0) ctx.getString(R.string.fil_texte_retire_pertes, n, perdues)
+                                     else ctx.getString(R.string.fil_texte_retire, choisiF, n))
+                            }
+                        }, enabled = !occupe && choisiF.isNotEmpty()) { Text(stringResource(R.string.fil_retirer_ce)) }
                     }
                     if (dejaF) {
                         Spacer(Modifier.height(8.dp))

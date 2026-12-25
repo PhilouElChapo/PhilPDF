@@ -1156,4 +1156,8 @@
     <string name="effacer_aide_couleur">La zona è riempita con il colore scelto.</string>
     <string name="effacer_aide_reconstituer">Lo sfondo viene rifatto dai pixel vicini: sfumatura, carta ingiallita, foto o scansione, senza stacchi.</string>
     <string name="aide_effacer_zone">Disegni la zona da cancellare: testo, immagini e linee della pagina vengono tolti lì, senza riquadro nero. La zona prende il colore dello sfondo, il bianco, un altro colore o lo sfondo ricostruito (scelta qui sopra). «Annulla» li ripristina.</string>
+    <string name="fil_trouve">Filigrana scritta nel documento (aggiunta dal programma che l’ha creato):</string>
+    <string name="fil_retirer_ce">Rimuovi questa filigrana</string>
+    <string name="fil_texte_retire">«%1$s» rimossa da %2$d pagina(e), il resto del testo è conservato.</string>
+    <string name="fil_texte_retire_pertes">Filigrana rimossa da %1$d pagina(e), ma %2$d lettera(e) di altri testi, esattamente sotto le sue lettere, sono state rimosse. «Annulla» per tornare indietro.</string>
 </resources>

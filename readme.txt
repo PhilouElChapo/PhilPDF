@@ -10,6 +10,12 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.35
+- Filigrane, en-tête : PhilPDF trouve maintenant aussi les filigranes écrits dans le document par le logiciel qui
+  l'a fait (« DUPLICATA », « COPIE »… en grand et en diagonale) et propose « Retirer ce filigrane ». Il est effacé
+  lettre par lettre, sans toucher au reste du texte, comme sous Windows ; si une lettre d'un autre texte devait
+  quand même partir, PhilPDF le dit. « Annuler » remet le filigrane.
+
 1.27.34
 - Modifier un texte : une lettre accentuée (à, é, ç…) tapée dans un PDF déjà enregistré par PhilPDF Windows
   pouvait disparaître une fois posée. La police du document annonçait la lettre sans plus la contenir (police

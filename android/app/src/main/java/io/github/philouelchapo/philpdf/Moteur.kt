@@ -1557,6 +1557,19 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
         return n
     }
 
+    /** Filigranes texte non marques trouves dans le document (« DUPLICATA »...), les plus gros d'abord. */
+    suspend fun filigranesTexte(): List<String> = verrou.withLock {
+        withContext(Dispatchers.IO) { try { FiligranesTexte.probables(doc) } catch (e: Exception) { Journal.ecrire("filigrane", e.toString()); emptyList() } }
+    }
+
+    /** Retire un filigrane texte non marque, lettre par lettre ; renvoie (pages, lettres d'autres textes perdues). */
+    suspend fun retirerFiligraneTexte(texte: String): Pair<Int, Int> {
+        var r = 0 to 0
+        operation("Retirer le filigrane") { p -> r = FiligranesTexte.retirer(p, texte); r.first > 0 }
+        Journal.ecrire("filigrane", "« $texte » retiré de ${r.first} page(s), ${r.second} lettre(s) d'autres textes perdue(s)")
+        return r
+    }
+
     /** Effacer le contenu de la page dans la zone (texte, images, traits), comme « Effacer une zone » de Windows ; la
      *  zone est ensuite remplie selon « mode » (voir EffacerFond) : couleur du fond, blanc, couleur choisie (0xRRGGBB)
      *  ou fond reconstitue. Une seule etape annulable. */

@@ -1156,4 +1156,8 @@
     <string name="effacer_aide_couleur">Der Bereich wird mit der gewählten Farbe gefüllt.</string>
     <string name="effacer_aide_reconstituer">Der Hintergrund wird aus den benachbarten Pixeln neu aufgebaut: Verlauf, vergilbtes Papier, Foto oder Scan, ohne Bruch.</string>
     <string name="aide_effacer_zone">Zeichnen Sie den zu löschenden Bereich: Text, Bilder und Linien der Seite werden dort entfernt, ohne schwarzen Balken. Der Bereich erhält die Hintergrundfarbe, Weiß, eine andere Farbe oder den wiederhergestellten Hintergrund (Auswahl oben). „Rückgängig“ stellt sie wieder her.</string>
+    <string name="fil_trouve">Im Dokument geschriebenes Wasserzeichen (vom erstellenden Programm hinzugefügt):</string>
+    <string name="fil_retirer_ce">Dieses Wasserzeichen entfernen</string>
+    <string name="fil_texte_retire">„%1$s“ von %2$d Seite(n) entfernt, der übrige Text bleibt erhalten.</string>
+    <string name="fil_texte_retire_pertes">Wasserzeichen von %1$d Seite(n) entfernt, aber %2$d Buchstabe(n) anderer Texte genau unter seinen Buchstaben wurden mitentfernt. „Rückgängig“ zum Zurücknehmen.</string>
 </resources>

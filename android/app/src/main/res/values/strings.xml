@@ -1157,4 +1157,8 @@
     <string name="effacer_aide_couleur">The area is filled with the chosen colour.</string>
     <string name="effacer_aide_reconstituer">The background is rebuilt from the neighbouring pixels: gradient, yellowed paper, photo or scan, seamlessly.</string>
     <string name="aide_effacer_zone">Draw the area to erase: the text, images and lines of the page are removed there, with no black box. The area takes the background colour, white, another colour or the rebuilt background (choice above). “Undo” puts them back.</string>
+    <string name="fil_trouve">Watermark written in the document (added by the software that made it):</string>
+    <string name="fil_retirer_ce">Remove this watermark</string>
+    <string name="fil_texte_retire">“%1$s” removed from %2$d page(s), the rest of the text is kept.</string>
+    <string name="fil_texte_retire_pertes">Watermark removed from %1$d page(s), but %2$d letter(s) of other texts, lying exactly under its letters, were removed too. “Undo” to go back.</string>
 </resources>

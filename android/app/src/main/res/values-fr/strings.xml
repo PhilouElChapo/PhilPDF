@@ -1157,4 +1157,8 @@
     <string name="effacer_aide_couleur">La zone est remplie de la couleur choisie.</string>
     <string name="effacer_aide_reconstituer">Le fond est refait à partir des pixels voisins : dégradé, papier jauni, photo ou scan, sans cassure.</string>
     <string name="aide_effacer_zone">Tracez la zone à effacer : le texte, les images et les traits de la page y sont retirés, sans pavé noir. La zone prend la couleur du fond, du blanc, une autre couleur ou le fond reconstitué (choix ci-dessus). « Annuler » les remet.</string>
+    <string name="fil_trouve">Filigrane écrit dans le document (ajouté par le logiciel qui l’a fait) :</string>
+    <string name="fil_retirer_ce">Retirer ce filigrane</string>
+    <string name="fil_texte_retire">« %1$s » retiré de %2$d page(s), le reste du texte est gardé.</string>
+    <string name="fil_texte_retire_pertes">Filigrane retiré de %1$d page(s), mais %2$d lettre(s) d’autres textes, posées exactement sous ses lettres, sont parties. « Annuler » pour revenir en arrière.</string>
 </resources>
