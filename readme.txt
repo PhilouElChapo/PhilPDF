@@ -743,6 +743,12 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.148
+- Petits écrans : le volet de droite défile sur toutes ses pages (Format en mode Modifier, outils, bibliothèque,
+  retouche d'image), et sa hauteur est recalculée à chaque changement. Avant, la page Format ne défilait pas et
+  imposait sa hauteur : la fenêtre agrandie dépassait l'écran, les derniers boutons restaient cachés, et il fallait
+  réduire puis réagrandir la fenêtre.
+
 0.9.147
 - Retirer un filigrane texte (« DUPLICATA », « COPIE »… en grand et en diagonale) : tout le texte de la page
   disparaissait avec lui. Le cadre d'un grand texte en diagonale couvre presque toute la page, et c'est ce cadre

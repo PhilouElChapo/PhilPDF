@@ -1,8 +1,8 @@
 """Disposition « en flux » des bandeaux (biffer, formulaire, signature, commentaires, mesure, lecture...) : sur une
 fenetre etroite, les boutons passent a la ligne au lieu de sortir de l'ecran. S'emploie comme un QHBoxLayout
 (addWidget avec etirement, addStretch, addSpacing, addLayout)."""
-from PySide6.QtCore import QPoint, QRect, QSize, Qt
-from PySide6.QtWidgets import QLayout, QSizePolicy, QSpacerItem, QWidget, QWidgetItem
+from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, QTimer
+from PySide6.QtWidgets import QFrame, QLayout, QScrollArea, QSizePolicy, QSpacerItem, QWidget, QWidgetItem
 
 
 class FluxBandeau(QLayout):
@@ -131,3 +131,54 @@ class FluxBandeau(QLayout):
                 x += w + esp
             y += h_ligne + esp
         return (y - esp - zone.y() if lignes else 0) + m.top() + m.bottom()
+
+
+class Defilant(QScrollArea):
+    """Page du volet de droite qui defile quand elle ne tient pas en hauteur (petit ecran, fenetre agrandie).
+    La hauteur du contenu est recalculee pour la largeur reelle du volet, a chaque changement de taille et chaque
+    fois que le contenu change (boutons qui passent a la ligne, elements montres ou caches). Sans cela, la zone
+    gardait une hauteur calculee pour une autre largeur : les derniers boutons restaient hors d'atteinte, malgre
+    l'ascenseur, jusqu'a ce qu'on reduise puis agrandisse la fenetre."""
+
+    def __init__(self, contenu, parent=None):
+        super().__init__(parent)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)     # le contenu suit la largeur du volet
+        contenu.setMinimumWidth(10)
+        self.setWidget(contenu)
+        contenu.installEventFilter(self)
+        self._prevu = False
+
+    def ajuster(self):
+        try:                                           # onglet ferme entre-temps : rien a faire
+            self._prevu = False
+            c = self.widget()
+        except RuntimeError:
+            return
+        lay = c.layout() if c is not None else None
+        if lay is None:
+            return
+        larg = max(10, self.viewport().width())
+        h = lay.totalHeightForWidth(larg) if lay.hasHeightForWidth() else lay.totalSizeHint().height()
+        h = max(h, lay.totalMinimumSize().height())
+        if c.minimumHeight() != h:
+            c.setMinimumHeight(h)
+
+    def _plus_tard(self):
+        if not self._prevu:
+            self._prevu = True
+            QTimer.singleShot(0, self, self.ajuster)   # lie au volet : annule s'il est detruit avant
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._plus_tard()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self._plus_tard()
+
+    def eventFilter(self, o, e):
+        if o is self.widget() and e.type() in (QEvent.LayoutRequest, QEvent.Show):
+            self._plus_tard()
+        return False

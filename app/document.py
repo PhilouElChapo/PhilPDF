@@ -2799,10 +2799,12 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         v.addWidget(self.modes_volet)
         self.pile_volet = QStackedWidget()
         self.modes_volet.addWidget(self.pile_volet)
-        self.pile_volet.addWidget(self._volet_outils())
-        self.pile_volet.addWidget(self._volet_format())
-        self.pile_volet.addWidget(self._volet_bibliotheque())
-        self.pile_volet.addWidget(self._volet_retouche())       # 3 : retouche de l'image choisie
+        # chaque page defile si elle ne tient pas en hauteur (petit ecran, fenetre agrandie) : voir Defilant
+        from .flux import Defilant
+        self.pile_volet.addWidget(Defilant(self._volet_outils()))
+        self.pile_volet.addWidget(Defilant(self._volet_format()))
+        self.pile_volet.addWidget(Defilant(self._volet_bibliotheque()))
+        self.pile_volet.addWidget(self._volet_retouche())       # 3 : retouche de l'image choisie (defile deja)
         self._idx_volet_comm = self.pile_volet.addWidget(self._volet_commentaires())   # 4 : liste des commentaires
         self.icones_volet = QWidget()
         self.icones_layout = QVBoxLayout(self.icones_volet)
@@ -3006,15 +3008,11 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
                          ("nettete", "Flou ↔ netteté", -100, 100, 0), ("bruit", "Réduction du bruit", 0, 100, 0))
 
     def _volet_retouche(self):
-        from PySide6.QtWidgets import QScrollArea, QSlider, QGridLayout
-        zone = QScrollArea()
-        zone.setWidgetResizable(True)
-        zone.setFrameShape(QFrame.NoFrame)
-        zone.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)     # le contenu suit la largeur du volet
+        from PySide6.QtWidgets import QSlider, QGridLayout
+        from .flux import Defilant
         w = QWidget()
-        w.setMinimumWidth(10)
-        zone.setWidget(w)
         v = QVBoxLayout(w)
+        zone = Defilant(w)
         v.setContentsMargins(14, 16, 14, 16)
         t = QLabel(_("RETOUCHE DE L'IMAGE"))
         t.setStyleSheet("font-size:12px;font-weight:600;color:#555;letter-spacing:1px")

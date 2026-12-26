@@ -1457,6 +1457,16 @@ if _ob is not None:
     verif(_pw.cursor().shape() == Qt.BitmapCursor and _pw.cursor().hotSpot().x() == 4,
           "retouche : choisir une zone (baguette, entourer, rectangle), le curseur est un crayon")
     _ob.ret_b_lasso.setChecked(False); _ob.fermer_retouche()
+    # petit ecran : chaque page du volet defile, aucune n'impose sa hauteur a la fenetre (agrandie, elle depassait
+    # l'ecran et les derniers boutons restaient caches)
+    from app.flux import Defilant as _Def
+    _hmin = []
+    for _i in range(_ob.pile_volet.count()):
+        _ob.pile_volet.setCurrentIndex(_i); app.processEvents()
+        _hmin.append(w.minimumSizeHint().height())
+    _ob.pile_volet.setCurrentIndex(0)
+    verif(max(_hmin) <= 560 and all(isinstance(_ob.pile_volet.widget(i), _Def) for i in range(4)),
+          f"volet de droite : chaque page défile, la fenêtre tient sur un petit écran (hauteur mini {max(_hmin)} px)")
     _ob.modifie = False
     w.fermer_onglet(w.onglets.indexOf(_ob))
 w.resize(_g0.width(), _g0.height())
