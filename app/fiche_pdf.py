@@ -59,6 +59,63 @@ def _melange(h, part_blanc):
 
 
 # ------------------------------------------------------------------ figures du document source
+def photos_dans_scan(page, dpi=72):
+    """Photos contenues dans une page numerisee (catalogue, prospectus : lunettes, produits...), une par une.
+    Une photo = une masse sombre ou coloree (monture, etui, objet), agrandie aux traits fins qui la touchent ; le
+    texte (fin, en petites lettres) et les filets de tableau n'en sont pas. Il faut que la page ait ete reconnue
+    (OCR) : les mots lus servent a ecarter les grands titres et les bandeaux (« Optique »)."""
+    import re as _re
+    import numpy as np
+    import cv2
+    mots = [fitz.Rect(w[:4]) for w in page.get_text("words")
+            if len(_re.sub(r"[^\w]", "", w[4])) >= 3 and fitz.Rect(w[:4]).height < 40]
+    if len(mots) < 10:
+        return []                                      # page non reconnue : on ne devine pas
+    z = dpi / 72
+    pix = page.get_pixmap(dpi=dpi)
+    img = np.frombuffer(pix.samples, np.uint8).reshape(pix.h, pix.w, pix.n)[:, :, :3]
+    flou = cv2.GaussianBlur(img, (0, 0), 3 * z)
+    fort = ((cv2.cvtColor(flou, cv2.COLOR_RGB2GRAY) < 150) |
+            (cv2.cvtColor(flou, cv2.COLOR_RGB2HSV)[:, :, 1] > 80)).astype(np.uint8)
+    g0 = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+    s0 = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)[:, :, 1]
+    leger = ((g0 < np.percentile(g0, 90) - 18) | (s0 > 35)).astype(np.uint8) * 255
+    filets = cv2.bitwise_or(
+        cv2.morphologyEx(leger, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (int(30 * z), 1))),
+        cv2.morphologyEx(leger, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, int(30 * z)))))
+    leger = cv2.morphologyEx(cv2.subtract(leger, filets), cv2.MORPH_CLOSE, np.ones((int(8 * z), int(8 * z)), np.uint8))
+    nf, _lf, sf, _ = cv2.connectedComponentsWithStats(fort)
+    _nl, ll, sl, _ = cv2.connectedComponentsWithStats(leger)
+    out = []
+    for i in range(1, nf):
+        x, y, w, h, a = sf[i]
+        if a < 400 * z * z or (w > 0.9 * pix.w and h > 0.9 * pix.h):
+            continue
+        r = fitz.Rect(x / z, y / z, (x + w) / z, (y + h) / z)
+        for k in set(np.unique(ll[y:y + h, x:x + w]).tolist()) - {0}:      # branches, verres clairs...
+            X, Y, W, H, _A = sl[k]
+            if W < 0.6 * pix.w:
+                r |= fitz.Rect(X / z, Y / z, (X + W) / z, (Y + H) / z)
+        if sum((m & r).get_area() for m in mots if m.intersects(r)) > 0.5 * r.get_area():
+            continue                                   # grand titre
+        if r.height < 60 and any(r.contains(m) for m in mots):
+            continue                                   # bandeau avec un mot dedans
+        out.append(r)
+    change = True
+    while change:                                      # monture et etui proches : une seule photo
+        change = False
+        for i in range(len(out)):
+            for j in range(i + 1, len(out)):
+                if (out[i] + (-8, -8, 8, 8)).intersects(out[j]):
+                    out[i] |= out[j]
+                    del out[j]
+                    change = True
+                    break
+            if change:
+                break
+    return [(r + (-8, -8, 8, 8)) & page.rect for r in out if r.width >= 40 and r.height >= 30 and r.get_area() >= 2500]
+
+
 def figures_page(page):
     """Illustrations d'une page (images et dessins regroupes), triees de haut en bas : [{rect, genre, pres}]."""
     doc = page.parent
@@ -87,7 +144,15 @@ def figures_page(page):
                 morceaux.append([r, {"dessin"}])
     except Exception:                                             # noqa: BLE001
         pass
+    scan = any(m[0].get_area() >= 0.8 * aire and "image" in m[1] for m in morceaux)
     morceaux = [m for m in morceaux if m[0].get_area() < 0.8 * aire]
+    if scan and not any("image" in m[1] for m in morceaux):
+        # page numerisee (une seule grande image) : les photos sont cherchees DANS l'image, une par une, pour qu'une
+        # fiche reprenne chaque photo seule et non la page entiere
+        try:
+            morceaux += [[r, {"image", "scan"}] for r in photos_dans_scan(page)]
+        except Exception:                                         # noqa: BLE001 - au pire, comme avant
+            pass
     change = True
     while change:
         change = False
@@ -124,6 +189,12 @@ def figures_page(page):
             d = dy + dx * 1.5
             if meilleur is None or d < meilleur:
                 meilleur, pres = d, t
+        if "scan" in genres:
+            # photo d'un catalogue numerise : son nom est en general juste au-dessus (« GIO », « CHRIS »)
+            dessus = [w for w in page.get_text("words")
+                      if r.y0 - 40 <= w[3] <= r.y0 + max(6, 0.25 * r.height) and w[2] > r.x0 and w[0] < r.x1 and len(w[4]) > 1]
+            if dessus:
+                pres = " ".join(w[4] for w in sorted(dessus, key=lambda w: (round(w[1]), w[0])))
         out.append({"rect": r, "genre": genre, "pres": pres[:80]})
     out.sort(key=lambda f: (round(f["rect"].y0 / 20), f["rect"].x0))
     cache[page.number] = out

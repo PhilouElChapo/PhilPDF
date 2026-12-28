@@ -382,3 +382,25 @@ _apres = [pg.get_text().split() for pg in _d]
 assert _perdues == 0 and _avant == _apres and not any("DUPLICATA" in pg.get_text() for pg in _d), (_perdues, len(_avant[0]), len(_apres[0]))
 print("Filigrane DUPLICATA retire seul, tout le texte garde, mention verticale non proposee : OK")
 
+# --- page numerisee (une seule grande image, texte reconnu par l'OCR) : les photos sont trouvees une par une dans
+# l'image, nommees par le titre au-dessus ; le texte et les filets du tableau n'en sont pas
+from app.fiche_pdf import figures_page as _figs
+_src = fitz.open(); _sp = _src.new_page()
+for _i in range(12):
+    _sp.insert_text((40, 120 + 16 * _i), f"60801{_i:02d}  8014579583{_i:03d}  +1,50  100", fontsize=9)
+    _sp.draw_line((40, 124 + 16 * _i), (300, 124 + 16 * _i), color=(0.6, 0.7, 0.9), width=0.5)
+_sp.insert_text((400, 112), "GIO", fontsize=14)
+_sp.draw_oval(fitz.Rect(360, 120, 520, 190), color=(0.1, 0.2, 0.6), fill=(0.15, 0.3, 0.8))
+_sp.insert_text((400, 262), "CHRIS", fontsize=14)
+_sp.draw_rect(fitz.Rect(370, 270, 510, 330), color=None, fill=(0.1, 0.1, 0.1))
+_pix = _sp.get_pixmap(dpi=150)
+_scan = fitz.open(); _pg = _scan.new_page(width=_sp.rect.width, height=_sp.rect.height)
+_pg.insert_image(_pg.rect, pixmap=_pix)
+for _w in _sp.get_text("words"):                     # couche de texte invisible, comme apres l'OCR
+    _pg.insert_text((_w[0], _w[3]), _w[4], fontsize=9, render_mode=3)
+_f = _figs(_pg)
+assert len(_f) == 2 and [f["pres"] for f in _f] == ["GIO", "CHRIS"], [(f["rect"], f["pres"]) for f in _f]
+assert all(f["rect"].x0 > 330 for f in _f), "le tableau ne doit pas etre pris pour une photo"
+assert fitz.Rect(360, 120, 520, 190) in _f[0]["rect"] + (1, 1, -1, -1) or _f[0]["rect"].contains(fitz.Rect(362, 122, 518, 188))
+print("Page numerisee : photos trouvees une par une, nommees, sans le tableau : OK")
+

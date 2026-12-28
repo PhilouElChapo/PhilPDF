@@ -83,9 +83,11 @@ object FichePdf {
         val aire = (b.x1 - b.x0) * (b.y1 - b.y0)
         val morceaux = ArrayList<Morceau>()
         val blocs = ArrayList<Pair<Rect, StringBuilder>>()
+        var scan = false
         fun ajouter(r: Rect?, g: String) {
             r ?: return
             val m = Morceau(max(r.x0, b.x0), max(r.y0, b.y0), min(r.x1, b.x1), min(r.y1, b.y1), mutableSetOf(g))
+            if (g == "image" && m.l * m.h >= 0.8f * aire) scan = true       // page numerisee : une seule grande image
             if (m.l > 0.5f && m.h > 0.5f && m.l * m.h < 0.8f * aire) morceaux += m
         }
         // dessins et images : releves par un « device » qui recoit tout ce que la page trace
@@ -100,6 +102,27 @@ object FichePdf {
                 blocs += Rect(bl.bbox) to sb
             }
         } finally { st.destroy() }
+        // page numerisee sans autre image : les photos sont cherchees DANS l'image, une par une (PhotosScan), pour
+        // qu'une fiche reprenne chaque photo seule et non la page entiere
+        val motsLus = ArrayList<Pair<Rect, String>>()
+        if (scan && morceaux.none { "image" in it.genres }) {
+            val st2 = pg.toStructuredText()
+            try {
+                for (bl in st2.blocks ?: emptyArray()) for (l in bl.lines ?: emptyArray()) {
+                    var r: Rect? = null; val sb = StringBuilder()
+                    fun finir() { val t = sb.toString(); if (r != null && t.isNotBlank()) motsLus += r!! to t; r = null; sb.setLength(0) }
+                    for (c in l.chars ?: emptyArray()) {
+                        if (Character.isWhitespace(c.c)) { finir(); continue }
+                        val q = c.quad.toRect()
+                        r = if (r == null) Rect(q) else Rect(min(r!!.x0, q.x0), min(r!!.y0, q.y0), max(r!!.x1, q.x1), max(r!!.y1, q.y1))
+                        sb.appendCodePoint(c.c)
+                    }
+                    finir()
+                }
+            } finally { st2.destroy() }
+            val vrais = motsLus.filter { (r, t) -> t.count { it.isLetterOrDigit() } >= 3 && r.y1 - r.y0 < 40f }.map { it.first }
+            try { for (r in PhotosScan.photos(pg, vrais)) morceaux += Morceau(r.x0, r.y0, r.x1, r.y1, mutableSetOf("image", "scan")) } catch (_: Exception) {}
+        }
         // regroupement des morceaux proches
         var liste: List<Morceau> = morceaux
         var change = true
@@ -127,6 +150,11 @@ object FichePdf {
                 val dx = max(max(r.x0 - m.x1, m.x0 - r.x1), 0f)
                 val d = dy + dx * 1.5f
                 if (d < meilleur) { meilleur = d; pres = t }
+            }
+            if ("scan" in m.genres) {
+                // photo d'un catalogue numerise : son nom est en general juste au-dessus (« GIO », « CHRIS »)
+                val dessus = motsLus.filter { (r, t) -> t.length > 1 && r.y1 >= m.y0 - 40f && r.y1 <= m.y0 + max(6f, 0.25f * m.h) && r.x1 > m.x0 && r.x0 < m.x1 }
+                if (dessus.isNotEmpty()) pres = dessus.sortedWith(compareBy({ Math.round(it.first.y0) }, { it.first.x0 })).joinToString(" ") { it.second }
             }
             out += Figure(Rect(m.x0, m.y0, m.x1, m.y1), genre, pres.take(80))
         }

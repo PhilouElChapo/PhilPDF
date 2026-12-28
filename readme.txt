@@ -10,6 +10,13 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.37
+- Résumé, fiche ou mise en page par l'IA d'un PDF numérisé (catalogue, prospectus : une seule grande image par
+  page, texte reconnu par l'OCR) : les photos sont maintenant trouvées une par une dans l'image (chaque paire de
+  lunettes avec son étui, par exemple) et nommées d'après le titre juste au-dessus (« GIO », « CHRIS »…). La fiche
+  reprend chaque photo seule, et non plus la page entière. Le texte et les filets des tableaux ne sont pas pris pour
+  des photos ; sans OCR, rien ne change.
+
 1.27.36
 - Affichage de bord à bord (Android 15 et plus) : PhilPDF n'utilise plus la couleur de barre d'état, devenue
   obsolète, et passe à la version de la bibliothèque Android qui gère le bord à bord sans les anciennes fonctions
@@ -742,6 +749,13 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.149
+- Résumé, fiche ou mise en page par l'IA d'un PDF numérisé (catalogue, prospectus : une seule grande image par
+  page, texte reconnu par l'OCR) : les photos sont maintenant trouvées une par une dans l'image (chaque paire de
+  lunettes avec son étui, par exemple) et nommées d'après le titre juste au-dessus (« GIO », « CHRIS »…). La fiche
+  reprend chaque photo seule, et non plus la page entière. Le texte et les filets des tableaux ne sont pas pris pour
+  des photos ; sans OCR, rien ne change.
 
 0.9.148
 - Petits écrans : le volet de droite défile sur toutes ses pages (Format en mode Modifier, outils, bibliothèque,

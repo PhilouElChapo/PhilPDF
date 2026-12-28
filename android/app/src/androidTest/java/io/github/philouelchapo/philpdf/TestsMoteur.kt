@@ -993,4 +993,41 @@ class TestsMoteur {
         assertFalse(apres.contains("DUPLICATA"))
         assertEquals(avant.sorted(), apres.sorted())
     }
+
+    /** Page numerisee (une seule grande image + texte reconnu invisible, comme apres l'OCR) : les photos sont
+     *  trouvees une par une dans l'image, nommees par le titre au-dessus ; le tableau n'en est pas une. */
+    @Test fun photosDansPageNumerisee() {
+        val k = 2f
+        val bm = Bitmap.createBitmap((595 * k).toInt(), (842 * k).toInt(), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bm); c.drawColor(android.graphics.Color.WHITE)
+        val texte = Paint().apply { textSize = 9 * k; isAntiAlias = true; color = android.graphics.Color.DKGRAY }
+        val filet = Paint().apply { color = android.graphics.Color.rgb(150, 180, 230); strokeWidth = 1f }
+        val lignes = (0 until 12).map { "60801${"%02d".format(it)}  8014579583${"%03d".format(it)}  +1,50  100" }
+        lignes.forEachIndexed { i, t -> c.drawText(t, 40 * k, (120 + 16 * i) * k, texte); c.drawLine(40 * k, (124 + 16 * i) * k, 300 * k, (124 + 16 * i) * k, filet) }
+        val titre = Paint().apply { textSize = 14 * k; isAntiAlias = true; color = android.graphics.Color.BLACK }
+        c.drawText("GIO", 400 * k, 112 * k, titre)
+        c.drawOval(360 * k, 120 * k, 520 * k, 190 * k, Paint().apply { color = android.graphics.Color.rgb(40, 75, 200); isAntiAlias = true })
+        c.drawText("CHRIS", 400 * k, 262 * k, titre)
+        c.drawRect(370 * k, 270 * k, 510 * k, 330 * k, Paint().apply { color = android.graphics.Color.rgb(25, 25, 25) })
+        val png = ByteArrayOutputStream().also { bm.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val pdf = PDFDocument()
+        val res = pdf.newDictionary(); val xo = pdf.newDictionary(); val fonts = pdf.newDictionary()
+        xo.put("Im0", pdf.addImage(Image(png))); res.put("XObject", xo)
+        fonts.put("F1", police(pdf, "Helvetica")); res.put("Font", fonts)
+        val sb = StringBuilder("q 595 0 0 842 0 0 cm /Im0 Do Q\nBT 3 Tr\n")
+        lignes.forEachIndexed { i, t -> sb.append("/F1 9 Tf 1 0 0 1 40 ${842 - 120 - 16 * i} Tm (${t}) Tj\n") }
+        sb.append("/F1 14 Tf 1 0 0 1 400 ${842 - 112} Tm (GIO) Tj\n/F1 14 Tf 1 0 0 1 400 ${842 - 262} Tm (CHRIS) Tj\nET\n")
+        pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, 595f, 842f), 0, res, sb.toString()))
+        val f = File(dossier, "catalogue_scan.pdf"); pdf.save(f.absolutePath, ""); pdf.destroy()
+        val d = Document.openDocument(f.absolutePath)
+        try {
+            val pg = d.loadPage(0)
+            try {
+                val figs = FichePdf.figuresPage(pg)
+                assertEquals("figures ${figs.map { "${it.rect} ${it.pres}" }}", 2, figs.size)
+                assertEquals(listOf("GIO", "CHRIS"), figs.map { it.pres })
+                assertTrue(figs.all { it.rect.x0 > 330f })
+            } finally { pg.destroy() }
+        } finally { d.destroy() }
+    }
 }
