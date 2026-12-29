@@ -503,6 +503,63 @@ def tailles_allegement(analyse):
     return sum(len(pg["gris"]) for pg in pgs), sum(len(pg["tif"]) for pg in pgs)
 
 
+def separer_photos(page):
+    """Page scannee d'un catalogue, d'un prospectus : chaque photo (lunettes, produit...) devient une image a part,
+    a la meme place, et le fond (l'image de la page) est blanchi dessous. La page garde son aspect, mais en mode
+    Modifier un clic choisit une seule photo (copier, deplacer, enregistrer), et non toute la page. Les lectures
+    parasites de l'OCR dans les photos sont retirees. Renvoie le nombre de photos separees (0 : page laissee telle
+    quelle, par exemple une page de texte sans photo)."""
+    import io
+    try:
+        from app.fiche_pdf import photos_dans_scan
+        infos = [i for i in page.get_image_info(xrefs=True) if i.get("width", 0) > 1 and i.get("height", 0) > 1]
+        if len(infos) != 1:
+            return 0                                   # une seule image, le scan de la page ; sinon on ne touche a rien
+        fond = infos[0]
+        b = fitz.Rect(fond["bbox"])
+        if b.get_area() < 0.5 * page.rect.get_area():
+            return 0
+        photos = photos_dans_scan(page)
+        fondu = True                                   # morceaux d'une meme photo (monture, etui) : une seule image,
+        while fondu:                                   # comme pour les fiches
+            fondu = False
+            for i in range(len(photos)):
+                for j in range(i + 1, len(photos)):
+                    if (photos[i] + (-5, -5, 5, 5)).intersects(photos[j]):
+                        photos[i] = photos[i] | photos[j]
+                        del photos[j]
+                        fondu = True
+                        break
+                if fondu:
+                    break
+        photos = [r for r in photos if r.width >= 40 and r.height >= 30 and r.get_area() >= 2500
+                  and r.get_area() < 0.6 * b.get_area()]
+        if not photos:
+            return 0
+        dpi = int(max(72, min(300, fond["width"] / max(1.0, b.width) * 72)))
+        rendus = []
+        for r in photos:
+            px = page.get_pixmap(clip=r, dpi=dpi, alpha=False)   # le texte de l'OCR est invisible : seule l'image
+            o = io.BytesIO()
+            Image.frombytes("RGB", (px.width, px.height), px.samples).save(o, "JPEG", quality=90)
+            rendus.append((fitz.Rect(r), o.getvalue()))
+        for r in photos:                               # le fond blanchi sous chaque photo
+            page.add_redact_annot(r, fill=(1, 1, 1))
+        page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_PIXELS, graphics=fitz.PDF_REDACT_LINE_ART_NONE,
+                              text=fitz.PDF_REDACT_TEXT_NONE)
+        for r in photos:                               # lectures parasites dans la photo (pas le nom ecrit au-dessus)
+            dedans = fitz.Rect(r.x0 + 8, r.y0 + 8, r.x1 - 8, r.y1 - 8)
+            if not dedans.is_empty:
+                page.add_redact_annot(dedans)
+        page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_NONE,
+                              text=fitz.PDF_REDACT_TEXT_REMOVE)
+        for r, jpg in rendus:
+            page.insert_image(r, stream=jpg, keep_proportion=False)
+        return len(rendus)
+    except Exception:                                  # noqa: BLE001 - la page reconnue reste bonne sans cela
+        return 0
+
+
 def assembler(analyse, sortie, alleger=False, progression=None):
     """Ecrit le PDF reconnu. Page qui n'est pas un scan (texte dessine, bureautique, page mixte) : gardee telle quelle,
     avec le texte invisible. Scan en couleur : image d'origine gardee. Scan en noir et gris : redresse et nettoye, en
@@ -521,9 +578,12 @@ def assembler(analyse, sortie, alleger=False, progression=None):
         if pg.get("couleur") or not pg.get("scan", True):  # page gardee : son image ou ses dessins restent
             out.insert_pdf(d, from_page=pg["num"], to_page=pg["num"])
             poser_couche_texte(out[-1], pg["mots"], pg["dpi"], effacer=False)
+            if not pg.get("mixte"):                    # pas une page qui avait deja son texte (bureautique)
+                separer_photos(out[-1])
         elif pg.get("gris") and not alleger:
             page = page_gris(out, pg["gris"], *pg["taille"])
             poser_couche_texte(page, pg["mots"], pg["dpi"], effacer=False)
+            separer_photos(page)
         else:
             page = page_scan(out, pg["tif"], *pg["taille"])
             poser_couche_texte(page, pg["mots"], pg["dpi"], effacer=False)

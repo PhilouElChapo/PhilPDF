@@ -115,23 +115,8 @@ object FichePdf {
         }
         val motsLus = ArrayList<Pair<Rect, String>>()
         if (scan && morceaux.none { "image" in it.genres }) {
-            val st2 = pg.toStructuredText()
-            try {
-                for (bl in st2.blocks ?: emptyArray()) for (l in bl.lines ?: emptyArray()) {
-                    var r: Rect? = null; val sb = StringBuilder()
-                    fun finir() { val t = sb.toString(); if (r != null && t.isNotBlank()) motsLus += r!! to t; r = null; sb.setLength(0) }
-                    for (c in l.chars ?: emptyArray()) {
-                        if (Character.isWhitespace(c.c)) { finir(); continue }
-                        val q = c.quad.toRect()
-                        r = if (r == null) Rect(q) else Rect(min(r!!.x0, q.x0), min(r!!.y0, q.y0), max(r!!.x1, q.x1), max(r!!.y1, q.y1))
-                        sb.appendCodePoint(c.c)
-                    }
-                    finir()
-                }
-            } finally { st2.destroy() }
-            val vrais = motsLus.filter { (r, t) -> t.count { it.isLetterOrDigit() } >= 3 && r.y1 - r.y0 < 40f }.map { it.first }
-            // mots « de titre » (majuscules, chiffres : « 02. », « LUNETTES ») ; pas les lectures parasites dans les photos
-            val titres = motsLus.filter { (_, t) -> Regex("[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9.'/\\-]+").matches(t) && t.count { it.isLetterOrDigit() } >= 2 }.map { it.first }
+            motsLus += PhotosScan.motsLus(pg)
+            val (vrais, titres) = PhotosScan.vraisEtTitres(motsLus)
             try { for (r in PhotosScan.photos(pg, vrais, titres)) morceaux += Morceau(r.x0, r.y0, r.x1, r.y1, mutableSetOf("image", "scan")) } catch (_: Exception) {}
         }
         // regroupement des morceaux proches

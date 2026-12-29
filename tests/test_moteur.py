@@ -426,3 +426,22 @@ _f = _figs(_pg)
 assert len(_f) == 1 and _f[0]["pres"] == "RITA" and _f[0]["rect"].x0 > 330, [(f["rect"], f["pres"]) for f in _f]
 print("Scan sur une partie de la page, bandeau et grand titre ecartes : OK")
 
+# --- apres « Reconnaitre le texte » : chaque photo devient une image a part (un clic en mode Modifier n'en prend
+# qu'une), le fond est blanchi dessous, la page garde son aspect, le nom au-dessus et le tableau restent du texte
+from moteur.scan import separer_photos as _sep
+_avant_txt = _pg.get_text("words")
+_rendu0 = _pg.get_pixmap(dpi=40)
+assert _sep(_pg) == 1
+_pg = fitz.open("pdf", _scan.tobytes())[0]           # relu comme a l'ouverture du fichier reconnu
+_imgs = sorted(_pg.get_image_info(), key=lambda i: fitz.Rect(i["bbox"]).get_area())
+assert len(_imgs) == 2 and fitz.Rect(_imgs[0]["bbox"]).x0 > 330, _imgs
+assert "RITA" in _pg.get_text() and len(_pg.get_text("words")) == len(_avant_txt)
+_rendu1 = _pg.get_pixmap(dpi=40)
+import numpy as _np
+_ecart = _np.abs(_np.frombuffer(_rendu0.samples, _np.uint8).astype(int) - _np.frombuffer(_rendu1.samples, _np.uint8)).mean()
+assert _ecart < 2, _ecart
+_texte = fitz.open(); _tp = _texte.new_page()
+_tp.insert_text((50, 80), "Lettre sans photo", fontsize=12)
+assert _sep(_tp) == 0
+print("Photos du scan separees en images, page identique, texte garde : OK")
+

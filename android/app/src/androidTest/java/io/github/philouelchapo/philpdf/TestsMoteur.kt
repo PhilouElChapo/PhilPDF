@@ -1065,4 +1065,40 @@ class TestsMoteur {
             } finally { pg.destroy() }
         } finally { d.destroy() }
     }
+
+    /** Apres l'OCR : la photo du scan devient une image a part (fond blanchi dessous), le nom au-dessus reste du texte. */
+    @Test fun photosSepareesApresOcr() {
+        photosDansScanPartiel()                                   // fabrique catalogue_scan_partiel.pdf
+        val f = File(dossier, "catalogue_scan_partiel.pdf")
+        val d = Document.openDocument(f.absolutePath) as PDFDocument
+        try {
+            val pg = d.loadPage(0) as PDFPage
+            try { assertEquals(1, PhotosScan.separer(d, pg)) } finally { pg.destroy() }
+            val g = File(dossier, "catalogue_photos_separees.pdf"); d.save(g.absolutePath, "")
+            val d2 = Document.openDocument(g.absolutePath)
+            try {
+                val p2 = d2.loadPage(0)
+                try {
+                    val images = ArrayList<Rect>()
+                    val st = p2.toStructuredText("preserve-images")
+                    try {
+                        st.walk(object : com.artifex.mupdf.fitz.StructuredTextWalker {
+                            override fun onImageBlock(bbox: Rect?, transform: com.artifex.mupdf.fitz.Matrix?, image: Image?) { bbox?.let { images += Rect(it) } }
+                            override fun beginTextBlock(bbox: Rect?, flags: Int) {}
+                            override fun endTextBlock() {}
+                            override fun beginLine(bbox: Rect?, wmode: Int, dir: com.artifex.mupdf.fitz.Point?) {}
+                            override fun endLine() {}
+                            override fun onChar(c: Int, origin: com.artifex.mupdf.fitz.Point?, font: com.artifex.mupdf.fitz.Font?, size: Float, q: com.artifex.mupdf.fitz.Quad?, argb: Int, flags: Int, bidi: Int) {}
+                            override fun beginStruct(standard: String?, raw: String?, index: Int) {}
+                            override fun endStruct() {}
+                            override fun onVector(bbox: Rect?, info: com.artifex.mupdf.fitz.StructuredTextWalker.VectorInfo?, argb: Int) {}
+                        })
+                    } finally { st.destroy() }
+                    assertEquals("images ${images}", 2, images.size)
+                    assertTrue(images.any { it.x0 > 330f && it.x1 - it.x0 < 300f })
+                    val txt = p2.toStructuredText(); try { assertTrue(txt.asText().contains("RITA")) } finally { txt.destroy() }
+                } finally { p2.destroy() }
+            } finally { d2.destroy() }
+        } finally { d.destroy() }
+    }
 }

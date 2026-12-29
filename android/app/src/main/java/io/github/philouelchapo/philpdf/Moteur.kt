@@ -1826,6 +1826,7 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
         if (pdf == null) return ResultatOcr(0, 0, 0)
         val liste = pages ?: (0 until verrou.withLock { withContext(Dispatchers.IO) { doc.countPages() } }).toList()
         val resultats = LinkedHashMap<Int, List<Ocr.Mot>>()
+        val scansUneImage = HashSet<Int>()                   // pages faites d'une seule image : photos separees ensuite
         var ignorees = 0
         fun aire(x0: Float, y0: Float, x1: Float, y1: Float) = ((x1 - x0).coerceAtLeast(0f)) * ((y1 - y0).coerceAtLeast(0f))
         fun recouvre(m: Ocr.Mot, x0: Float, y0: Float, x1: Float, y1: Float): Boolean {
@@ -1854,6 +1855,7 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
             }
             if (bm == null) { ignorees++; continue }
             val scan = contenu.lignes.isEmpty()                  // page entierement scannee
+            if (scan && contenu.images.size == 1) scansUneImage += n
             val gardes = ArrayList<Ocr.Mot>()
             try {
                 // toutes les lectures (a l'endroit, a l'envers, couchees), puis, a chaque endroit, la plus sure : un
@@ -1883,7 +1885,17 @@ class DocumentPdf private constructor(val uri: Uri, val nom: String, val fichier
         avance(liste.size, liste.size)
         val utiles = resultats.filterValues { it.isNotEmpty() }
         if (utiles.isNotEmpty()) operation("Reconnaître le texte") { d ->
-            for ((n, m) in utiles) { val pg = d.loadPage(n) as PDFPage; try { Ocr.poser(d, pg, m) } finally { pg.destroy() } }
+            for ((n, m) in utiles) {
+                val pg = d.loadPage(n) as PDFPage; try { Ocr.poser(d, pg, m) } finally { pg.destroy() }
+                // catalogue, prospectus : chaque photo devient une image a part (un appui la choisit seule)
+                if (n in scansUneImage) {
+                    val p2 = d.loadPage(n) as PDFPage
+                    try {
+                        val k = PhotosScan.separer(d, p2)
+                        if (k > 0) Journal.ecrire("ocr", "$nom, page ${n + 1} : $k photo(s) séparée(s) du fond")
+                    } catch (e: Exception) { Journal.ecrire("ocr", "$nom, page ${n + 1} : photos non séparées : $e") } finally { p2.destroy() }
+                }
+            }
             true
         }
         return ResultatOcr(utiles.size, utiles.values.sumOf { it.size }, ignorees)
