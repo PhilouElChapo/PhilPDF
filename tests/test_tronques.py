@@ -21,6 +21,8 @@ from PySide6.QtWidgets import (QApplication, QDialog, QMessageBox, QFileDialog, 
                                QInputDialog, QWidget, QMenu, QToolButton, QColorDialog, QFontDialog,
                                QCheckBox, QRadioButton, QStyle)
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ecran_essai  # noqa: F401  (ecran virtuel 1920 x 1080)
 app = QApplication(sys.argv)
 app.setStyle("Fusion")
 

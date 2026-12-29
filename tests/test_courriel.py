@@ -4,6 +4,8 @@ racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.i
 os.environ["PHILPDF_LANGUE"] = "fr"
 import pymupdf as fitz
 os.environ["APPDATA"]=tempfile.mkdtemp(); os.environ["HOME"]=os.environ["APPDATA"]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ecran_essai  # noqa: F401  (ecran virtuel 1920 x 1080)
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox; app=QApplication([])
 SP=tempfile.mkdtemp()
 d0=fitz.open(); d0.new_page().insert_text((72,72),"Bonjour"); d0.save(SP+"/img.pdf")

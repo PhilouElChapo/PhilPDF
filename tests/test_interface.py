@@ -13,14 +13,7 @@ from PySide6.QtCore import Qt, QPoint, QPointF
 from PySide6.QtTest import QTest
 import pymupdf as fitz
 
-# ecran virtuel de bureau (1920 x 1080) : l'ecran « offscreen » par defaut fait 800 x 800, et PhilPDF garde sa
-# fenetre dans l'ecran ; les essais de petit ecran reglent leur propre taille
-if os.environ.get("QT_QPA_PLATFORM", "") == "offscreen":
-    _cfg = os.path.join(tempfile.gettempdir(), "philpdf_ecran_essai.json")
-    with open(_cfg, "w") as _f:
-        _f.write('{"synchronousWindowSystemEvents": false, "windowFrameMargins": false, '
-                 '"screens": [{"name": "essai", "x": 0, "y": 0, "width": 1920, "height": 1080, "logicalDpi": 96}]}')
-    os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + _cfg
+import ecran_essai  # noqa: F401  (ecran virtuel 1920 x 1080)
 app = QApplication(sys.argv)
 import app.document as D
 import app.fenetre as F

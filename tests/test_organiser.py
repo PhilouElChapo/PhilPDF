@@ -62,6 +62,8 @@ r = list(pg.annots())[0].rect
 verif(r.x1 > pg.rect.width - 60 and r.y1 > pg.rect.height - 60, "paraphe en bas a droite")
 
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ecran_essai  # noqa: F401  (ecran virtuel 1920 x 1080)
 app = QApplication([])
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
 import app.bienvenue as BV
