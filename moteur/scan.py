@@ -47,7 +47,10 @@ def image_de_page(d, p, dpi_defaut=300):
     if len(imgs) == 1 and p.rotation == 0:
         try:
             r = p.get_image_rects(imgs[0][0])
-            if r and r[0].width >= p.rect.width * 0.9 and r[0].height >= p.rect.height * 0.9:
+            # l'image d'origine seulement si elle recouvre exactement la page : les mots lus sont places en pixels
+            # de l'image, comme si elle commencait au coin de la page. Un scan pose avec une marge (catalogue
+            # numerise, 9 pt a gauche, 11 en haut) decalait tous les mots, de plus en plus vers le bas de la page.
+            if r and all(abs(a_ - b_) < 1.5 for a_, b_ in zip(r[0], p.rect)):
                 info = d.extract_image(imgs[0][0])
                 gris = cv2.imdecode(np.frombuffer(info["image"], np.uint8), cv2.IMREAD_GRAYSCALE)
                 if gris is not None and gris.shape[1] > 300:

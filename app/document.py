@@ -2810,7 +2810,11 @@ class OngletDocument(MixinSignature, MixinFormulaire, MixinMesure, MixinCommenta
         self.icones_layout = QVBoxLayout(self.icones_volet)
         self.icones_layout.setContentsMargins(4, 10, 4, 10)
         self.icones_layout.setSpacing(4)
-        self.modes_volet.addWidget(self.icones_volet)
+        # la colonne d'icones defile elle aussi : avec beaucoup d'outils epingles, elle imposait sa hauteur a toute la
+        # fenetre (une pile prend la hauteur de sa plus grande page), qui depassait alors un petit ecran par le bas
+        col = Defilant(self.icones_volet)
+        col.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)     # colonne etroite : on la fait defiler a la molette
+        self.modes_volet.addWidget(col)
         self.remplir_icones_volet()
         return w
 

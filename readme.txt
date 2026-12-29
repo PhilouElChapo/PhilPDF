@@ -756,6 +756,16 @@ ANDROID
 WINDOWS ET LINUX
 ----------------
 
+0.9.151
+- Reconnaissance du texte (OCR) : sur un scan posé avec une marge (image un peu plus petite que la page, décalée
+  de quelques points), les mots lus étaient placés comme si l'image commençait au coin de la page. Les cases de
+  texte se décalaient de plus en plus vers le bas et la droite, et un mot pouvait être pris pour son voisin (le nom
+  d'une paire de lunettes, par exemple). L'image d'origine n'est maintenant utilisée telle quelle que si elle
+  recouvre exactement la page ; sinon la page est rendue telle qu'on la voit, et chaque mot tombe à sa place.
+- Petits écrans : la colonne d'icônes du volet replié défile elle aussi (avec beaucoup d'outils épinglés, elle
+  imposait sa hauteur à la fenêtre), et la fenêtre ne dépasse plus jamais l'écran : son bas ne passe plus sous la
+  barre des tâches, la dernière page reste accessible.
+
 0.9.150
 - Photos d'un PDF numérisé (suite) : le scan est aussi reconnu quand il ne couvre qu'une partie de la page (il
   porte alors presque tout le texte lu par l'OCR) ; avant, la page entière repartait comme une seule image. Les

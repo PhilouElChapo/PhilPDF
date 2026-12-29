@@ -13,6 +13,14 @@ from PySide6.QtCore import Qt, QPoint, QPointF
 from PySide6.QtTest import QTest
 import pymupdf as fitz
 
+# ecran virtuel de bureau (1920 x 1080) : l'ecran « offscreen » par defaut fait 800 x 800, et PhilPDF garde sa
+# fenetre dans l'ecran ; les essais de petit ecran reglent leur propre taille
+if os.environ.get("QT_QPA_PLATFORM", "") == "offscreen":
+    _cfg = os.path.join(tempfile.gettempdir(), "philpdf_ecran_essai.json")
+    with open(_cfg, "w") as _f:
+        _f.write('{"synchronousWindowSystemEvents": false, "windowFrameMargins": false, '
+                 '"screens": [{"name": "essai", "x": 0, "y": 0, "width": 1920, "height": 1080, "logicalDpi": 96}]}')
+    os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + _cfg
 app = QApplication(sys.argv)
 import app.document as D
 import app.fenetre as F
@@ -1465,6 +1473,15 @@ if _ob is not None:
         _ob.pile_volet.setCurrentIndex(_i); app.processEvents()
         _hmin.append(w.minimumSizeHint().height())
     _ob.pile_volet.setCurrentIndex(0)
+    # beaucoup d'outils epingles : la colonne d'icones (volet replie) ne doit pas grandir la fenetre non plus
+    from app.outils import OUTILS as _OUT
+    _ep0 = list(w.params["outils_epingles"])
+    w.params["outils_epingles"] = [o_[0] for o_ in _OUT][:30]
+    _ob.remplir_icones_volet()
+    for _m in ("icones", "complet"):
+        _ob.mode_volet(_m, memoriser=False); app.processEvents()
+        _hmin.append(w.minimumSizeHint().height())
+    w.params["outils_epingles"] = _ep0; _ob.remplir_icones_volet()
     verif(max(_hmin) <= 560 and all(isinstance(_ob.pile_volet.widget(i), _Def) for i in range(4)),
           f"volet de droite : chaque page défile, la fenêtre tient sur un petit écran (hauteur mini {max(_hmin)} px)")
     _ob.modifie = False

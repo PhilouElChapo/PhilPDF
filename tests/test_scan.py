@@ -77,6 +77,27 @@ noir = (np.frombuffer(im.samples, np.uint8) < 128).mean()
 verif(noir > 0.02, "nouveau texte dessine sur la page")
 verif("Martin" not in d[0].get_text(), "ancien mot retire")
 
+# scan pose avec une marge (catalogue numerise : 9 pt a gauche, 11 en haut, un peu plus petit que la page) : les
+# mots lus tombent sur le texte, et non de plus en plus decales vers le bas et la droite
+_src = fitz.open(); _sp = _src.new_page(width=554, height=797)
+for _i, _t in enumerate(("Lunettes GIO", "Monture DONNELL", "Etui VINCE", "Carton STANDARD", "Fin du catalogue")):
+    _sp.insert_text((40, 80 + 160 * _i), _t, fontsize=22)
+_img = _sp.get_pixmap(dpi=200)
+_doc = fitz.open(); _pg = _doc.new_page(width=595.2, height=842.6)
+_pg.insert_image(fitz.Rect(8.88, 10.8, 562.8, 808.3), pixmap=_img)
+_e2 = os.path.join(tmp, "marge.pdf"); _s2 = os.path.join(tmp, "marge_ocr.pdf")
+_doc.save(_e2)
+scan.traiter(_e2, _s2)
+_d2 = fitz.open(_s2)
+_mots = {w[4]: fitz.Rect(w[:4]) for w in _d2[0].get_text("words")}
+_ecarts = []
+for _i, _t in enumerate(("GIO", "DONNELL", "VINCE", "STANDARD", "catalogue")):
+    if _t in _mots:
+        _y_attendu = 10.8 + (80 + 160 * _i) * (797.5 / 797)      # ligne de base dans la page
+        _ecarts.append(abs(_mots[_t].y1 - _y_attendu))
+verif(len(_ecarts) >= 4 and max(_ecarts) < 8,
+      f"scan avec marge : mots lus a leur place ({[round(e, 1) for e in _ecarts]})")
+
 print()
 print(f"{ok_total}/{n_total} vérifications d'OCR réussies")
 sys.exit(0 if ok_total == n_total else 1)

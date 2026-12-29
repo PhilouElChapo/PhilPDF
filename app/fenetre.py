@@ -1138,6 +1138,29 @@ class Fenetre(MixinCoteACote, QMainWindow):
         for i in range(self.onglets.count() - 1, 1, -1):
             self.fermer_onglet(i)
 
+    def showEvent(self, e):
+        super().showEvent(e)
+        QTimer.singleShot(0, self.tenir_dans_ecran)
+
+    def tenir_dans_ecran(self):
+        """La fenetre (non agrandie) ne depasse jamais l'ecran : taille gardee d'un autre ecran, ou d'une autre echelle
+        de Windows. Sinon son bas passait sous la barre des taches et le bas des pages restait inaccessible."""
+        try:
+            if self.isMaximized() or self.isFullScreen():
+                return
+            ecran = (self.screen() or QApplication.primaryScreen()).availableGeometry()
+            g = self.frameGeometry()
+            if ecran.contains(g):
+                return
+            larg = min(self.width(), ecran.width() - (g.width() - self.width()))
+            haut = min(self.height(), ecran.height() - (g.height() - self.height()))
+            self.resize(max(400, larg), max(300, haut))
+            g = self.frameGeometry()
+            self.move(min(max(g.x(), ecran.x()), ecran.right() - g.width() + 1),
+                      min(max(g.y(), ecran.y()), ecran.bottom() - g.height() + 1))
+        except RuntimeError:
+            pass
+
     def garder_geometrie(self):
         """Taille, place et etat (agrandie) de la fenetre, retrouves au prochain lancement sur ce poste."""
         self.params["geometrie_fenetre"] = bytes(self.saveGeometry().toBase64()).decode()
