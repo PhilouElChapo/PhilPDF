@@ -4,7 +4,9 @@ reglent leur propre taille."""
 import os
 import tempfile
 
-if os.environ.get("QT_QPA_PLATFORM", "") == "offscreen":
+# pas sous Windows : le chemin « C:\... » contient deux-points, que Qt prend pour un separateur d'options (la
+# plateforme ne se charge plus) ; les essais Windows passent avec l'ecran par defaut
+if os.environ.get("QT_QPA_PLATFORM", "") == "offscreen" and os.name != "nt":
     _cfg = os.path.join(tempfile.gettempdir(), "philpdf_ecran_essai.json")
     with open(_cfg, "w") as _f:
         _f.write('{"synchronousWindowSystemEvents": false, "windowFrameMargins": false, '
