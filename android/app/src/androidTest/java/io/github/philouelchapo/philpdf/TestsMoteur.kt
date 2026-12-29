@@ -1030,4 +1030,39 @@ class TestsMoteur {
             } finally { pg.destroy() }
         } finally { d.destroy() }
     }
+
+    /** Scan qui ne couvre qu'une partie de la page, avec un bandeau de couleur non lu par l'OCR (« Optique ») :
+     *  la photo est trouvee, le bandeau n'est pas pris pour une photo. */
+    @Test fun photosDansScanPartiel() {
+        val k = 2f
+        val bm = Bitmap.createBitmap((595 * k).toInt(), (500 * k).toInt(), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bm); c.drawColor(android.graphics.Color.WHITE)
+        c.drawRect(20 * k, 20 * k, 150 * k, 60 * k, Paint().apply { color = android.graphics.Color.rgb(30, 90, 190) })
+        c.drawText("Optique", 50 * k, 46 * k, Paint().apply { textSize = 16 * k; isAntiAlias = true; color = android.graphics.Color.WHITE })
+        val texte = Paint().apply { textSize = 9 * k; isAntiAlias = true; color = android.graphics.Color.DKGRAY }
+        val lignes = (0 until 12).map { "60801${"%02d".format(it)}  8014579583${"%03d".format(it)}  +1,50  100" }
+        lignes.forEachIndexed { i, t -> c.drawText(t, 40 * k, (150 + 16 * i) * k, texte) }
+        c.drawText("RITA", 400 * k, 132 * k, Paint().apply { textSize = 14 * k; isAntiAlias = true; color = android.graphics.Color.BLACK })
+        c.drawRect(370 * k, 150 * k, 510 * k, 230 * k, Paint().apply { color = android.graphics.Color.rgb(40, 40, 40) })
+        val png = ByteArrayOutputStream().also { bm.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val pdf = PDFDocument()
+        val res = pdf.newDictionary(); val xo = pdf.newDictionary(); val fonts = pdf.newDictionary()
+        xo.put("Im0", pdf.addImage(Image(png))); res.put("XObject", xo)
+        fonts.put("F1", police(pdf, "Helvetica")); res.put("Font", fonts)
+        val sb = StringBuilder("q 595 0 0 500 0 342 cm /Im0 Do Q\nBT 3 Tr\n")
+        lignes.forEachIndexed { i, t -> sb.append("/F1 9 Tf 1 0 0 1 40 ${842 - 150 - 16 * i} Tm (${t}) Tj\n") }
+        sb.append("/F1 14 Tf 1 0 0 1 400 ${842 - 132} Tm (RITA) Tj\nET\n")
+        pdf.insertPage(-1, pdf.addPage(Rect(0f, 0f, 595f, 842f), 0, res, sb.toString()))
+        val f = File(dossier, "catalogue_scan_partiel.pdf"); pdf.save(f.absolutePath, ""); pdf.destroy()
+        val d = Document.openDocument(f.absolutePath)
+        try {
+            val pg = d.loadPage(0)
+            try {
+                val figs = FichePdf.figuresPage(pg)
+                assertEquals("figures ${figs.map { "${it.rect} ${it.pres}" }}", 1, figs.size)
+                assertEquals("RITA", figs[0].pres)
+                assertTrue(figs[0].rect.x0 > 330f)
+            } finally { pg.destroy() }
+        } finally { d.destroy() }
+    }
 }

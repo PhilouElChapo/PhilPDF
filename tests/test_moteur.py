@@ -404,3 +404,25 @@ assert all(f["rect"].x0 > 330 for f in _f), "le tableau ne doit pas etre pris po
 assert fitz.Rect(360, 120, 520, 190) in _f[0]["rect"] + (1, 1, -1, -1) or _f[0]["rect"].contains(fitz.Rect(362, 122, 518, 188))
 print("Page numerisee : photos trouvees une par une, nommees, sans le tableau : OK")
 
+# --- meme chose quand le scan ne couvre qu'une partie de la page, avec un bandeau de couleur non lu par l'OCR
+# (« Optique ») et un grand titre lu par l'OCR (« 02. LUNETTES ») : ni l'un ni l'autre ne sont des photos
+_src = fitz.open(); _sp = _src.new_page(width=595, height=500)
+_sp.draw_rect(fitz.Rect(20, 20, 150, 60), color=None, fill=(0.12, 0.35, 0.75))
+_sp.insert_text((50, 46), "Optique", fontsize=14, color=(1, 1, 1))
+_sp.insert_text((40, 112), "02. LUNETTES", fontsize=30, color=(0.1, 0.3, 0.7))
+for _i in range(12):
+    _sp.insert_text((40, 150 + 16 * _i), f"60801{_i:02d}  8014579583{_i:03d}  +1,50  100", fontsize=9)
+_sp.insert_text((400, 132), "RITA", fontsize=14)
+_sp.draw_rect(fitz.Rect(360, 140, 520, 210), color=(0.8, 0.1, 0.15), width=3)
+_sp.draw_oval(fitz.Rect(380, 160, 440, 200), color=(0.75, 0.1, 0.1), width=4)
+_sp.draw_rect(fitz.Rect(370, 220, 510, 260), color=None, fill=(0.85, 0.2, 0.3))
+_pix = _sp.get_pixmap(dpi=150)
+_scan = fitz.open(); _pg = _scan.new_page(width=595, height=842)
+_pg.insert_image(fitz.Rect(0, 0, 595, 500), pixmap=_pix)
+for _w in _sp.get_text("words"):
+    if _w[4] != "Optique":                          # le bandeau n'a pas ete lu par l'OCR
+        _pg.insert_text((_w[0], _w[3]), _w[4], fontsize=max(6, (_w[3] - _w[1]) * 0.8), render_mode=3)
+_f = _figs(_pg)
+assert len(_f) == 1 and _f[0]["pres"] == "RITA" and _f[0]["rect"].x0 > 330, [(f["rect"], f["pres"]) for f in _f]
+print("Scan sur une partie de la page, bandeau et grand titre ecartes : OK")
+

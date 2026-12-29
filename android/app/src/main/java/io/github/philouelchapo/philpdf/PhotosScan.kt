@@ -15,13 +15,13 @@ import com.artifex.mupdf.fitz.Rect
  * ete reconnue (OCR) : les mots lus ecartent les grands titres et les bandeaux.
  */
 object PhotosScan {
-    fun photos(pg: Page, mots: List<Rect>): List<Rect> {
+    fun photos(pg: Page, mots: List<Rect>, titres: List<Rect> = mots): List<Rect> {
         if (mots.size < 10) return emptyList()
         val b = pg.bounds
         val w = Math.ceil((b.x1 - b.x0).toDouble()).toInt(); val h = Math.ceil((b.y1 - b.y0).toDouble()).toInt()
         if (w < 50 || h < 50) return emptyList()
         val pix = Pixmap(ColorSpace.DeviceRGB, 0, 0, w, h, false)
-        val gris = FloatArray(w * h); val sat = FloatArray(w * h)
+        val gris = FloatArray(w * h); val sat = FloatArray(w * h); val teinte = FloatArray(w * h)
         try {
             pix.clear(255)
             val dev = DrawDevice(pix)
@@ -33,6 +33,11 @@ object PhotosScan {
                 val mx = maxOf(r, g, bl); val mn = minOf(r, g, bl)
                 gris[y * w + x] = 0.299f * r + 0.587f * g + 0.114f * bl
                 sat[y * w + x] = if (mx > 0) 255f * (mx - mn) / mx else 0f
+                teinte[y * w + x] = if (mx == mn) 0f else when (mx) {
+                    r -> (60f * (g - bl) / (mx - mn) + 360f) % 360f
+                    g -> 60f * (bl - r) / (mx - mn) + 120f
+                    else -> 60f * (r - g) / (mx - mn) + 240f
+                }
             }
         } finally { pix.destroy() }
         // masses : flou (deux passes de moyenne glissante de rayon 3, proche d'un flou gaussien de 3 pt)
@@ -60,8 +65,9 @@ object PhotosScan {
                 if (e[2] - e[0] < 0.6 * w) r = union(r, Rect(e[0].toFloat(), e[1].toFloat(), e[2].toFloat() + 1, e[3].toFloat() + 1))
             }
             val aire = (r.x1 - r.x0) * (r.y1 - r.y0)
-            val couvert = mots.sumOf { m -> inter(m, r).toDouble() }
-            if (couvert > 0.5 * aire) continue                     // grand titre
+            val couvert = titres.sumOf { m -> inter(m, r).toDouble() }
+            if (couvert > 0.35 * aire) continue                    // grand titre (« 02. LUNETTES LOUPES »)
+            if (r.y1 - r.y0 < 80 && aplat(gris, sat, teinte, w, r)) continue   // bandeau d'une seule couleur (« Optique »)
             if (r.y1 - r.y0 < 60 && mots.any { m -> m.x0 >= r.x0 && m.x1 <= r.x1 && m.y0 >= r.y0 && m.y1 <= r.y1 }) continue   // bandeau
             out += r
         }
@@ -77,6 +83,31 @@ object PhotosScan {
         }
         return out.filter { (it.x1 - it.x0) >= 40 && (it.y1 - it.y0) >= 30 && (it.x1 - it.x0) * (it.y1 - it.y0) >= 2500 }
             .map { Rect(maxOf(b.x0, it.x0 + b.x0 - 8), maxOf(b.y0, it.y0 + b.y0 - 8), minOf(b.x1, it.x1 + b.x0 + 8), minOf(b.y1, it.y1 + b.y0 + 8)) }
+    }
+
+    /** Zone surtout faite d'un aplat d'une seule couleur vive (bandeau, pastille), pas une photo. */
+    private fun aplat(gris: FloatArray, sat: FloatArray, teinte: FloatArray, w: Int, r: Rect): Boolean {
+        var total = 0; var encre = 0; var vifs = 0
+        val classes = IntArray(61)
+        for (y in r.y0.toInt() until r.y1.toInt()) for (x in r.x0.toInt() until r.x1.toInt()) {
+            val i = y * w + x; total++
+            if (gris[i] < 235f || sat[i] > 40f) {
+                encre++
+                if (sat[i] > 80f) { vifs++; classes[(teinte[i] / 6f).toInt().coerceIn(0, 60)]++ }
+            }
+        }
+        if (encre < 50 || encre < 0.55 * total || vifs < 0.6 * encre) return false
+        val k = classes.indices.maxByOrNull { classes[it] } ?: return false
+        val autour = (maxOf(0, k - 1)..minOf(60, k + 1)).sumOf { classes[it] }
+        if (autour < 0.6 * encre) return false
+        // un bandeau porte un texte clair au milieu (« Optique » en blanc) ; un objet d'une seule couleur, non
+        val hh = (r.y1 - r.y0).toInt(); val ww = (r.x1 - r.x0).toInt()
+        var n = 0; var clairs = 0
+        for (y in (r.y0.toInt() + hh / 5) until (r.y1.toInt() - hh / 5)) for (x in (r.x0.toInt() + ww / 6) until (r.x1.toInt() - ww / 6)) {
+            val i = y * w + x; n++
+            if (gris[i] > 225f && sat[i] < 40f) clairs++
+        }
+        return n > 0 && clairs >= 0.015 * n
     }
 
     private fun union(a: Rect, o: Rect) = Rect(minOf(a.x0, o.x0), minOf(a.y0, o.y0), maxOf(a.x1, o.x1), maxOf(a.y1, o.y1))

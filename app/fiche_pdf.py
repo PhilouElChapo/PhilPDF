@@ -59,6 +59,32 @@ def _melange(h, part_blanc):
 
 
 # ------------------------------------------------------------------ figures du document source
+def _aplat(img, r, z):
+    """Vrai si la zone est surtout un aplat d'une seule couleur vive (bandeau, pastille), pas une photo : la plupart
+    des pixels non blancs ont la meme teinte, bien saturee (les ombres, verres et etuis gris d'une photo non)."""
+    import numpy as np
+    import cv2
+    x0, y0, x1, y1 = int(r.x0 * z), int(r.y0 * z), int(r.x1 * z), int(r.y1 * z)
+    zone = np.ascontiguousarray(img[y0:y1, x0:x1])
+    if zone.size == 0:
+        return False
+    hsv = cv2.cvtColor(zone, cv2.COLOR_RGB2HSV).reshape(-1, 3).astype(np.int16)
+    encre = hsv[(hsv[:, 2] < 235) | (hsv[:, 1] > 40)]
+    if len(encre) < 50 or len(encre) < 0.55 * len(hsv):
+        return False                                   # un bandeau remplit son cadre ; une monture rouge, non
+    vifs = encre[encre[:, 1] > 80]
+    if len(vifs) < 0.6 * len(encre):
+        return False
+    teinte = np.bincount(vifs[:, 0] // 6, minlength=31)
+    k = int(teinte.argmax())
+    if teinte[max(0, k - 1):k + 2].sum() < 0.6 * len(encre):
+        return False
+    # un bandeau porte un texte clair au milieu (« Optique » en blanc) ; un objet d'une seule couleur, non
+    h, w = zone.shape[:2]
+    milieu = cv2.cvtColor(np.ascontiguousarray(zone[h // 5:h - h // 5, w // 6:w - w // 6]), cv2.COLOR_RGB2HSV).reshape(-1, 3)
+    return len(milieu) > 0 and ((milieu[:, 2] > 225) & (milieu[:, 1] < 40)).mean() >= 0.015
+
+
 def photos_dans_scan(page, dpi=72):
     """Photos contenues dans une page numerisee (catalogue, prospectus : lunettes, produits...), une par une.
     Une photo = une masse sombre ou coloree (monture, etui, objet), agrandie aux traits fins qui la touchent ; le
@@ -67,8 +93,11 @@ def photos_dans_scan(page, dpi=72):
     import re as _re
     import numpy as np
     import cv2
-    mots = [fitz.Rect(w[:4]) for w in page.get_text("words")
-            if len(_re.sub(r"[^\w]", "", w[4])) >= 3 and fitz.Rect(w[:4]).height < 40]
+    # mots « de titre » (majuscules, chiffres : « 02. », « LUNETTES ») ; les lectures parasites de l'OCR dans une
+    # photo (« illld », « Legi=LA1h ») n'en sont pas
+    tous = [fitz.Rect(w[:4]) for w in page.get_text("words")
+            if _re.fullmatch(r"[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9.'/\-]+", w[4]) and len(_re.sub(r"[^\w]", "", w[4])) >= 2]
+    mots = [m for m in tous if m.height < 40]
     if len(mots) < 10:
         return []                                      # page non reconnue : on ne devine pas
     z = dpi / 72
@@ -96,10 +125,12 @@ def photos_dans_scan(page, dpi=72):
             X, Y, W, H, _A = sl[k]
             if W < 0.6 * pix.w:
                 r |= fitz.Rect(X / z, Y / z, (X + W) / z, (Y + H) / z)
-        if sum((m & r).get_area() for m in mots if m.intersects(r)) > 0.5 * r.get_area():
-            continue                                   # grand titre
+        if sum((m & r).get_area() for m in tous if m.intersects(r)) > 0.35 * r.get_area():
+            continue                                   # grand titre (« 02. LUNETTES LOUPES »), quelle que soit sa taille
         if r.height < 60 and any(r.contains(m) for m in mots):
             continue                                   # bandeau avec un mot dedans
+        if r.height < 80 and _aplat(img, r, z):
+            continue                                   # bandeau d'une seule couleur (« Optique » non lu par l'OCR)
         out.append(r)
     change = True
     while change:                                      # monture et etui proches : une seule photo
@@ -144,8 +175,16 @@ def figures_page(page):
                 morceaux.append([r, {"dessin"}])
     except Exception:                                             # noqa: BLE001
         pass
-    scan = any(m[0].get_area() >= 0.8 * aire and "image" in m[1] for m in morceaux)
-    morceaux = [m for m in morceaux if m[0].get_area() < 0.8 * aire]
+    # page numerisee : une grande image (scan) qui porte le texte reconnu par l'OCR. Elle ne couvre pas toujours
+    # toute la page (catalogue scanne sur une demi-page) : on la reconnait aussi a ce qu'elle contient le texte.
+    mots_ocr = page.get_text("words")
+    def _porte_le_texte(r):
+        dedans = sum(1 for w in mots_ocr if r.contains(fitz.Point((w[0] + w[2]) / 2, (w[1] + w[3]) / 2)))
+        return len(mots_ocr) >= 20 and dedans >= 0.8 * len(mots_ocr)
+    grandes = [m for m in morceaux if "image" in m[1] and
+               (m[0].get_area() >= 0.8 * aire or (m[0].get_area() >= 0.3 * aire and _porte_le_texte(m[0])))]
+    scan = bool(grandes)
+    morceaux = [m for m in morceaux if m[0].get_area() < 0.8 * aire and m not in grandes]
     if scan and not any("image" in m[1] for m in morceaux):
         # page numerisee (une seule grande image) : les photos sont cherchees DANS l'image, une par une, pour qu'une
         # fiche reprenne chaque photo seule et non la page entiere
@@ -194,6 +233,8 @@ def figures_page(page):
             dessus = [w for w in page.get_text("words")
                       if r.y0 - 40 <= w[3] <= r.y0 + max(6, 0.25 * r.height) and w[2] > r.x0 and w[0] < r.x1 and len(w[4]) > 1]
             if dessus:
+                bas = max(w[3] for w in dessus)            # la ligne juste au-dessus (pas l'en-tete du tableau)
+                dessus = [w for w in dessus if w[3] >= bas - 4]
                 pres = " ".join(w[4] for w in sorted(dessus, key=lambda w: (round(w[1]), w[0])))
         out.append({"rect": r, "genre": genre, "pres": pres[:80]})
     out.sort(key=lambda f: (round(f["rect"].y0 / 20), f["rect"].x0))

@@ -10,6 +10,12 @@ Dans PhilPDF : Aide > Nouveautes (Windows, Linux), Accueil > Aide > Nouveautes (
 ANDROID
 -------
 
+1.27.38
+- Photos d'un PDF numérisé (suite) : le scan est aussi reconnu quand il ne couvre qu'une partie de la page (il
+  porte alors presque tout le texte lu par l'OCR) ; avant, la page entière repartait comme une seule image. Les
+  grands titres (« 02. LUNETTES LOUPES ») et les bandeaux de couleur (« Optique ») ne sont plus pris pour des
+  photos, et chaque photo prend le nom écrit juste au-dessus plutôt que l'en-tête du tableau.
+
 1.27.37
 - Résumé, fiche ou mise en page par l'IA d'un PDF numérisé (catalogue, prospectus : une seule grande image par
   page, texte reconnu par l'OCR) : les photos sont maintenant trouvées une par une dans l'image (chaque paire de
@@ -749,6 +755,12 @@ ANDROID
 
 WINDOWS ET LINUX
 ----------------
+
+0.9.150
+- Photos d'un PDF numérisé (suite) : le scan est aussi reconnu quand il ne couvre qu'une partie de la page (il
+  porte alors presque tout le texte lu par l'OCR) ; avant, la page entière repartait comme une seule image. Les
+  grands titres (« 02. LUNETTES LOUPES ») et les bandeaux de couleur (« Optique ») ne sont plus pris pour des
+  photos, et chaque photo prend le nom écrit juste au-dessus plutôt que l'en-tête du tableau.
 
 0.9.149
 - Résumé, fiche ou mise en page par l'IA d'un PDF numérisé (catalogue, prospectus : une seule grande image par
